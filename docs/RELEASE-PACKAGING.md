@@ -99,9 +99,8 @@ For contributor testing, follow [Developer Setup](DEVELOPER-SETUP.md): enable De
 
 The public instructions depend on the selected live install source:
 
-- **GitHub Releases:** publish versioned source and release notes after all release gates are cleared. Do not present the GitHub release page itself as the MSIX installation mechanism.
-- **WinGet:** publish a validated manifest/installer with the official `windows-commandpalette-extension` discovery tag. Do not document an install command until the package identifier, installer URL/hash, signing, install, upgrade, and uninstall behavior have been verified.
-- **Microsoft Store:** not selected; do not create Store-specific release steps or reserve a Store identity.
+- **Microsoft Store:** install from the Store product page or the Gallery's Store action after the Store listing is live. Do not publish a Store URL or product ID before Partner Center provides it.
+- **WinGet:** the selected additional Gallery install source. Document `winget install` only after the manifest and installer are accepted and install/upgrade/uninstall are validated. The manifest must include the official Command Palette discovery tag.
 
 ### Update
 
