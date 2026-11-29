@@ -36,7 +36,6 @@
       "en-US"
     ],
     "capabilities": [
-      "internetClient",
       "runFullTrust"
     ],
     "logo": "Assets\\StoreLogo.png",
