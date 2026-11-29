@@ -42,7 +42,8 @@
     "logo": "Assets\\StoreLogo.png",
     "applicationExecutable": "PlayniteCmdPal.exe",
     "appListEntry": "none",
-    "minimumPackageBytes": 20000000
+    "minimumPackageBytes": 20000000,
+    "semverVersion": "0.0.8"
   },
   "architectures": {
     "win-x64": {
