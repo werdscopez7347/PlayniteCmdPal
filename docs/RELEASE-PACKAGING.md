@@ -120,7 +120,7 @@ For contributor testing, follow [Developer Setup](DEVELOPER-SETUP.md): enable De
 The public instructions depend on the selected live install source:
 
 - **Microsoft Store:** install from the Store product page or the Gallery's Store action after the Store listing is live. Do not publish a Store URL or product ID before Partner Center provides it.
-- **WinGet:** the selected additional Gallery install source. Document `winget install` only after the manifest and installer are accepted and install/upgrade/uninstall are validated. The manifest must include the official Command Palette discovery tag.
+- **WinGet:** deferred. Do not document `winget install` or add a WinGet Gallery source until the installer/registration model for this packaged out-of-process COM extension and the direct-download trust model are validated.
 
 ### Update
 
@@ -149,7 +149,7 @@ Do not recommend manually downgrading an MSIX package. For a Store release, prep
 
 ## 9. Ownership and go/no-go checklist
 
-The repository maintainer owns the release decision and must explicitly approve each external action. The engineering contributor prepares and validates artifacts but must not reserve identities, accept legal terms, sign with a private certificate, publish releases, or submit Gallery PRs on the maintainer's behalf.
+The repository maintainer owns the release decision and must explicitly approve the exact artifacts and each external publication action. The engineering contributor may execute those explicitly authorized actions after GO, but must not reserve identities, accept legal terms, or access/use private production signing material on the maintainer's behalf.
 
 Before the first public release, the maintainer must confirm:
 
