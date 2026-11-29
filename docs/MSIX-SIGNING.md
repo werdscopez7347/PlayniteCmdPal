@@ -14,11 +14,11 @@ The maintainer supplied the following Partner Center product identity values:
 | Package/Identity/Publisher | `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70` |
 | Package/Properties/PublisherDisplayName | `werdscopez7347` |
 
-These exact values are applied to `PlayniteCmdPal/Package.appxmanifest` and to the project properties `AppxPackageIdentityName` and `AppxPackagePublisher` in `PlayniteCmdPal/PlayniteCmdPal.csproj`. The project also sets `AppxPackageVersion` to `0.0.8.0`, matching the manifest. The app's `DisplayName` remains `PlayniteCmdPal`; it is distinct from `PublisherDisplayName`.
+The identity and publisher values are applied to `PlayniteCmdPal/Package.appxmanifest` and to the project properties `AppxPackageIdentityName` and `AppxPackagePublisher` in `PlayniteCmdPal/PlayniteCmdPal.csproj`. The project also sets `AppxPackageVersion` to `0.0.8.0`, matching the manifest. The package-level `Properties/DisplayName` must match the reserved Store product name, `Playnite for Command Palette`. The separate `uap:VisualElements` `DisplayName` remains the internal app label `PlayniteCmdPal`; `AppListEntry="none"` keeps that host out of the Start app list. `PublisherDisplayName` remains `werdscopez7347`.
 
 Do not replace these identity values with the repository name, a display name, or a development certificate subject. Preserve the package identity across updates. If Partner Center later shows different identity values, stop and reconcile the discrepancy before building or submitting a package.
 
-The Partner Center product ID / Store URL has not been supplied and must not be guessed.
+The Partner Center Store ID / Product ID supplied by the maintainer is `9NJHQ2QW93NK`. The public Store URL is not available until the product is live.
 
 ## 2. Store-managed signing
 
@@ -93,12 +93,14 @@ validation, not a production certificate, Store certification, or a trust claim 
 | Manifest updated | Yes |
 | Project MSIX identity properties | Set to the same Partner Center name and publisher |
 | Project MSIX package version | `0.0.8.0`, matching the manifest |
-| Partner Center product ID / Store URL | Not supplied |
+| Partner Center product ID | `9NJHQ2QW93NK` (confirmed by maintainer) |
+| Public Store URL | Not available until the product is live |
 | Local test certificate (2026-11-19) | Self-signed, subject `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, created on the build machine with its public `.cer` imported into `Cert:\CurrentUser\Root`. Disposable, not a distribution identity; its thumbprint is recorded in the evidence bundle rather than here |
 | x64 MSIX candidate | Historical 0.0.8.0 package built/test-signed/strict-inspected at `f2c2854`; hash is superseded after PR #43 changed shipped notices |
 | ARM64 MSIX candidate | Historical 0.0.8.0 package built/test-signed/strict-inspected at `f2c2854`; hash is superseded after PR #43 changed shipped notices |
-| MSIX bundle / `.msixupload` | Not yet built or validated |
-| Partner Center certification | Not submitted; product ID / Store URL still not supplied |
+| MSIX bundle / `.msixupload` | Built and SHA-256 verified; Partner Center rejected the candidate because `Package/Properties/DisplayName` was `PlayniteCmdPal`, which is not the reserved Store name. Correct the manifest and rebuild before retrying. |
+| Partner Center package validation | Previous upload rejected for the package-level display-name mismatch; corrected package rebuild pending |
+| Partner Center certification | Not submitted |
 | Store listing availability | Not published |
 | Current manifest version | `0.0.8.0` |
 | Release SDK pin | `Microsoft.Windows.SDK.NET.Ref 10.0.26100.84` (REDIST-listed; enforced by the release preflight) |
@@ -160,5 +162,4 @@ production or Store certification.
 - Package build and inspection evidence: see the [release candidate record](RELEASE-PACKAGING.md#release-candidate-record).
 - Final go/no-go: see the [ownership and go/no-go checklist](RELEASE-PACKAGING.md#9-ownership-and-gono-go-checklist).
 
-The Partner Center identity still has to be confirmed in the product dashboard before a Store submission. Package
-build and certification remain separate release gates.
+The Partner Center package identity and Store Product ID are confirmed. Package build, Partner Center package validation, and certification remain separate release gates.
