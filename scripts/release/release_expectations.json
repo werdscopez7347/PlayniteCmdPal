@@ -5,7 +5,8 @@
     "Reviewed expectations for the PlayniteCmdPal release MSIX packages.",
     "The unused internetClient capability was removed after reviewing the app and companion-plugin source; runFullTrust remains for the packaged out-of-process COM server.",
     "Every value here is a release gate: change it only after re-reading docs/LICENSING-AND-RELEASE.md, docs/MSIX-SIGNING.md and docs/RELEASE-PACKAGING.md.",
-    "Package identity and publisher are the Partner Center values supplied by the maintainer. Do not substitute a repository name, a display name or a development certificate subject.",
+    "Package identity and publisher are the Partner Center values supplied by the maintainer. Do not substitute a repository name or a development certificate subject.",
+    "The package Properties/DisplayName must match the reserved Microsoft Store product name, Playnite for Command Palette; the separate uap:VisualElements DisplayName remains the internal app label.",
     "The Windows SDK projection package is pinned to 10.0.26100.84 because its lib/net8.0 assets are the ones enumerated by Microsoft's Windows SDK REDIST list. 10.0.26100.87 was evaluated separately but is not the distribution pin.",
     "dependencyAssemblies are checked against the restored NuGet global-packages folder when it is available, so a version bump must be reflected in both Directory.Packages.props and this file."
   ],
@@ -25,7 +26,7 @@
     ]
   },
   "package": {
-    "displayName": "PlayniteCmdPal",
+    "displayName": "Playnite for Command Palette",
     "identityName": "werdscopez7347.PlayniteforCommandPalette",
     "publisher": "CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70",
     "publisherDisplayName": "werdscopez7347",
