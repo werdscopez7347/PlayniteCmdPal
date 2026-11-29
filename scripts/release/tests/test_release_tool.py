@@ -472,6 +472,56 @@ class InspectionTests(unittest.TestCase):
         report = self.inspect(package, inventory=str(inventory_path))
         self.assertIn('inventory.reviewed-dependencies', failing_ids(report))
 
+    def test_build_and_test_license_flags_do_not_count_as_redistributed_runtime(self):
+        package = self.write_package()
+        inventory = {
+            'schemaVersion': 1,
+            'generatedAtUtc': '2026-11-29T00:00:00Z',
+            'dotnetSdkVersion': '10.0.403',
+            'summary': {
+                'packagesRequiringReview': 2,
+                'shippedPackagesRequiringReview': 1,
+                'redistributedRuntimePackagesRequiringReview': 0,
+                'buildOnlyPackagesRequiringReview': 1,
+                'testOnlyPackagesRequiringReview': 1,
+            },
+            'packages': [
+                {'id': dependency['packageId'], 'version': dependency['version'],
+                 'classification': 'shipped-runtime', 'reviewStatus': 'ok'}
+                for dependency in self.expectations['dependencyAssemblies']
+            ] + [
+                {'id': 'Build.Tooling', 'version': '1.0.0',
+                 'classification': 'shipped-build', 'reviewStatus': 'review'},
+                {'id': 'Test.Only', 'version': '1.0.0',
+                 'classification': 'test-only', 'reviewStatus': 'review'},
+            ],
+        }
+        inventory_path = self.root / 'scoped-review-inventory.json'
+        inventory_path.write_text(json.dumps(inventory), encoding='utf-8')
+
+        report = self.inspect(package, inventory=str(inventory_path))
+        review_check = next(item for item in report['checks']
+                            if item['id'] == 'inventory.review-flags')
+        self.assertEqual(release_tool.PASS, review_check['status'])
+        self.assertIn('No redistributed runtime dependency', review_check['detail'])
+        inventory_report = report['inventory']
+        self.assertEqual(['Build.Tooling'], inventory_report['reviewFlaggedShippedPackages'])
+        self.assertEqual([], inventory_report['reviewFlaggedRuntimePackages'])
+        self.assertEqual(['Build.Tooling'], inventory_report['reviewFlaggedBuildOnlyPackages'])
+        self.assertEqual(['Test.Only'], inventory_report['reviewFlaggedTestOnlyPackages'])
+
+        inventory['packages'][0]['reviewStatus'] = 'review'
+        inventory_path.write_text(json.dumps(inventory), encoding='utf-8')
+        report = self.inspect(package, inventory=str(inventory_path))
+        review_check = next(item for item in report['checks']
+                            if item['id'] == 'inventory.review-flags')
+        self.assertEqual(release_tool.WARN, review_check['status'])
+        self.assertIn('redistributed runtime package(s)', review_check['detail'])
+        runtime_id = inventory['packages'][0]['id']
+        self.assertEqual([runtime_id], report['inventory']['reviewFlaggedRuntimePackages'])
+        self.assertEqual(sorted(['Build.Tooling', runtime_id]),
+                         report['inventory']['reviewFlaggedShippedPackages'])
+
     def test_cli_inspect_exit_codes(self):
         good = self.write_package()
         self.assertEqual(0, release_tool.main(['inspect', str(good), '--repo-root', str(REPO_ROOT),
@@ -704,6 +754,36 @@ class BuildOrchestrationTests(unittest.TestCase):
         markdown = (self.output / 'evidence.md').read_text(encoding='utf-8')
         self.assertIn('PlayniteCmdPal_0.0.8.0_x64.msix', markdown)
         self.assertIn('PlayniteCmdPal_0.0.8.0_arm64.msix', markdown)
+        evidence['environment']['signtool']['versionLine'] = None
+        evidence['environment']['signtool']['exitCode'] = 1
+        fallback_markdown = release_tool.build_evidence_markdown(evidence)
+        self.assertIn(str(self.fake_signtool), fallback_markdown)
+        self.assertIn('version query exit code 1', fallback_markdown)
+        evidence['inventory'] = {
+            'summary': {
+                'packagesRequiringReview': 4,
+                'redistributedRuntimePackagesRequiringReview': 0,
+                'shippedPackagesRequiringReview': 3,
+                'buildOnlyPackagesRequiringReview': 3,
+                'testOnlyPackagesRequiringReview': 1,
+            },
+            'reviewFlaggedRuntimePackages': [],
+            'reviewFlaggedBuildOnlyPackages': [
+                'Microsoft.NETFramework.ReferenceAssemblies',
+                'Microsoft.NETFramework.ReferenceAssemblies.net462',
+                'Microsoft.Windows.SDK.BuildTools.MSIX',
+            ],
+            'reviewFlaggedTestOnlyPackages': ['xunit.abstractions'],
+        }
+        inventory_markdown = release_tool.build_evidence_markdown(evidence)
+        self.assertIn(
+            'technical evidence complete; 4 dependency metadata review flag(s) remain '
+            '(0 redistributed runtime, 3 build-only, 1 test-only)',
+            inventory_markdown,
+        )
+        self.assertIn('Review flagged redistributed runtime packages: none', inventory_markdown)
+        self.assertIn('Microsoft.Windows.SDK.BuildTools.MSIX', inventory_markdown)
+        self.assertIn('xunit.abstractions', inventory_markdown)
         self.assertTrue((self.output / 'SHA256SUMS').is_file())
         self.assertTrue((self.output / 'manifests/win-x64-AppxManifest.xml').is_file())
 

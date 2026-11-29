@@ -64,7 +64,12 @@ public sealed class SnapshotGame
     /// <summary>The Playnite LastActivity value, preserving its DateTime kind and wall-clock value.</summary>
     public DateTime? LastActivity { get; }
 
-    private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? NormalizeOptional(string? value)
+    {
+        if (value is null) return null;
+        var normalized = value.Trim();
+        return normalized.Length == 0 ? null : normalized;
+    }
 }
 
 public static class SnapshotLimits

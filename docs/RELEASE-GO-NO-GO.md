@@ -20,7 +20,7 @@ A passing historical package inspection is not evidence for a package rebuilt fr
 | WERD-78 — dependency inventory/runtime notices | Done | [PR #26](https://github.com/werdscopez7347/PlayniteCmdPal/pull/26) records the Windows inventory, both-RID runtime notices, and payload review. Its Linear acceptance criteria state that every flagged item has a documented resolution or explicit release hold. The 0.0.8.0 release inventory later reported five review flags (four in shipped classifications), with the JSON/evidence retained only on the Windows build machine. Do not label these five flags unresolved without inspecting their package-level dispositions; regenerate the inventory on the current tree and verify the dispositions still apply. |
 | WERD-79 — Store identity/signing path | Done | [PR #25](https://github.com/werdscopez7347/PlayniteCmdPal/pull/25) applies the supplied Partner Center identity and documents Store-managed signing. The current Partner Center dashboard/product ID and certification are not evidenced as complete. |
 | WERD-81 — x64/ARM64 MSIX candidates | Done | [PR #42](https://github.com/werdscopez7347/PlayniteCmdPal/pull/42) records strict inspection of both architectures. Its recorded hashes are for the earlier candidate and must not be reused as hashes for the current tree. |
-| WERD-82 — package lifecycle validation | Done in Linear; evidence recorded | The issue discussion records clean install/first launch, in-place upgrade and state retention, uninstall/preservation, forward recovery, and a local 0.0.9.0-to-0.0.8.0 downgrade on a disposable Windows 11 VM. The environment is Windows 11 Pro 26H2 build 26300.9974, PowerToys 0.102.3101, Playnite 10.65. A later scope correction supersedes the earlier three-game references and records a 47-game Playnite library. The evidence confirms search/access and retained library/bridge state; it does not claim that every individual game was launched. The test packages were locally test-signed; this does not validate Store certification, WinGet rollback, or ARM64 runtime activation. The Linear acceptance checkboxes remain unchecked despite the Done status and detailed evidence; reconcile them rather than repeating completed tests. |
+| WERD-82 — package lifecycle validation | Done in Linear; evidence recorded | The issue discussion records clean install/first launch, in-place upgrade and state retention, uninstall/preservation, forward recovery, and a local 0.0.9.0-to-0.0.8.0 downgrade on a disposable Windows 11 VM. The environment is Windows 11 Pro 26H2 build 26300.9974, PowerToys 0.102.3101, Playnite 10.65. A later scope correction supersedes the earlier three-game references and records a 47-game Playnite library. The evidence confirms search/access and retained library/bridge state; it does not claim that every individual game was launched. The test packages were locally test-signed; this does not validate Store certification, WinGet rollback, or ARM64 runtime activation. The Linear acceptance checkboxes remain unchecked despite the Done status and detailed evidence. The recorded lifecycle tests apply to the earlier test-signed candidate; PR #43 changed shipped notices and the current manifest hardening removes an unused package capability, so the final package bytes differ. Re-run the required lifecycle checks against the final rebuilt package, then reconcile the checklist; do not treat the earlier hashes as evidence for the new candidate. |
 
 ## Release blockers
 
@@ -41,20 +41,26 @@ The previous WERD-81 candidate was version 0.0.8.0:
 - Record the new package filenames, versions, source commit, signer subject, tool versions, inspection results, and SHA-256 hashes.
 - Replace the historical hashes in the release record only after the new evidence bundle passes.
 
-### 2. Resolve distribution and licensing obligations
+PR #50 also adds a CI step to package the x64 and ARM64 MSIX files into a Partner Center `.msixupload` file and write a PEXT-only `SHA256SUMS` file for the eventual GitHub Release. This is automation, not completed evidence: the workflow must pass, and the uploaded artifact must be checked for both architecture packages and its recorded SHA-256 before this Store-package gate is considered satisfied.
+
+### 2. Repeat lifecycle validation on the final rebuilt package
+
+The WERD-82 VM evidence is valuable, but it predates the current final-candidate package bytes. PR #43 changed the shipped third-party notices, and the current release hardening removes the unused internetClient capability. Once the fresh x64 candidate is built, use the disposable Windows 11 VM to verify clean install/first launch, upgrade and state retention, uninstall/data preservation, and the documented recovery path on that exact package. Record its SHA-256 and environment versions, then reconcile the WERD-82 acceptance checklist. The ARM64 runner smoke test supplements this evidence; it does not replace x64 lifecycle validation.
+
+### 3. Resolve distribution and licensing obligations
 
 The REDIST-listed SDK asset selection is documented, and individual written Microsoft confirmation is not an engineering prerequisite for that selected path. However, the Windows SDK licence's downstream distributor/end-user terms, copyright conditions, and indemnification conditions remain subject to channel-specific review. The repository explicitly states that this is not a legal opinion or a completed legal clearance.
 
 The refreshed dependency audit reports five review flags, but WERD-78's checked acceptance criterion says each flagged item had a documented resolution or explicit release hold. The git-ignored inventory/evidence bundle is not in the repository, so the current review cannot independently verify those exact dispositions. Regenerate the report on the current tree and inspect the five records; do not automatically treat them as five unresolved redistribution violations.
 
-### 3. Complete the actual distribution sources
+### 4. Complete the actual distribution sources
 
 - **Microsoft Store:** Reconfirm the package identity in the Partner Center product dashboard, produce the Store submission bundle from the final version, complete package validation and certification, and record the real product ID and Store URL. Store-managed production signing occurs after certification; the local test certificate is not a production signing identity.
 - **GitHub Releases:** Define and validate the direct-download trust/signing approach separately from Store signing. Publish only the newly inspected artifacts after approval.
 - **WinGet:** Select and verify the actual package identifier, installer URL, architecture declarations, hashes, upgrade/uninstall behavior, and the `windows-commandpalette-extension` discovery tag. No guessed package ID or URL is acceptable.
 - **Command Palette Gallery:** Replace the unlisted template placeholders only after at least one supported install source is live. Validate the final metadata and icon against the current official schema, ensure the source identifier resolves to the actual package, then prepare the separate PR to `microsoft/CmdPal-Extensions`. The Gallery is a catalogue, not a binary host.
 
-### 4. Finalize user-facing release material
+### 5. Finalize user-facing release material
 
 - Finalize the draft [0.0.8 release notes](RELEASE-NOTES-0.0.8.md) with the certified Store URL, verified architecture support, companion-plugin install steps, final package filenames, and new hashes.
 - Finalize the [Microsoft Store listing draft](STORE-LISTING.md), confirm the Partner Center product ID, and prepare genuine screenshots from the final release candidate.

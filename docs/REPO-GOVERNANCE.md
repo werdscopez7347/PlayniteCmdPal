@@ -1,6 +1,6 @@
 # Repository Governance and Release Policy
 
-Last audited **2026-10-30**. This document records the repository settings confirmed after the maintainer completed the GitHub UI configuration.
+Last audited **2026-11-29** for the branch model, ruleset, and CI workflow state. The security-settings and Actions-permissions details below retain their previous **2026-10-30** verification date. This document records the repository settings confirmed after the maintainer completed the GitHub UI configuration.
 
 Committed files (workflows, Dependabot config, CODEOWNERS, SECURITY.md) do not enforce repository-level settings by themselves; the GitHub-hosted controls below are configured separately.
 
@@ -8,35 +8,34 @@ Committed files (workflows, Dependabot config, CODEOWNERS, SECURITY.md) do not e
 
 - Repository visibility: **public**.
 - Default and release branch: `main`. Integration branch: `dev`.
-- Feature branches target `dev`; `dev` is merged to `main` via pull request.
+- Feature branches target `dev`; `dev` is promoted to `main` through a separate release pull request after the maintainer records GO.
+- GitHub Releases and version tags are created from `main`, never from `dev`.
 - The active `Protect main` ruleset targets the default branch.
 
 ## Default-branch ruleset: Protect main
 
-Confirmed through the GitHub rulesets API on 2026-10-30:
+Rechecked through the GitHub rulesets API on 2026-11-29:
 
 - Target: **Include default branch** (`~DEFAULT_BRANCH`).
 - **Restrict deletions:** enabled.
 - **Block force pushes:** enabled.
 - **Require a pull request before merging:** enabled.
 - Required approving reviews: **0**. This is intentional for a solo-maintained repository; GitHub does not count self-approval.
-- **Require status checks to pass:** enabled, with these exact job/check names:
-  - `Analyze C#` (CodeQL workflow).
-  - `Restore and build (Windows)` (Windows CI workflow on `main`).
+- **Require status checks to pass:** disabled; the ruleset's `required_status_checks` array is empty. CI runs are therefore not a merge gate on `main` at this audit date.
 - **Require branches to be up to date:** disabled.
 - Bypass actors: none.
-- Allowed merge methods in the ruleset: squash and rebase.
+- Allowed merge methods in the ruleset: merge, squash and rebase.
 
-The required checks have successful runs recorded on `main`. The workflow job names must remain aligned with the ruleset if the workflows are renamed.
+The ruleset requires a pull request but does not currently require CI checks or an approving review. Do not describe successful CI as a branch-protection requirement unless the ruleset is updated and rechecked.
 
 ## CI coverage by branch
 
 The Windows CI workflow currently differs between `main` and `dev`:
 
-- On `main`, `.github/workflows/ci.yml` defines the job `Restore and build (Windows)`. It runs `dotnet restore .\testExtension.sln` and `dotnet build .\testExtension.sln --configuration Release --no-restore`. It does **not** run `dotnet test`. Therefore, the required Windows check on `main` currently verifies restore/build only.
+- On `main`, `.github/workflows/ci.yml` defines the job `Restore and build (Windows)`. It runs `dotnet restore .\testExtension.sln` and `dotnet build .\testExtension.sln --configuration Release --no-restore`. It does **not** run `dotnet test`. The current main-branch Windows job therefore verifies restore/build only.
 - On `dev`, the workflow defines `Restore, build, and test (Windows)` and delegates to `scripts/ci.ps1`. That script restores and builds the solution, then runs `dotnet test` against both `PlayniteCmdPal.Core.Tests/PlayniteCmdPal.Core.Tests.csproj` and `PlayniteCmdPal.Playnite.Tests/PlayniteCmdPal.Playnite.Tests.csproj` in Release configuration, and finally runs the synthetic .NET Framework snapshot smoke test.
 
-The integration branch already has automated test execution. When the tested CI workflow is promoted from `dev` to `main`, update the `Protect main` required-check name to the exact resulting job name (if it changes) and verify successful runs on `main`. Until then, do not claim that the main-branch required Windows check runs tests.
+The integration branch already has automated test execution. PR #50 adds a release-candidate job that builds and inspects both MSIX architectures, creates the Partner Center upload container, and packages the companion PEXT; it does not publish anything. The release-candidate and ARM64 install/uninstall smoke-test jobs run on pushes to `dev` and `main`, manual workflow dispatch, and the final `dev` → `main` promotion PR. They do not run on ordinary feature PRs; use manual dispatch when a feature branch needs a fresh release-candidate artifact. The current `main` workflow remains the older restore/build-only job until the final promotion PR is approved. That PR runs the candidate job against the promotion merge ref; after merge, the `main` push runs it again against the actual release-branch commit. Use the post-merge `main` artifact for the version tag/GitHub Release. The ruleset currently has no required status checks, so these runs are operational evidence rather than an enforced merge gate.
 
 ## Security settings
 
@@ -80,7 +79,7 @@ Do not create a GitHub Release or version tag until all of the following are com
 2. A tagged build artifact passes CI and a documented manual smoke test covering local deployment and Playnite integration.
 3. A release checklist exists, covering artifact contents, versioning, changelog, and signing decision.
 
-Until then, the project is pre-release and the default branch is the current development baseline.
+Until then, the project remains pre-release: `dev` is the integration branch, while `main` remains the default and release branch. Do not create a version tag or GitHub Release from `dev`.
 
 ## Re-audit commands
 
