@@ -1,0 +1,249 @@
+name: Approval-gated GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Prepare an editable draft, or publish an already-reviewed draft
+        required: true
+        type: choice
+        options:
+          - prepare
+          - publish
+      tag:
+        description: Existing version tag on main (for example v0.0.8)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: github-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    name: Validate tag and release candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      release_state: ${{ steps.release.outputs.state }}
+      tag_sha: ${{ steps.source.outputs.tag_sha }}
+      ci_run_id: ${{ steps.candidate.outputs.run_id }}
+    steps:
+      - name: Check out main and fetch tags
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Validate tag format, version and main ancestry
+        id: source
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main --tags --force
+          if ! git rev-parse --verify --quiet "refs/tags/${RELEASE_TAG}^{commit}" >/dev/null; then
+            echo "::error::Tag ${RELEASE_TAG} does not exist. This workflow never creates tags."
+            exit 1
+          fi
+          tag_sha="$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")"
+          if ! git merge-base --is-ancestor "$tag_sha" origin/main; then
+            echo "::error::Tag ${RELEASE_TAG} does not point to a commit contained in origin/main."
+            exit 1
+          fi
+          python scripts/release/validate_github_release.py \
+            --tag "$RELEASE_TAG" \
+            --expectations scripts/release/release_expectations.json
+          echo "tag_sha=$tag_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Locate the successful main-branch candidate run
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_SHA: ${{ steps.source.outputs.tag_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${TAG_SHA}&status=success&per_page=100" \
+            --jq '[.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty')"
+          if [[ -z "$run_id" ]]; then
+            echo "::error::No successful CI run on main exists for tagged commit ${TAG_SHA}. Run the release-candidate workflow on that exact main commit first."
+            exit 1
+          fi
+          artifact_name="playnitecmdpal-release-candidate-${TAG_SHA}"
+          artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/artifacts" | \
+            jq -r --arg name "$artifact_name" '.artifacts[] | select(.name == $name and .expired == false) | .id' | head -n 1)"
+          if [[ -z "$artifact_id" ]]; then
+            echo "::error::The exact-commit release-candidate artifact is missing or expired."
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
+
+      - name: Download and validate the companion-plugin release assets
+        id: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.candidate.outputs.run_id }}
+          ARTIFACT_NAME: ${{ steps.candidate.outputs.artifact_name }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$ARTIFACT_NAME" --dir downloaded
+          validation="$(python scripts/release/validate_github_release.py \
+            --tag "$RELEASE_TAG" \
+            --expectations scripts/release/release_expectations.json \
+            --artifact-directory downloaded/playnite-plugin)"
+          printf '%s\n' "$validation"
+          candidate_digest="${validation##*: }"
+          echo "pext_sha256=$candidate_digest" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare or verify the draft release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ACTION: ${{ inputs.action }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          TAG_SHA: ${{ steps.source.outputs.tag_sha }}
+          CI_RUN_ID: ${{ steps.candidate.outputs.run_id }}
+          CANDIDATE_PEXT_SHA256: ${{ steps.assets.outputs.pext_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ensure_provenance() {
+            local body
+            body="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""')"
+            if ! grep -Fq "Source commit: $TAG_SHA" <<< "$body" || ! grep -Fq "CI workflow run: https://github.com/$GITHUB_REPOSITORY/actions/runs/" <<< "$body"; then
+              {
+                printf '%s\n\n' "$body"
+                printf '## Build provenance\n\n- Source commit: `%s`\n- CI workflow run: https://github.com/%s/actions/runs/%s\n' "$TAG_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"
+              } > release-notes.md
+              gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+            fi
+          }
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,body)"
+            release_tag="$(jq -r '.tagName' <<< "$release_json")"
+            is_draft="$(jq -r '.isDraft' <<< "$release_json")"
+            if [[ "$release_tag" != "$RELEASE_TAG" ]]; then
+              echo "::error::The existing release is associated with a different tag."
+              exit 1
+            fi
+            if [[ "$RELEASE_ACTION" == "prepare" && "$is_draft" != "true" ]]; then
+              echo "::error::A published release already exists. Refusing to modify it."
+              exit 1
+            fi
+            mkdir existing-assets
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir existing-assets
+            validation="$(python scripts/release/validate_github_release.py \
+              --tag "$RELEASE_TAG" \
+              --expectations scripts/release/release_expectations.json \
+              --artifact-directory existing-assets)"
+            printf '%s\n' "$validation"
+            existing_digest="${validation##*: }"
+            if [[ "$existing_digest" != "$CANDIDATE_PEXT_SHA256" ]]; then
+              echo "::error::The existing release asset does not match the exact-commit CI candidate."
+              exit 1
+            fi
+            if [[ "$RELEASE_ACTION" == "publish" && "$is_draft" != "true" ]]; then
+              if ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_json" || ! grep -Fq "CI workflow run:" <<< "$release_json"; then
+                echo "::error::The published release is missing source/build provenance."
+                exit 1
+              fi
+              echo "state=published" >> "$GITHUB_OUTPUT"
+              echo "Release is already published and its assets match; treating this rerun as a verified no-op."
+              exit 0
+            fi
+            if [[ "$RELEASE_ACTION" == "prepare" ]]; then
+              ensure_provenance
+            elif ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_json" || ! grep -Fq "CI workflow run:" <<< "$release_json"; then
+              echo "::error::The draft is missing source/build provenance. Run action=prepare before publication."
+              exit 1
+            fi
+            echo "state=draft" >> "$GITHUB_OUTPUT"
+            echo "Verified the existing draft and its exact release assets; no replacement was made."
+          else
+            if [[ "$RELEASE_ACTION" == "publish" ]]; then
+              echo "::error::No draft release exists. Run this workflow with action=prepare first."
+              exit 1
+            fi
+            gh release create "$RELEASE_TAG" \
+              downloaded/playnite-plugin/PlayniteCmdPalBridge.pext \
+              downloaded/playnite-plugin/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" \
+              --draft \
+              --generate-notes \
+              --verify-tag \
+              --title "PlayniteCmdPal $RELEASE_TAG"
+            ensure_provenance
+            echo "state=draft" >> "$GITHUB_OUTPUT"
+            echo "Created an editable draft release with source/build provenance. Review and edit its generated notes before publication."
+          fi
+
+      - name: Require configured reviewer protection before publication
+        if: ${{ inputs.action == 'publish' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          environment_json="$(gh api "repos/${GITHUB_REPOSITORY}/environments/github-release-publication")"
+          if ! jq -e '(.protection_rules // []) | any(.type == "required_reviewers" and ((.reviewers // []) | length > 0))' <<< "$environment_json" >/dev/null; then
+            echo "::error::github-release-publication has no required reviewers configured. Configure the protected environment in repository Settings before publishing."
+            exit 1
+          fi
+          echo "Required reviewer protection is configured."
+
+  publish:
+    name: Publish reviewed GitHub Release
+    needs: validate
+    if: ${{ inputs.action == 'publish' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-release-publication
+      url: https://github.com/${{ github.repository }}/releases/tag/${{ inputs.tag }}
+    steps:
+      - name: Publish only after environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_STATE: ${{ needs.validate.outputs.release_state }}
+          TAG_SHA: ${{ needs.validate.outputs.tag_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE_STATE" == "published" ]]; then
+            echo "Release is already published and its assets were verified. No action required."
+            exit 0
+          fi
+          release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,body)"
+          if [[ "$(jq -r '.isDraft' <<< "$release_json")" != "true" ]]; then
+            echo "::error::The release is no longer a draft; refusing an unexpected state transition."
+            exit 1
+          fi
+          release_body="$(jq -r '.body // ""' <<< "$release_json")"
+          if [[ -z "$(printf '%s' "$release_body" | tr -d '[:space:]')" ]]; then
+            echo "::error::Release notes are empty. Edit the draft notes before publication."
+            exit 1
+          fi
+          if ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_body" || ! grep -Fq "CI workflow run:" <<< "$release_body"; then
+            echo "::error::Release notes are missing source/build provenance."
+            exit 1
+          fi
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          echo "Published $RELEASE_TAG after the protected environment approval."
