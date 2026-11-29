@@ -61,6 +61,10 @@ The Gallery PR is a separate contribution to Microsoft's repository. It is not t
 
 The schema requires a real `installSources` entry. Do not insert a guessed WinGet package identifier or Store product ID just to make the JSON look complete. The draft remains unlisted until a real source exists and the release has passed its approval gates.
 
+### Privacy statement
+
+The repository privacy notice is [PRIVACY.md](../PRIVACY.md). It describes the local Playnite catalog snapshot, artwork cache, favorites, filters, and local diagnostic logging. Before Store submission, set the Partner Center privacy statement URL to the public repository copy after this document has merged to the default branch, and re-check that the notice matches the exact release source and dependencies. Do not publish a privacy claim that has not been reviewed against the final package.
+
 ## 5. Build and package evidence
 
 The checked-in publish profiles select `win-x64` and `win-arm64`, use self-contained publishing, and disable trimming, ReadyToRun and single-file publishing so the reviewed SDK projection assemblies ship byte-for-byte. The project also has a post-publish target that copies the runtime pack's `THIRD-PARTY-NOTICES.TXT` into the publish output and into the MSIX payload, and fails if the source notice is absent.
