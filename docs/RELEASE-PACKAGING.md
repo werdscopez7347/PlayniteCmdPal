@@ -190,38 +190,34 @@ extension. It never uploads or publishes anything; it writes a self-contained ev
 
 ### Latest release candidate — 2026-11-29 (PR #50)
 
-GitHub Actions run [46242726867](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46242726867) completed
-successfully on branch head `2b73169275464cc71eaec2518b47c74cec31c088`; the release evidence was generated from the
-PR merge ref at `bf900aeee0619e7d8feb3618a9a2b2a3b460cf00`. CodeQL run [46242726799](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46242726799)
-also passed. The hosted build selected .NET SDK `10.0.404` through the repository's .NET 10 `global.json` pin.
+The selected candidate is from manual workflow-dispatch run [46244048482](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244048482), built from PR branch head `fdfadacf8a8a5f499de823064f1d5897dbbe0286`. The branch-head Windows CI run [46244039799](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244039799) and CodeQL run [46244039761](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244039761) also passed. All four jobs in the manual candidate run passed: Windows CI, cross-platform release-tool tests, release-candidate build/inspection, and ARM64 Windows install/verify/uninstall.
 
-The release-candidate job passed strict preflight and inspection for both architectures, generated the Microsoft
-Store upload container, packaged the companion PEXT, and uploaded its evidence. The ARM64 Windows runner then
-installed the ARM64 MSIX, verified package identity/architecture/registration, and uninstalled it successfully.
-Both architecture inspections report 29 PASS checks, 0 warnings and 0 failures.
+The hosted build selected .NET SDK `10.0.404` through the repository's .NET 10 `global.json` pin. Both architecture inspections report 29 PASS checks, 0 warnings and 0 failures. The ARM64 Windows runner installed the ARM64 MSIX, verified package identity/architecture/registration, and uninstalled it successfully.
 
 | Artifact | SHA-256 |
 | --- | --- |
-| x64 `PlayniteCmdPal_0.0.8.0_x64.msix` | `7B2F2DB3B8EE8404B912439E5A2EE16A82058967D54E5366E80F23139955BE07` |
-| ARM64 `PlayniteCmdPal_0.0.8.0_arm64.msix` | `9398FFCB5AC473B273748609BA157A00722650588B4E774A6D88F9BF36F528DF` |
-| Partner Center `PlayniteCmdPal_0.0.8.0_x64_arm64.msixupload` | `48A0BF5C44B2EC591F7CB5E98867D71537549E9EA2F7DFE2AA84044ECCC61007` |
-| Companion `PlayniteCmdPalBridge.pext` | `D63F7D958D3E73BB4C51AE6FBCBF933174693C175C2694AA38245228A3437A1D` |
-| Dependency inventory | `48351BF7B973B827803521F0025CE93622907A3132F9294B59CD3CDF6B44F236` |
+| x64 `PlayniteCmdPal_0.0.8.0_x64.msix` | `BE57991C8589968F8B731BDAB2BF144D837BC4EF23F304D6FE35B3EC6D5F3E31` |
+| ARM64 `PlayniteCmdPal_0.0.8.0_arm64.msix` | `0DBD2811B0ED35630190D8D9DDC5069D64D65E32A51CDE9C0CF758ECE0093E4C` |
+| Partner Center `PlayniteCmdPal_0.0.8.0_x64_arm64.msixupload` | `CF7BA04C26338E87EB7F075490F391A24EB5B7D885DCE7E4F303F546D8786411` |
+| Companion `PlayniteCmdPalBridge.pext` (2.0.1) | `51918EA98A4D72271BB19EEE4680ABB7FF400539E35BA03BA0A136730959F2E8` |
+| Dependency inventory | `472FEE0B357DD78C8DAD1E6619F7401E88F8CA07CCC57ADB2E40C256035FBBDD` |
 
-The fresh inventory reports 4 redistributed runtime packages, 4 build-only packages and 12 test-only packages. Four
-metadata review flags remain: 3 build-only and 1 test-only; **zero redistributed runtime dependencies have an open
-review flag**. See [Licensing and release readiness](LICENSING-AND-RELEASE.md) for the package-by-package disposition.
+The fresh inventory reports 4 redistributed runtime packages, 4 build-only packages and 12 test-only packages. Four metadata review flags remain: 3 build-only and 1 test-only; **zero redistributed runtime dependencies have an open review flag**. See [Licensing and release readiness](LICENSING-AND-RELEASE.md) for the package-by-package disposition.
 
-The CI artifact is `playnitecmdpal-release-candidate-bf900aeee0619e7d8feb3618a9a2b2a3b460cf00`
-(artifact ID `15302269265`; SHA-256 `442a057b8b005bbf7c843d134712a2f3ff1767658638d05c1c956b613c5ca721`).
-GitHub retains it until 2026-12-13. The MSIX packages are signed with an ephemeral CI test certificate, not a
-production publisher certificate; only the public certificate is included. The `.msixupload` is the Partner Center
-upload container and contains exactly the x64 and ARM64 MSIX files. It is not a direct-install or GitHub Release asset.
+The CI artifact is `playnitecmdpal-release-candidate-fdfadacf8a8a5f499de823064f1d5897dbbe0286`
+(artifact ID `15303246860`; SHA-256 `7FB33EF5AF2C04D53964D753C6D0CB57D068CD3E2A8756827405F7ACB6DDD400`).
+It expires 2026-12-13 08:48:09 UTC. The public test certificate is SHA-256
+`985E4A9EC3FD2D1042FDA4480106385FD5B26E29A07BAB2562A61584E87456C5` and is valid through 2026-12-15 08:46:42 UTC,
+two days beyond artifact expiry. Its private key is not uploaded. The MSIX packages are signed with this ephemeral CI
+test certificate, not a production publisher certificate. The `.msixupload` is the Partner Center upload container
+and contains exactly the x64 and ARM64 MSIX files; it is not a direct-install or GitHub Release asset.
 
-This is automated packaging evidence, **not release approval**. The ARM64 runner test does not validate PowerToys
-Command Palette activation. WERD-82 lifecycle testing on the user's Windows 11 VM, WERD-69 installed-host integration,
-Partner Center product/listing confirmation, SDK downstream-terms review, Store certification and explicit maintainer
-GO remain outstanding. No external publication was performed.
+The earlier run 46242726867 is superseded: its two-day test certificate expired before its 14-day artifact retention
+window ended. Use artifact `15303246860` for the VM retest.
+
+This is automated packaging evidence, **not release approval**. WERD-69/82 exact-candidate integration and lifecycle
+testing on the user's Windows 11 VM, Partner Center product/listing confirmation, SDK downstream-terms review, Store
+certification and explicit maintainer GO remain outstanding. No external publication was performed.
 
 ### Historical release candidate record — 2026-11-19
 
