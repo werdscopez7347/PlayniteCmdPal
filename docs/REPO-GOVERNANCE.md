@@ -1,6 +1,6 @@
 # Repository Governance and Release Policy
 
-Last audited **2026-11-29**. This document records the repository settings confirmed after the maintainer completed the GitHub UI configuration.
+Last audited **2026-11-29** for the branch model, ruleset, and CI workflow state. The security-settings and Actions-permissions details below retain their previous **2026-10-30** verification date. This document records the repository settings confirmed after the maintainer completed the GitHub UI configuration.
 
 Committed files (workflows, Dependabot config, CODEOWNERS, SECURITY.md) do not enforce repository-level settings by themselves; the GitHub-hosted controls below are configured separately.
 
@@ -39,7 +39,7 @@ The integration branch already has automated test execution. Open PR #50 propose
 
 ## Security settings
 
-| Setting | Confirmed state | Notes |
+| Setting | Confirmed state on 2026-10-30 | Notes |
 | --- | --- | --- |
 | Private vulnerability reporting | **Enabled** | Confirmed by GitHub API: `enabled: true`. |
 | Dependabot alerts | **Enabled** | GitHub API returned HTTP 204 for the vulnerability-alerts endpoint. |

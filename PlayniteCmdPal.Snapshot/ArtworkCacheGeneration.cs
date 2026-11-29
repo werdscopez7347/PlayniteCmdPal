@@ -296,7 +296,7 @@ public sealed class ArtworkCacheGeneration : IDisposable
         if (_activated)
         {
             DeleteDirectoryOrThrow(_root);
-            if (!string.IsNullOrEmpty(_backup) && PathExistsOrThrow(_backup))
+            if (_backup is not null && _backup.Length > 0 && PathExistsOrThrow(_backup))
                 Directory.Move(_backup, _root);
 
             // Clear activation as soon as restoration is complete. If marker deletion
@@ -507,7 +507,7 @@ public sealed class ArtworkCacheGeneration : IDisposable
 
     private static void DeleteDirectoryOrThrow(string? path)
     {
-        if (string.IsNullOrEmpty(path)) return;
+        if (path is null || path.Length == 0) return;
         var attributes = GetPathAttributes(path);
         if (!attributes.HasValue) return;
 

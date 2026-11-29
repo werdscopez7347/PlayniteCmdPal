@@ -41,7 +41,7 @@ The previous WERD-81 candidate was version 0.0.8.0:
 - Record the new package filenames, versions, source commit, signer subject, tool versions, inspection results, and SHA-256 hashes.
 - Replace the historical hashes in the release record only after the new evidence bundle passes.
 
-PR #50 also adds a CI step to package the x64 and ARM64 MSIX files into a Partner Center `.msixupload` file. This is automation, not completed evidence: the workflow must pass, and the uploaded artifact must be checked for both architecture packages and its recorded SHA-256 before this Store-package gate is considered satisfied.
+PR #50 also adds a CI step to package the x64 and ARM64 MSIX files into a Partner Center `.msixupload` file and write a PEXT-only `SHA256SUMS` file for the eventual GitHub Release. This is automation, not completed evidence: the workflow must pass, and the uploaded artifact must be checked for both architecture packages and its recorded SHA-256 before this Store-package gate is considered satisfied.
 
 ### 2. Repeat lifecycle validation on the final rebuilt package
 
