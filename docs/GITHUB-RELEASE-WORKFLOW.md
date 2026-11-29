@@ -25,7 +25,7 @@ Run **Approval-gated GitHub Release** manually from the Actions tab with:
 - `action=prepare`
 - `tag=v<semverVersion>`
 
-The workflow verifies the tag and its main ancestry, finds the successful `ci.yml` run for that exact commit, and downloads its release-candidate artifact. It validates the PEXT checksum and requires the release asset directory to contain exactly `PlayniteCmdPalBridge.pext` and `SHA256SUMS`. The workflow then creates a GitHub draft release with generated release notes. Draft creation is not publication; the maintainer can edit the notes before publishing.
+The workflow verifies the tag and its main ancestry, finds the successful `ci.yml` run for that exact commit, and downloads its release-candidate artifact. It validates the PEXT checksum and requires the release asset directory to contain exactly `PlayniteCmdPalBridge.pext` and `SHA256SUMS`. The workflow then creates a GitHub draft release with generated release notes and appends the exact source commit and CI run URL as build provenance. Draft creation is not publication; the maintainer can edit the notes before publishing but must retain those provenance lines.
 
 If a draft already exists, the workflow verifies its exact asset set and checksums. It does not overwrite assets or regenerate edited notes. A published release is never modified by the prepare action.
 
@@ -37,7 +37,7 @@ If a draft already exists, the workflow verifies its exact asset set and checksu
 4. The validation job rechecks the tag, main ancestry, exact-commit successful CI artifact, draft assets and checksums.
 5. The publication job targets the protected GitHub Environment named `github-release-publication`. GitHub must be configured to require maintainer approval for this environment. The job cannot publish until that environment approval is granted.
 
-The workflow checks that the draft still exists and has non-empty notes immediately before changing it from draft to published. A rerun after successful publication verifies the published release and becomes a no-op. Existing releases with unexpected assets or mismatched checksums fail closed.
+The workflow checks that the draft still exists, has non-empty notes, and retains the source-commit and CI-run provenance immediately before changing it from draft to published. A rerun after successful publication verifies the published release and becomes a no-op. Existing releases with unexpected assets or mismatched checksums fail closed.
 
 ## One-time GitHub environment configuration
 
