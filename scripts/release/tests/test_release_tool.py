@@ -704,6 +704,23 @@ class BuildOrchestrationTests(unittest.TestCase):
         markdown = (self.output / 'evidence.md').read_text(encoding='utf-8')
         self.assertIn('PlayniteCmdPal_0.0.8.0_x64.msix', markdown)
         self.assertIn('PlayniteCmdPal_0.0.8.0_arm64.msix', markdown)
+        evidence['environment']['signtool']['versionLine'] = None
+        evidence['environment']['signtool']['exitCode'] = 1
+        fallback_markdown = release_tool.build_evidence_markdown(evidence)
+        self.assertIn(str(self.fake_signtool), fallback_markdown)
+        self.assertIn('version query exit code 1', fallback_markdown)
+        evidence['inventory'] = {
+            'summary': {
+                'packagesRequiringReview': 5,
+                'shippedPackagesRequiringReview': 4,
+            },
+        }
+        inventory_markdown = release_tool.build_evidence_markdown(evidence)
+        self.assertIn(
+            'technical evidence complete; 5 dependency review flag(s) remain '
+            '(4 in shipped classifications)',
+            inventory_markdown,
+        )
         self.assertTrue((self.output / 'SHA256SUMS').is_file())
         self.assertTrue((self.output / 'manifests/win-x64-AppxManifest.xml').is_file())
 
