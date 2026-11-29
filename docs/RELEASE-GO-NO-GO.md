@@ -72,4 +72,4 @@ The refreshed dependency audit reports five review flags, but WERD-78's checked 
 5. Finalize release notes and the tested support matrix.
 6. Reconcile the WERD-69/WERD-82 Linear acceptance checklists with their evidence; complete the remaining WERD-69 integration checks if they are still outstanding; then have the maintainer explicitly record **GO** or **NO-GO** for publication and separately approve the Gallery contribution.
 
-Until those steps are evidenced and the maintainer explicitly records **GO**, the release decision remains **NO-GO**. After GO, WERD-83 can coordinate the approved Store submission, GitHub Release publication, and separate Gallery contribution; WinGet remains deferred until its installer and trust model are validated.
+Until those steps are evidenced and the maintainer explicitly records **GO**, the release decision remains **NO-GO**. WERD-83 is an approval review only: it must not publish binaries or submit the Gallery PR. Once GO is recorded, track the Store submission, GitHub Release publication, and Gallery contribution in a separate release-execution issue. WinGet remains deferred until its installer and trust model are validated.
