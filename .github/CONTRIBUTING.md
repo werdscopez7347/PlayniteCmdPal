@@ -12,12 +12,36 @@ Contributions to PlayniteCmdPal are accepted under the repository's MIT License.
 ## Workflow
 
 1. Work from an issue with clear acceptance criteria.
-2. Create a focused branch named after the GitHub issue number or a short description.
-3. Keep each pull request focused on one coherent change.
+2. Fetch the latest `dev` and create a focused feature branch from it, named after the GitHub issue number or a short description.
+3. Keep each pull request focused on one coherent change and target it at `dev`.
 4. Add tests for behavior changes and update documentation when decisions or developer workflows change.
 5. Run `.\scripts\ci.ps1` on Windows to restore, build, and run the same checks as CI, or run the individual test projects described in [Testing](../docs/TESTING.md).
 6. Open a pull request using the repository template and link the related GitHub issue, if one exists.
 7. Wait for Windows CI and security checks; address failures before merging.
+8. Merge feature pull requests into `dev` with **Squash and merge** (preferred) or **Rebase and merge**. Do not use **Create a merge commit**; the release promotion from `dev` to `main` must remain eligible for Rebase and merge.
+
+### Release promotion and branch synchronization
+
+- The maintainer opens a separate `dev` → `main` pull request only when the release candidate is ready and an explicit GO decision has been recorded. Review and merge that PR with **Rebase and merge**.
+- After the promotion, wait until all feature PRs targeting `dev` are merged or closed. Rebase any still-needed feature branches onto the new `dev` before merging them.
+- GitHub Rebase and merge creates new commit IDs on `main`. Therefore, after confirming there is no unmerged or unpromoted work on `dev`, reset `dev` to the promoted `origin/main` and update the remote with a lease:
+
+  ```powershell
+  git fetch origin
+  git switch dev
+  git status --short
+  git log --oneline origin/main..origin/dev
+  git log --oneline origin/dev..origin/main
+  # Review both logs; do not discard commits that are not included in the promotion.
+  git reset --hard origin/main
+  git push --force-with-lease origin dev
+  git fetch origin
+  git rev-parse origin/main origin/dev
+  ```
+
+  The final two SHAs must match. Use `origin/main`, not a potentially stale local `main`, as the reset target. Never force-push `main`.
+- This reset is required after each Rebase-and-merge promotion. It synchronizes history, not just files, and provides a clean base for the next development cycle.
+- See [Repository Governance](../docs/REPO-GOVERNANCE.md#development-and-release-cycle) for the full branch policy and rationale.
 
 ## Engineering rules
 
