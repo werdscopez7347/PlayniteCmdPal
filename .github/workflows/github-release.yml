@@ -18,6 +18,7 @@ on:
 permissions:
   contents: write
   actions: read
+  administration: read
 
 concurrency:
   group: github-release-${{ inputs.tag }}
@@ -193,6 +194,20 @@ jobs:
             echo "state=draft" >> "$GITHUB_OUTPUT"
             echo "Created an editable draft release with source/build provenance. Review and edit its generated notes before publication."
           fi
+
+      - name: Require configured reviewer protection before publication
+        if: ${{ inputs.action == 'publish' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          environment_json="$(gh api "repos/${GITHUB_REPOSITORY}/environments/github-release-publication")"
+          if ! jq -e '.protection_rules | any(.type == "required_reviewers" and ((.reviewers // []) | length > 0))' <<< "$environment_json" >/dev/null; then
+            echo "::error::github-release-publication has no required reviewers configured. Configure the protected environment in repository Settings before publishing."
+            exit 1
+          fi
+          echo "Required reviewer protection is configured."
 
   publish:
     name: Publish reviewed GitHub Release
