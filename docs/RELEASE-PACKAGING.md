@@ -25,6 +25,8 @@ Microsoft's current guidance says the Extension Gallery is a curated catalogue, 
 
 Microsoft Store handles production signing for Store-distributed MSIX packages after certification. No publisher-managed production certificate is required for this path. GitHub-hosted packages and WinGet downloads do not inherit Store signing or Store installation reputation; treat their signing/trust requirements separately. No package should be published until the maintainer approves the completed release review.
 
+The WERD-92 assessment records why WinGet is deferred for the first release, confirms that MSIX is supported in principle, and defines the evidence required before reconsideration: [WinGet distribution assessment](WINGET-DISTRIBUTION-ASSESSMENT.md).
+
 ## 3. Release version and package identity
 
 - Keep the public version in Semantic Versioning form and map it to the four-part MSIX version. For example, SemVer `0.0.8` maps to MSIX `0.0.8.0`.
