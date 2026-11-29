@@ -184,6 +184,10 @@ Until every required item is checked, the project remains **prepared for review,
 extension. It never uploads or publishes anything; it writes a self-contained evidence bundle to
 `artifacts/release/<version>/` (git-ignored).
 
+### CI signing-secret handling
+
+The Windows release-candidate job creates a disposable test-signing PFX under the runner's temporary directory. It registers the generated password with the GitHub Actions `add-mask` workflow command before writing the value to `GITHUB_ENV`; this is required because Actions logs step environment values. The upload artifact contains only the public `.cer` needed by the ARM64 install smoke test, never the PFX or private key. The candidate artifact is retained for 14 days and is named with the exact source commit SHA. The GitHub artifact ZIP digest identifies the container; the evidence bundle's `SHA256SUMS` and per-package hashes identify the actual release files.
+
 | Path | Purpose |
 |---|---|
 | `scripts/release/release_expectations.json` | Reviewed release gates: package identity, version, architecture, COM/app-extension registration, required payload files, notices, reviewed dependency assemblies, forbidden content, runtime-notice hashes. |
