@@ -1,6 +1,6 @@
 # Microsoft Store listing draft
 
-**Status (2026-11-29): Prepared for Partner Center submission; not submitted.** WERD-83 records the maintainer's GO for M8 execution, the Partner Center package identity is confirmed in WERD-79, and the current `main` release-candidate workflow produced a validated x64/ARM64 Store upload package. The Partner Center Product ID/Store URL and genuine final-candidate listing screenshots are still outstanding. Do not submit until the maintainer explicitly approves the completed Partner Center submission.
+**Status (2026-11-29): Prepared for Partner Center submission; not submitted.** WERD-83 records the maintainer's GO for M8 execution, the Partner Center package identity is confirmed in WERD-79, and the previous `main` release-candidate workflow produced an x64/ARM64 Store upload package, but Partner Center rejected it because its package-level display name was not reserved. The Partner Center Product ID is confirmed as `9NJHQ2QW93NK`; the public Store URL is unavailable until publication. Genuine final-candidate listing screenshots and a corrected package build remain outstanding. Do not submit until the maintainer explicitly approves the completed Partner Center submission.
 
 ## Product identity
 
@@ -13,9 +13,12 @@
 | Website | https://github.com/werdscopez7347/PlayniteCmdPal |
 | Support URL | https://github.com/werdscopez7347/PlayniteCmdPal/issues |
 | Privacy statement | https://github.com/werdscopez7347/PlayniteCmdPal/blob/main/PRIVACY.md (valid after PRIVACY.md is merged to main) |
-| Product ID | **Pending Partner Center confirmation** |
+| Product ID / Store ID | `9NJHQ2QW93NK` |
+| Public Store URL | Not available until the product is live |
 
-The package identity values above were supplied and cross-checked by the maintainer in WERD-79. Do not substitute the package identity name for the Partner Center Product ID; they are different identifiers.
+The package identity values above were supplied and cross-checked by the maintainer in WERD-79. The Store ID `9NJHQ2QW93NK` was subsequently confirmed directly from Partner Center. Do not substitute the package identity name for the Store Product ID; they are different identifiers.
+
+The package manifest's `Package/Properties/DisplayName` must be `Playnite for Command Palette`, matching the reserved Store product name. The separate `uap:VisualElements` display name is an internal app label and is not the field rejected by Partner Center.
 
 ## Short description
 
@@ -60,20 +63,23 @@ Before upload, ensure no personal usernames, local paths, private game metadata,
 
 ## Current release-package evidence
 
-The current `main` release candidate was built from immutable commit `4bb0934aee1f8e8a87c3e4d4af4fa0da516f631b` by [Windows CI run 46270734017](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46270734017) on 2026-11-29. All four jobs passed: release-tool self-tests, Windows restore/build/test, x64/ARM64 release build and strict inspection plus Store upload-container creation, and ARM64 install/verify/uninstall smoke testing.
+The previous `main` release candidate was built from immutable commit `4bb0934aee1f8e8a87c3e4d4af4fa0da516f631b` by [Windows CI run 46270734017](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46270734017) on 2026-11-29. All four jobs passed: release-tool self-tests, Windows restore/build/test, x64/ARM64 release build and strict inspection plus Store upload-container creation, and ARM64 install/verify/uninstall smoke testing.
 
 The run produced artifact `playnitecmdpal-release-candidate-4bb0934aee1f8e8a87c3e4d4af4fa0da516f631b` (artifact ID `15313239256`; ZIP SHA-256 `dabdca2b818445651acfeef783bb018ea6fac4c3350d11acc9dbce329c2265ba`). It contains the x64 and ARM64 MSIX packages, the `.msixupload` container, package inspection/evidence files, dependency inventory, companion PEXT, and public test-signing certificate. GitHub retains it until **2026-12-13 14:06:57 UTC**. Download it from the workflow run above before expiry.
 
-The workflow signs the candidate packages with an ephemeral test certificate whose subject matches the confirmed package Publisher. This is a validation signature, not a production signing credential. Microsoft Store re-signs MSIX packages after certification; do not distribute these test-signed packages directly. The `.msixupload` is for Partner Center submission only. Its own SHA-256 is recorded in `release/0.0.8.0/store-upload/SHA256SUMS` inside the downloaded artifact; the ZIP digest above is not the `.msixupload` digest.
+The workflow signs the candidate packages with an ephemeral test certificate whose subject matches the confirmed package Publisher. This is a validation signature, not a production signing credential. Microsoft Store re-signs MSIX packages after certification; do not distribute these test-signed packages directly. The `.msixupload` is for Partner Center submission only. Its SHA-256 was verified locally against `release/0.0.8.0/store-upload/SHA256SUMS` and matched exactly. Partner Center rejected this upload because `Package/Properties/DisplayName` was `PlayniteCmdPal`, not the reserved Store product name `Playnite for Command Palette`. The artifact remains useful as evidence but is not the corrected submission package; rebuild after the manifest correction.
 
 ## Listing checklist
 
 - [x] Confirm package identity name, Publisher, and PublisherDisplayName against WERD-79.
 - [x] Record maintainer GO for M8 execution from WERD-83; this is not approval to publish without the WERD-90 submission review.
 - [x] Build x64 and ARM64 packages from the current `main` commit; strict package inspection passed.
-- [x] Create the `.msixupload` container containing exactly the x64 and ARM64 MSIX files.
-- [ ] Download and retain the workflow artifact before 2026-12-13 14:06:57 UTC; verify the `.msixupload` file and its `SHA256SUMS` entry locally.
-- [ ] Confirm the Partner Center Product ID and Store URL.
+- [x] Create the previous `.msixupload` container containing exactly the x64 and ARM64 MSIX files.
+- [ ] Correct `Package/Properties/DisplayName` to the reserved Store name and pass Partner Center package validation with the rebuilt artifact.
+- [x] Download and retain the previous workflow artifact; verify the `.msixupload` file against its `SHA256SUMS` entry locally.
+- [ ] Rebuild the corrected package and verify its new `.msixupload` hash.
+- [x] Confirm the Partner Center Store Product ID: `9NJHQ2QW93NK`.
+- [ ] Record the public Store URL after publication.
 - [ ] Capture and review genuine screenshots from the final release candidate; remove personal usernames, local paths, private game metadata, and unrelated desktop content.
 - [ ] Verify the final 256×256 PNG icon and all listing media meet Partner Center's current format, dimensions, and size limits.
 - [ ] Review pricing, availability, age rating, support contact, privacy URL, and every Partner Center listing field.

@@ -14,7 +14,7 @@
     Version="0.0.8.0" />
 
   <Properties>
-    <DisplayName>PlayniteCmdPal</DisplayName>
+    <DisplayName>Playnite for Command Palette</DisplayName>
     <PublisherDisplayName>werdscopez7347</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
