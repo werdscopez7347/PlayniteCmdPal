@@ -89,9 +89,10 @@ $targetProjects = @(
     },
     [ordered]@{
         Path     = 'tools/CatalogVerifier/CatalogVerifier.csproj'
-        Role     = 'developer-tool'
-        Shipped  = $false
-        Artifact = $null
+        Role             = 'developer-tool'
+        Shipped          = $false
+        Artifact         = $null
+        RestoreSeparately = $true
     }
 )
 
@@ -257,6 +258,19 @@ if (-not $SkipRestore) {
     if ($LASTEXITCODE -ne 0) {
         [Console]::Error.WriteLine("ERROR: dotnet restore failed with exit code $LASTEXITCODE.")
         exit $LASTEXITCODE
+    }
+
+    # CatalogVerifier is intentionally kept outside the solution, but it is still part
+    # of this inventory. A clean solution restore therefore does not create its assets
+    # file. Restore explicitly so clean machines do not depend on stale local obj output.
+    foreach ($target in ($targetProjects | Where-Object { $_.RestoreSeparately -eq $true })) {
+        $standaloneProjectPath = Join-Path $repoRoot $target.Path
+        Write-Step "Restoring inventory-only project $($target.Path)"
+        & dotnet restore $standaloneProjectPath
+        if ($LASTEXITCODE -ne 0) {
+            [Console]::Error.WriteLine("ERROR: dotnet restore failed for $($target.Path) with exit code $LASTEXITCODE.")
+            exit $LASTEXITCODE
+        }
     }
 }
 
