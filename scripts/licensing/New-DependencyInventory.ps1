@@ -263,7 +263,7 @@ if (-not $SkipRestore) {
     # CatalogVerifier is intentionally kept outside the solution, but it is still part
     # of this inventory. A clean solution restore therefore does not create its assets
     # file. Restore explicitly so clean machines do not depend on stale local obj output.
-    foreach ($target in ($targetProjects | Where-Object { $_.RestoreSeparately -eq $true })) {
+    foreach ($target in ($targetProjects | Where-Object { $_.PSObject.Properties['RestoreSeparately'] -and $_.RestoreSeparately -eq $true })) {
         $standaloneProjectPath = Join-Path $repoRoot $target.Path
         Write-Step "Restoring inventory-only project $($target.Path)"
         & dotnet restore $standaloneProjectPath
