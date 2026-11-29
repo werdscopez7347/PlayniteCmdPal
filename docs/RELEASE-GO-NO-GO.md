@@ -41,24 +41,26 @@ The previous WERD-81 candidate was version 0.0.8.0:
 - Record the new package filenames, versions, source commit, signer subject, tool versions, inspection results, and SHA-256 hashes.
 - Replace the historical hashes in the release record only after the new evidence bundle passes.
 
+PR #50 also adds a CI step to package the x64 and ARM64 MSIX files into a Partner Center `.msixupload` file. This is automation, not completed evidence: the workflow must pass, and the uploaded artifact must be checked for both architecture packages and its recorded SHA-256 before this Store-package gate is considered satisfied.
+
 ### 2. Repeat lifecycle validation on the final rebuilt package
 
 The WERD-82 VM evidence is valuable, but it predates the current final-candidate package bytes. PR #43 changed the shipped third-party notices, and the current release hardening removes the unused internetClient capability. Once the fresh x64 candidate is built, use the disposable Windows 11 VM to verify clean install/first launch, upgrade and state retention, uninstall/data preservation, and the documented recovery path on that exact package. Record its SHA-256 and environment versions, then reconcile the WERD-82 acceptance checklist. The ARM64 runner smoke test supplements this evidence; it does not replace x64 lifecycle validation.
 
-### 2. Resolve distribution and licensing obligations
+### 3. Resolve distribution and licensing obligations
 
 The REDIST-listed SDK asset selection is documented, and individual written Microsoft confirmation is not an engineering prerequisite for that selected path. However, the Windows SDK licence's downstream distributor/end-user terms, copyright conditions, and indemnification conditions remain subject to channel-specific review. The repository explicitly states that this is not a legal opinion or a completed legal clearance.
 
 The refreshed dependency audit reports five review flags, but WERD-78's checked acceptance criterion says each flagged item had a documented resolution or explicit release hold. The git-ignored inventory/evidence bundle is not in the repository, so the current review cannot independently verify those exact dispositions. Regenerate the report on the current tree and inspect the five records; do not automatically treat them as five unresolved redistribution violations.
 
-### 3. Complete the actual distribution sources
+### 4. Complete the actual distribution sources
 
 - **Microsoft Store:** Reconfirm the package identity in the Partner Center product dashboard, produce the Store submission bundle from the final version, complete package validation and certification, and record the real product ID and Store URL. Store-managed production signing occurs after certification; the local test certificate is not a production signing identity.
 - **GitHub Releases:** Define and validate the direct-download trust/signing approach separately from Store signing. Publish only the newly inspected artifacts after approval.
 - **WinGet:** Select and verify the actual package identifier, installer URL, architecture declarations, hashes, upgrade/uninstall behavior, and the `windows-commandpalette-extension` discovery tag. No guessed package ID or URL is acceptable.
 - **Command Palette Gallery:** Replace the unlisted template placeholders only after at least one supported install source is live. Validate the final metadata and icon against the current official schema, ensure the source identifier resolves to the actual package, then prepare the separate PR to `microsoft/CmdPal-Extensions`. The Gallery is a catalogue, not a binary host.
 
-### 4. Finalize user-facing release material
+### 5. Finalize user-facing release material
 
 - Finalize the draft [0.0.8 release notes](RELEASE-NOTES-0.0.8.md) with the certified Store URL, verified architecture support, companion-plugin install steps, final package filenames, and new hashes.
 - Finalize the [Microsoft Store listing draft](STORE-LISTING.md), confirm the Partner Center product ID, and prepare genuine screenshots from the final release candidate.
