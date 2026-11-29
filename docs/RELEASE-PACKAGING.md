@@ -44,7 +44,7 @@ The MSIX-specific exports are in `PlayniteCmdPal-Brand-Assets/icons/png/msix/`. 
 
 ### Gallery listing draft
 
-A schema-shaped, deliberately unlisted template is in [`docs/gallery/extension.json.template`](gallery/extension.json.template). The confirmed author slug, display name, profile URL, and package-family detection value are now populated. The Microsoft Store product ID remains a placeholder and `listed` is `false`; do not submit until the Store product ID and live install source are confirmed.
+A schema-shaped, deliberately unlisted template is in [`docs/gallery/extension.json.template`](docs/gallery/extension.json.template). The confirmed author slug, display name, profile URL, and package-family detection value are now populated. The Microsoft Store product ID remains a placeholder and `listed` is `false`; do not submit until the Store product ID and live install source are confirmed.
 
 The current official Gallery contribution guide and schema require:
 
