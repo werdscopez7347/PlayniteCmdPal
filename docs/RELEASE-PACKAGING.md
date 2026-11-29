@@ -194,7 +194,7 @@ The Windows release-candidate job creates a disposable test-signing PFX under th
 | `scripts/release/release_tool.py` | `preflight`, `inspect` and `build` commands. Standard-library Python 3 only. |
 | `scripts/release/tests/` | Self-tests with synthetic MSIX archives and stub build tools. |
 
-### Latest release candidate — 2026-11-29 (PR #50)
+### Latest accepted release candidate — 2026-11-29 (PR #50)
 
 The selected candidate is from manual workflow-dispatch run [46244048482](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244048482), built from PR branch head `fdfadacf8a8a5f499de823064f1d5897dbbe0286`. The branch-head Windows CI run [46244039799](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244039799) and CodeQL run [46244039761](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244039761) also passed. All four jobs in the manual candidate run passed: Windows CI, cross-platform release-tool tests, release-candidate build/inspection, and ARM64 Windows install/verify/uninstall.
 
@@ -225,6 +225,12 @@ This is automated packaging evidence, **not publication approval**. WERD-69/82 e
 testing on the user's Windows 11 VM, Partner Center product/listing confirmation, SDK downstream-terms review, and Store
 certification remain separate downstream requirements. WERD-83 records the maintainer's GO for M8 release-promotion
 work; that decision does not approve external publication. No external publication was performed.
+
+### Main-branch verification run — 2026-11-29 (not accepted)
+
+The first post-promotion `main` run [46263825727](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46263825727) used immutable commit `80fa95d88f56dc5cfcc5e7c78475da2bf027acfc`. All four jobs passed, including strict x64/ARM64 package inspection and the ARM64 install/verify/uninstall smoke test. It produced artifact `playnitecmdpal-release-candidate-80fa95d88f56dc5cfcc5e7c78475da2bf027acfc` (ID `15311153425`, 173,880,767 bytes; container SHA-256 `7E873687B1B20E1BE90DA05780905BA259DB7782E906E10F94EFE480DE98534D`), retained until 2026-12-13 12:47:14 UTC.
+
+**Do not accept or promote this artifact.** The release job printed its disposable test-signing PFX password in the Actions log because it had not been registered for masking. The private PFX remained in runner temporary storage and was not uploaded; the exposed value was a one-run test credential, not a production signing secret. PR #56 adds masking and regression coverage. A new main-commit run after that fix is required before WERD-88 can be completed.
 
 ### Historical release candidate record — 2026-11-19
 
