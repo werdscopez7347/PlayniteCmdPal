@@ -1,6 +1,6 @@
 # Microsoft Store package identity and MSIX signing
 
-**Status (2026-11-29):** Partner Center package identity values were supplied and applied. The 0.0.8.0 x64/ARM64 candidates were previously built, test-signed and strictly inspected, and WERD-82 later exercised the x64 package lifecycle on a clean Windows 11 VM. Those package hashes are historical because PR #43 changed shipped notices. A fresh current-tree build, Store bundle, Partner Center product ID confirmation, submission, validation and certification remain outstanding.
+**Status (2026-11-29):** Partner Center package identity and Store Product ID `9NJHQ2QW93NK` are confirmed. The previous 0.0.8.0 x64/ARM64 candidate passed CI package inspection and its `.msixupload` hash was verified locally, but Partner Center rejected it because `Package/Properties/DisplayName` was not the reserved Store name. PR #60 corrects the package manifest and release expectations; a fresh x64/ARM64 build and successful Partner Center package validation remain outstanding. Submission and certification have not occurred.
 
 ## 1. Distribution decision and authoritative identity
 
