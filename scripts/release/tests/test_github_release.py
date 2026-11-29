@@ -98,7 +98,9 @@ class WorkflowPolicyTests(unittest.TestCase):
 
     def test_publication_uses_a_protected_environment(self):
         self.assertIn("name: github-release-publication", self.workflow)
-        self.assertIn("contents: write\n  actions: read", self.workflow)
+        self.assertIn("contents: write\n  actions: read\n  administration: read", self.workflow)
+        self.assertIn("github-release-publication", self.workflow)
+        self.assertIn("required_reviewers", self.workflow)
         self.assertIn("--draft=false", self.workflow)
 
     def test_release_notes_record_source_and_build_provenance(self):
