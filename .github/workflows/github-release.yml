@@ -32,6 +32,7 @@ jobs:
     outputs:
       release_state: ${{ steps.release.outputs.state }}
       tag_sha: ${{ steps.source.outputs.tag_sha }}
+      ci_run_id: ${{ steps.candidate.outputs.run_id }}
     steps:
       - name: Check out main and fetch tags
         uses: actions/checkout@v7
@@ -118,10 +119,22 @@ jobs:
           RELEASE_ACTION: ${{ inputs.action }}
           RELEASE_TAG: ${{ inputs.tag }}
           TAG_SHA: ${{ steps.source.outputs.tag_sha }}
+          CI_RUN_ID: ${{ steps.candidate.outputs.run_id }}
           CANDIDATE_PEXT_SHA256: ${{ steps.assets.outputs.pext_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
+          ensure_provenance() {
+            local body
+            body="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""')"
+            if ! grep -Fq "Source commit: $TAG_SHA" <<< "$body" || ! grep -Fq "CI workflow run: https://github.com/$GITHUB_REPOSITORY/actions/runs/" <<< "$body"; then
+              {
+                printf '%s\n\n' "$body"
+                printf '## Build provenance\n\n- Source commit: `%s`\n- CI workflow run: https://github.com/%s/actions/runs/%s\n' "$TAG_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"
+              } > release-notes.md
+              gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+            fi
+          }
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,body)"
             release_tag="$(jq -r '.tagName' <<< "$release_json")"
@@ -147,9 +160,19 @@ jobs:
               exit 1
             fi
             if [[ "$RELEASE_ACTION" == "publish" && "$is_draft" != "true" ]]; then
+              if ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_json" || ! grep -Fq "CI workflow run:" <<< "$release_json"; then
+                echo "::error::The published release is missing source/build provenance."
+                exit 1
+              fi
               echo "state=published" >> "$GITHUB_OUTPUT"
               echo "Release is already published and its assets match; treating this rerun as a verified no-op."
               exit 0
+            fi
+            if [[ "$RELEASE_ACTION" == "prepare" ]]; then
+              ensure_provenance
+            elif ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_json" || ! grep -Fq "CI workflow run:" <<< "$release_json"; then
+              echo "::error::The draft is missing source/build provenance. Run action=prepare before publication."
+              exit 1
             fi
             echo "state=draft" >> "$GITHUB_OUTPUT"
             echo "Verified the existing draft and its exact release assets; no replacement was made."
@@ -166,8 +189,9 @@ jobs:
               --generate-notes \
               --verify-tag \
               --title "PlayniteCmdPal $RELEASE_TAG"
+            ensure_provenance
             echo "state=draft" >> "$GITHUB_OUTPUT"
-            echo "Created an editable draft release. Review and edit its generated notes before publication."
+            echo "Created an editable draft release with source/build provenance. Review and edit its generated notes before publication."
           fi
 
   publish:
@@ -185,6 +209,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_STATE: ${{ needs.validate.outputs.release_state }}
+          TAG_SHA: ${{ needs.validate.outputs.tag_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -197,8 +222,13 @@ jobs:
             echo "::error::The release is no longer a draft; refusing an unexpected state transition."
             exit 1
           fi
-          if [[ -z "$(jq -r '.body // ""' <<< "$release_json" | tr -d '[:space:]')" ]]; then
+          release_body="$(jq -r '.body // ""' <<< "$release_json")"
+          if [[ -z "$(printf '%s' "$release_body" | tr -d '[:space:]')" ]]; then
             echo "::error::Release notes are empty. Edit the draft notes before publication."
+            exit 1
+          fi
+          if ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_body" || ! grep -Fq "CI workflow run:" <<< "$release_body"; then
+            echo "::error::Release notes are missing source/build provenance."
             exit 1
           fi
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
