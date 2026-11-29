@@ -92,6 +92,7 @@ jobs:
           echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
 
       - name: Download and validate the companion-plugin release assets
+        id: assets
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ steps.candidate.outputs.run_id }}
@@ -102,10 +103,13 @@ jobs:
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name "$ARTIFACT_NAME" --dir downloaded
-          python scripts/release/validate_github_release.py \
+          validation="$(python scripts/release/validate_github_release.py \
             --tag "$RELEASE_TAG" \
             --expectations scripts/release/release_expectations.json \
-            --artifact-directory downloaded/playnite-plugin
+            --artifact-directory downloaded/playnite-plugin)"
+          printf '%s\n' "$validation"
+          candidate_digest="${validation##*: }"
+          echo "pext_sha256=$candidate_digest" >> "$GITHUB_OUTPUT"
 
       - name: Prepare or verify the draft release
         id: release
@@ -114,6 +118,7 @@ jobs:
           RELEASE_ACTION: ${{ inputs.action }}
           RELEASE_TAG: ${{ inputs.tag }}
           TAG_SHA: ${{ steps.source.outputs.tag_sha }}
+          CANDIDATE_PEXT_SHA256: ${{ steps.assets.outputs.pext_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -131,10 +136,16 @@ jobs:
             fi
             mkdir existing-assets
             gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir existing-assets
-            python scripts/release/validate_github_release.py \
+            validation="$(python scripts/release/validate_github_release.py \
               --tag "$RELEASE_TAG" \
               --expectations scripts/release/release_expectations.json \
-              --artifact-directory existing-assets
+              --artifact-directory existing-assets)"
+            printf '%s\n' "$validation"
+            existing_digest="${validation##*: }"
+            if [[ "$existing_digest" != "$CANDIDATE_PEXT_SHA256" ]]; then
+              echo "::error::The existing release asset does not match the exact-commit CI candidate."
+              exit 1
+            fi
             if [[ "$RELEASE_ACTION" == "publish" && "$is_draft" != "true" ]]; then
               echo "state=published" >> "$GITHUB_OUTPUT"
               echo "Release is already published and its assets match; treating this rerun as a verified no-op."
