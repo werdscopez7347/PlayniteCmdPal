@@ -19,11 +19,11 @@ The CmdPal project is an MSIX/packaged extension. Its project targets `net10.0-w
 
 ## 2. Distribution decision
 
-Microsoft's Extension Gallery is a catalogue, not a binary host. A Gallery listing must point to a supported install source, including Microsoft Store or WinGet; a WinGet manifest must carry the `windows-commandpalette-extension` tag.
+Microsoft's current guidance says the Extension Gallery is a curated catalogue, not a hosting service. Each listing must point to an extension already published through one of the supported install sources: Microsoft Store or WinGet. Microsoft currently recommends the Store; WinGet is also supported when its manifest uses the `windows-commandpalette-extension` tag.
 
 **Initial distribution decision: Microsoft Store is the primary install channel.** The release workflow packages the x64 and ARM64 architecture-specific MSIX files into one `.msixupload` container for Partner Center. This is a Store-submission container, not an installable MSIX bundle; the Store selects the package best suited to each device. GitHub Releases will carry release notes/source links and the separate Playnite companion `.pext`; do not publish the test-signed MSIX files for direct installation until a trusted direct-download signing model is validated. WinGet is deferred until an installer and registration approach is validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing will expose the Store source only. Do not create an Inno Setup EXE based on the generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
 
-This decision does not grant redistribution rights. The Windows SDK projection licensing gate below remains open, and no public binary should be published until that gate and the other release checks are explicitly approved.
+Microsoft Store handles production signing for Store-distributed MSIX packages after certification. No publisher-managed production certificate is required for this path. GitHub-hosted packages and WinGet downloads do not inherit Store signing or Store installation reputation; treat their signing/trust requirements separately. No package should be published until the maintainer approves the completed release review.
 
 ## 3. Release version and package identity
 

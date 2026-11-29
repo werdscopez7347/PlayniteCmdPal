@@ -65,7 +65,7 @@ There is no file watcher, network listener, IPC, or Playnite database parsing. R
 On Windows with the repository's .NET 10 SDK and .NET Framework 4.6.2 targeting pack:
 
 ```powershell
-dotnet build .\testExtension.sln -c Release
+dotnet build .\PlayniteCmdPal.sln -c Release
 dotnet test .\PlayniteCmdPal.Playnite.Tests\PlayniteCmdPal.Playnite.Tests.csproj -c Release --no-build
 .\scripts\package-playnite-plugin.ps1
 ```
