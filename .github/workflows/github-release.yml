@@ -18,7 +18,6 @@ on:
 permissions:
   contents: write
   actions: read
-  administration: read
 
 concurrency:
   group: github-release-${{ inputs.tag }}
