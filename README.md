@@ -57,6 +57,7 @@ Uninstalled or installation-unknown games are excluded from this global direct-l
 - [Developer setup](docs/DEVELOPER-SETUP.md): clean Windows setup, Visual Studio/`.NET 10` prerequisites, deploy/reload/debug loop, and troubleshooting.
 - [Testing](docs/TESTING.md): what the automated suites cover, which checks run in CI versus requiring a local Playnite/PowerToys install, and how to run one project or one test.
 - [Release packaging](docs/RELEASE-PACKAGING.md): project-specific MSIX distribution decision, Gallery metadata draft, installation/update/uninstall guidance, release blockers, and the release MSIX build/inspection pipeline.
+- [WinGet distribution assessment](docs/WINGET-DISTRIBUTION-ASSESSMENT.md): first-release defer decision, MSIX compatibility findings, signing/trust gap, and conditions for reconsideration.
 - [Release candidate record](docs/RELEASE-PACKAGING.md#release-candidate-record): what the release pipeline verifies, what ran on Windows, and the package hashes to compare a build against.
 - [Release notes template](docs/RELEASE-NOTES-TEMPLATE.md): checklist-backed template for a future public release.
 - Run the same Windows restore/build/test checks as CI with `.\scripts\ci.ps1` from PowerShell on Windows with the .NET 10 SDK; the script is the single source of truth for the automated steps.
