@@ -169,7 +169,7 @@ Before the first public release, the maintainer must confirm:
 - [ ] Runtime notices are present in both architecture outputs.
 - [ ] Partner Center identity is confirmed against the product dashboard; x64 and ARM64 MSIX packages pass validation and Store certification. Direct GitHub/WinGet distribution has a separately documented trust model.
 - [ ] A fresh current-tree x64 and ARM64 build passes strict inspection and new hashes are recorded; the 2026-11-19 hashes below are historical and superseded after PR #43.
-- [ ] WERD-82's x64 clean-VM lifecycle evidence is reconciled in Linear; complete any remaining WERD-69 installed-host integration checks. ARM64 runtime activation remains untested.
+- [ ] Repeat WERD-69/82 integration and lifecycle validation in the existing disposable Windows 11 x64 VM against the exact current candidate; record Command Palette discovery, PEXT bridge installation/catalog refresh, 47-game search/launch, upgrade/state retention, uninstall/data preservation, recovery and genuine screenshots. Prior package hashes are historical. ARM64 package installation is covered by CI, but ARM64 Command Palette host activation remains untested.
 - [ ] Release notes, the [support matrix](SUPPORT-MATRIX.md), support/troubleshooting instructions, version, hashes, and notices are complete.
 - [ ] The Gallery metadata uses the real Store product ID, validates against the current schema, and has a matching icon; submit only after the Store listing is live.
 - [ ] The maintainer approves the public release and the separate Gallery contribution; any required Microsoft CLA is completed.
