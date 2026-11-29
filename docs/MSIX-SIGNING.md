@@ -1,12 +1,10 @@
 # Microsoft Store package identity and MSIX signing
 
-**Status (2026-11-17): Partner Center identity values supplied and applied to the manifest; release-candidate build,
-signing and inspection tooling implemented.** Store submission, package validation and certification have not
-been completed, and the signed x64/ARM64 release candidates have not been produced yet.
+**Status (2026-11-29):** Partner Center package identity values were supplied and applied. The 0.0.8.0 x64/ARM64 candidates were previously built, test-signed and strictly inspected, and WERD-82 later exercised the x64 package lifecycle on a clean Windows 11 VM. Those package hashes are historical because PR #43 changed shipped notices. A fresh current-tree build, Store bundle, Partner Center product ID confirmation, submission, validation and certification remain outstanding.
 
 ## 1. Distribution decision and authoritative identity
 
-The selected primary distribution channel is **Microsoft Store using an MSIX bundle**. The intended architecture coverage is x64 and ARM64. GitHub Releases and WinGet are additional distribution paths; they do not inherit Microsoft Store signing or SmartScreen treatment. Command Palette Gallery metadata should offer Microsoft Store and WinGet as the installation choices once both sources are live.
+The selected primary distribution channel is **Microsoft Store using an MSIX bundle** with x64 and ARM64 packages. GitHub Releases will carry release notes/source links and the separate Playnite companion `.pext` plugin; do not publish direct MSIX downloads until a trusted publisher-signing model is validated. WinGet is deferred until its installer, registration and trust model are validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing should offer the Store source only.
 
 The maintainer supplied the following Partner Center product identity values:
 
@@ -87,8 +85,8 @@ validation, not a production certificate, Store certification, or a trust claim 
 | Evidence | Current value / status |
 | --- | --- |
 | Primary distribution | Microsoft Store via MSIX bundle |
-| Additional distribution | GitHub Releases and WinGet; direct-download trust remains separate |
-| Gallery install choices | Microsoft Store and WinGet, after each source is live |
+| Additional distribution | GitHub Release for source/release notes and companion `.pext`; direct MSIX distribution and WinGet deferred pending trust/installer validation |
+| Gallery install choices | Microsoft Store only for the initial listing; add WinGet only after it is validated |
 | Package identity Name | `werdscopez7347.PlayniteforCommandPalette` |
 | Manifest Publisher | `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70` |
 | Publisher display name | `werdscopez7347` |
@@ -97,10 +95,10 @@ validation, not a production certificate, Store certification, or a trust claim 
 | Project MSIX package version | `0.0.8.0`, matching the manifest |
 | Partner Center product ID / Store URL | Not supplied |
 | Local test certificate (2026-11-19) | Self-signed, subject `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, created on the build machine with its public `.cer` imported into `Cert:\CurrentUser\Root`. Disposable, not a distribution identity; its thumbprint is recorded in the evidence bundle rather than here |
-| x64 MSIX candidate | Built, signed with the test certificate, chain-verified and inspected strict at `f2c2854`: `PlayniteCmdPal_0.0.8.0_x64.msix`, SHA-256 `C2F101A0D2F9943C4B5318D78FC2DEDCD5F0F570180C47F532379CA25BFDE8C4` |
-| ARM64 MSIX candidate | Built, signed with the test certificate, chain-verified and inspected strict at `f2c2854`: `PlayniteCmdPal_0.0.8.0_arm64.msix`, SHA-256 `45CEA6BEC5B4B2E2C4E0897C359AB89FA5A3F50E63B877F154D207935BF823D9` |
-| MSIX bundle | Not yet built and validated |
-| Partner Center certification | Not submitted |
+| x64 MSIX candidate | Historical 0.0.8.0 package built/test-signed/strict-inspected at `f2c2854`; hash is superseded after PR #43 changed shipped notices |
+| ARM64 MSIX candidate | Historical 0.0.8.0 package built/test-signed/strict-inspected at `f2c2854`; hash is superseded after PR #43 changed shipped notices |
+| MSIX bundle / `.msixupload` | Not yet built or validated |
+| Partner Center certification | Not submitted; product ID / Store URL still not supplied |
 | Store listing availability | Not published |
 | Current manifest version | `0.0.8.0` |
 | Release SDK pin | `Microsoft.Windows.SDK.NET.Ref 10.0.26100.84` (REDIST-listed; enforced by the release preflight) |
