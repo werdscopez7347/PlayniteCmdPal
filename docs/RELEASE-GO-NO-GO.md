@@ -6,7 +6,7 @@
 
 ## Decision summary
 
-The M6 engineering work is substantially complete, and clean-Windows validation evidence now exists. The project is not yet release-ready because the reviewed MSIX hashes predate the latest shipped-notice correction, the dependency inventory still contains unresolved review flags, Windows SDK downstream licence obligations have not been cleared for the intended distribution channels, and no live Store/WinGet install source or Gallery listing is available. Release notes, the supported-version matrix, and explicit maintainer approval are also not finalized.
+The M6 engineering work is substantially complete, and clean-Windows package lifecycle evidence exists. The project is not yet release-ready because the reviewed MSIX hashes predate the latest shipped-notice correction, the package-level disposition of the five inventory review flags has not been rechecked against a fresh current-tree inventory, Windows SDK downstream licence obligations have not been explicitly approved for the intended distribution channels, and no live Store/WinGet install source or Gallery listing is available. WERD-69's remaining developer-setup/integration acceptance, release notes, the supported-version matrix, and explicit maintainer approval also need reconciliation.
 
 A passing historical package inspection is not evidence for a package rebuilt from the current `dev` tree.
 
@@ -14,13 +14,13 @@ A passing historical package inspection is not evidence for a package rebuilt fr
 
 | Gate | Recorded state | Evidence and qualification |
 |---|---|---|
-| WERD-69 — clean Windows 11 setup/integration | Done | [PR #44](https://github.com/werdscopez7347/PlayniteCmdPal/pull/44) records the independent Windows 11 setup and integration walkthrough, including Visual Studio 2026 Community 18.12.1, PowerToys 0.101.2362.0, Playnite 10.65, .NET SDK 10.0.404, and Python 3.13.17. The Linear issue's acceptance checkboxes remain unchecked despite its Done status and merged evidence; reconcile the checklist when closing the release review. |
+| WERD-69 — clean Windows 11 setup/integration | Done in Linear; acceptance evidence incomplete | [PR #44](https://github.com/werdscopez7347/PlayniteCmdPal/pull/44) changes only `docs/DEVELOPER-SETUP.md`. The latest WERD-69 comment records Windows 11 CI/build/test results and lists the Visual Studio workload verification, Command Palette deployment/discovery, bridge install/catalog refresh, real-library search and game-launch checks as remaining. WERD-82 later provides overlapping package lifecycle evidence, but does not by itself close every WERD-69 developer-setup acceptance criterion. The issue description's acceptance boxes are still unchecked. |
 | WERD-76 — REDIST-listed SDK projection assets | Done | [PR #23](https://github.com/werdscopez7347/PlayniteCmdPal/pull/23) selected the .84 package path and records byte-preservation evidence. This is an engineering/package-selection result, not a waiver of downstream SDK licence conditions. |
 | WERD-77 — stable SDK targeting pack | Done | [PR #24](https://github.com/werdscopez7347/PlayniteCmdPal/pull/24) and [PR #40](https://github.com/werdscopez7347/PlayniteCmdPal/pull/40) record the stable targeting-pack migration and runtime-notice work. ARM64 installation and activation on ARM64 hardware remain untested. |
-| WERD-78 — dependency inventory/runtime notices | Done | [PR #26](https://github.com/werdscopez7347/PlayniteCmdPal/pull/26) records the Windows audit. [PR #43](https://github.com/werdscopez7347/PlayniteCmdPal/pull/43) refreshes the audit and shipped notices for the newer package graph. Five inventory review flags remain in that refreshed record, four within shipped classifications; each needs a documented disposition before release approval. |
+| WERD-78 — dependency inventory/runtime notices | Done | [PR #26](https://github.com/werdscopez7347/PlayniteCmdPal/pull/26) records the Windows inventory, both-RID runtime notices, and payload review. Its Linear acceptance criteria state that every flagged item has a documented resolution or explicit release hold. The 0.0.8.0 release inventory later reported five review flags (four in shipped classifications), with the JSON/evidence retained only on the Windows build machine. Do not label these five flags unresolved without inspecting their package-level dispositions; regenerate the inventory on the current tree and verify the dispositions still apply. |
 | WERD-79 — Store identity/signing path | Done | [PR #25](https://github.com/werdscopez7347/PlayniteCmdPal/pull/25) applies the supplied Partner Center identity and documents Store-managed signing. The current Partner Center dashboard/product ID and certification are not evidenced as complete. |
 | WERD-81 — x64/ARM64 MSIX candidates | Done | [PR #42](https://github.com/werdscopez7347/PlayniteCmdPal/pull/42) records strict inspection of both architectures. Its recorded hashes are for the earlier candidate and must not be reused as hashes for the current tree. |
-| WERD-82 — package lifecycle validation | Done in Linear | The issue discussion records clean install/first launch, in-place upgrade and state retention, uninstall/preservation, forward recovery, and a local 0.0.9.0-to-0.0.8.0 downgrade on a disposable Windows 11 VM. The VM evidence identifies Windows 11 Pro 26H2 build 26300.9974, PowerToys 0.102.3101, Playnite 10.65, and a 47-game Playnite library. The test packages were locally test-signed; this does not validate Store certification, WinGet rollback, or ARM64 runtime activation. As with WERD-69, the Linear acceptance checkboxes remain unchecked despite the Done status and discussion evidence; reconcile them against the recorded results. |
+| WERD-82 — package lifecycle validation | Done in Linear; evidence recorded | The issue discussion records clean install/first launch, in-place upgrade and state retention, uninstall/preservation, forward recovery, and a local 0.0.9.0-to-0.0.8.0 downgrade on a disposable Windows 11 VM. The environment is Windows 11 Pro 26H2 build 26300.9974, PowerToys 0.102.3101, Playnite 10.65. A scope correction says the VM library contains 47 games; individual lifecycle comments specifically mention validating three test-game entries, so do not claim every game was individually exercised. The test packages were locally test-signed; this does not validate Store certification, WinGet rollback, or ARM64 runtime activation. The Linear acceptance checkboxes remain unchecked despite the Done status and detailed evidence; reconcile them rather than repeating completed tests. |
 
 ## Release blockers
 
@@ -36,7 +36,7 @@ The previous WERD-81 candidate was version 0.0.8.0:
 [PR #43](https://github.com/werdscopez7347/PlayniteCmdPal/pull/43) corrected the versions and attribution in `third-party/THIRD-PARTY-NOTICES.md`, which is included in the MSIX payload. The PR explicitly notes that this changes package bytes. Therefore:
 
 - Regenerate the dependency inventory from a clean restore of the current `dev` tree.
-- Resolve or explicitly approve all five remaining inventory review flags.
+- Regenerate the inventory against the current `dev` commit and verify that the five historical review flags still have documented package-level resolutions or explicit holds under the WERD-78 acceptance criteria. Resolve any new or stale flags; do not assume the historical count or dispositions remain current.
 - Run release preflight, build, signing, and strict inspection for x64 and ARM64 from one clean, recorded commit.
 - Record the new package filenames, versions, source commit, signer subject, tool versions, inspection results, and SHA-256 hashes.
 - Replace the historical hashes in the release record only after the new evidence bundle passes.
@@ -45,7 +45,7 @@ The previous WERD-81 candidate was version 0.0.8.0:
 
 The REDIST-listed SDK asset selection is documented, and individual written Microsoft confirmation is not an engineering prerequisite for that selected path. However, the Windows SDK licence's downstream distributor/end-user terms, copyright conditions, and indemnification conditions remain subject to channel-specific review. The repository explicitly states that this is not a legal opinion or a completed legal clearance.
 
-The refreshed dependency audit also has five review flags. Their exact package-level dispositions must be recorded and reflected in the release approval evidence. Do not treat the WERD-78 Done status as proof that the later audit flags were all cleared.
+The refreshed dependency audit reports five review flags, but WERD-78's checked acceptance criterion says each flagged item had a documented resolution or explicit release hold. The git-ignored inventory/evidence bundle is not in the repository, so the current review cannot independently verify those exact dispositions. Regenerate the report on the current tree and inspect the five records; do not automatically treat them as five unresolved redistribution violations.
 
 ### 3. Complete the actual distribution sources
 
@@ -63,11 +63,11 @@ The refreshed dependency audit also has five review flags. Their exact package-l
 
 ## Required approval sequence
 
-1. Resolve the inventory flags and channel-specific licensing/distribution review.
+1. Regenerate the current dependency inventory, verify each flagged package's recorded disposition, and complete the channel-specific licensing/distribution review.
 2. Rebuild and strictly inspect both architectures from the final clean `dev` commit; record new hashes.
 3. Confirm the Store product identity and complete the intended live install-source workflow(s).
 4. Validate the final Gallery metadata against a real supported install source and the official schema.
 5. Finalize release notes and the tested support matrix.
-6. Reconcile the WERD-69/WERD-82 Linear acceptance checklists with their evidence, then have the maintainer explicitly record **GO** or **NO-GO** for publication and separately approve the Gallery contribution.
+6. Reconcile the WERD-69/WERD-82 Linear acceptance checklists with their evidence; complete the remaining WERD-69 integration checks if they are still outstanding; then have the maintainer explicitly record **GO** or **NO-GO** for publication and separately approve the Gallery contribution.
 
 Until those steps are evidenced, the release decision remains **NO-GO**. WERD-83 must not publish packages or submit the Gallery PR itself.
