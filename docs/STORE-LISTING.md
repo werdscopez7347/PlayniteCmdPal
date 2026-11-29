@@ -1,6 +1,6 @@
 # Microsoft Store listing draft
 
-**Status (2026-11-29): Prepared for Partner Center submission; not submitted.** WERD-83 records the maintainer's GO for M8 execution, the Partner Center package identity is confirmed in WERD-79, and the current `main` release-candidate workflow produced a validated x64/ARM64 Store upload package. The Partner Center Product ID is confirmed as `9NJHQ2QW93NK`; the public Store URL is unavailable until publication. Genuine final-candidate listing screenshots and a corrected package build remain outstanding. Do not submit until the maintainer explicitly approves the completed Partner Center submission.
+**Status (2026-11-29): Prepared for Partner Center submission; not submitted.** WERD-83 records the maintainer's GO for M8 execution, the Partner Center package identity is confirmed in WERD-79, and the previous `main` release-candidate workflow produced an x64/ARM64 Store upload package, but Partner Center rejected it because its package-level display name was not reserved. The Partner Center Product ID is confirmed as `9NJHQ2QW93NK`; the public Store URL is unavailable until publication. Genuine final-candidate listing screenshots and a corrected package build remain outstanding. Do not submit until the maintainer explicitly approves the completed Partner Center submission.
 
 ## Product identity
 
