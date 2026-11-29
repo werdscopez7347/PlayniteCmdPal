@@ -124,9 +124,10 @@ jobs:
           $request.CertificateExtensions.Add($eku)
 
           Write-Host 'Creating self-signed test certificate.'
+          # Keep the public test signer valid beyond the 14-day artifact retention window.
           $certificate = $request.CreateSelfSigned(
             [DateTimeOffset]::UtcNow.AddMinutes(-5),
-            [DateTimeOffset]::UtcNow.AddDays(2)
+            [DateTimeOffset]::UtcNow.AddDays(16)
           )
           Write-Host 'Exporting test certificate and private key to runner temporary storage.'
           [System.IO.File]::WriteAllBytes(
