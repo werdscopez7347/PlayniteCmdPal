@@ -987,7 +987,7 @@ class BuildOrchestrationTests(unittest.TestCase):
         os.environ['FAKE_SDK_VERSION'] = '10.0.26100.87'
         self.assertEqual(release_tool.EXIT_INSPECTION_FAILED, release_tool.main(self.build_arguments()))
 
- 
+
 class WorkflowSecurityTests(unittest.TestCase):
     def test_ci_pfx_password_is_masked_before_export(self):
         workflow = (REPO_ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
