@@ -38,13 +38,13 @@ Uninstalled or installation-unknown games are excluded from this global direct-l
 - C# extension based on the current official Microsoft CmdPal template in `PlayniteCmdPal/`.
 - Playnite remains the source of truth for library data and launch configuration.
 - Keep the core game model and ranking logic independent from the CmdPal and Playnite SDKs.
-- Put catalog access behind a read-only adapter. The selected bridge is a companion Playnite plugin that exports a normalized JSON snapshot; the extension reads that file only.
+- Catalog transport is decided in [ADR-005](docs/DECISIONS.md#adr-005-companion-plugin-json-snapshot-for-catalog-access): a companion Playnite plugin exports a normalized JSON snapshot that the read-only CmdPal adapter consumes.
 - Do not use direct Playnite database writes or UI automation. Do not add IPC unless evidence shows it is needed.
 
 ## Current baseline
 
-- Solution: `testExtension.sln`
-- Generated project: `testExtension/testExtension.csproj`
+- Solution: `PlayniteCmdPal.sln`
+- Generated project: `PlayniteCmdPal/PlayniteCmdPal.csproj`
 - Catalog bridge: `PlayniteCmdPal.Snapshot`, `PlayniteCmdPal.Playnite`, and `PlayniteCmdPal.PlaynitePlugin`; see [Catalog Bridge](docs/CATALOG-BRIDGE.md)
 - Central package versions: `Directory.Packages.props`
 - Repo-specific CmdPal instructions: `.github/copilot-instructions.md` and `.github/instructions/cmdpal-extension.instructions.md`

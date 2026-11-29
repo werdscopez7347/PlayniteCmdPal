@@ -152,7 +152,7 @@ See [DEVELOPER-SETUP.md](DEVELOPER-SETUP.md). Key loop:
 
 ## Open decisions
 
-- Build/test the WERD-60 implementation on Windows and validate companion-plugin lifecycle/refresh events against a real Playnite library.
+- Confirm an independently reviewed Windows build/test run of the catalog bridge, and finish validating companion-plugin lifecycle/refresh events against a real Playnite library.
 - Tested minimum PowerToys/Visual Studio/.NET SDK versions.
 - Optional alias/fuzzy matching beyond title matching.
 - Packaging and gallery submission route.
