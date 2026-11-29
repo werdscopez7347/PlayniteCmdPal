@@ -42,6 +42,10 @@ The repository has an original brand asset pack at `PlayniteCmdPal-Brand-Assets/
 
 The MSIX-specific exports are in `PlayniteCmdPal-Brand-Assets/icons/png/msix/`. Their integration was completed by [branding PR #18](https://github.com/werdscopez7347/PlayniteCmdPal/pull/18), which has merged into `dev`. The merged `docs/BRANDING.md` and asset-package README define the asset mapping. Before producing a release candidate, verify the manifest-to-file paths and inspect the packaged visuals against that mapping.
 
+### Microsoft Store listing draft
+
+The product name, short/long description, requirements, privacy URL, support URL, and screenshot plan are in [docs/STORE-LISTING.md](STORE-LISTING.md). The Partner Center product ID remains unknown. The listing must explain that the PlayniteCmdPalBridge PEXT is a separate required install; the Store MSIX does not install that Playnite plugin. Capture genuine screenshots from the final release candidate and remove personal paths/usernames before upload.
+
 ### Gallery listing draft
 
 A schema-shaped, deliberately unlisted template is in [`docs/gallery/extension.json.template`](docs/gallery/extension.json.template). The confirmed author slug, display name, profile URL, and package-family detection value are now populated. The Microsoft Store product ID remains a placeholder and `listed` is `false`; do not submit until the Store product ID and live install source are confirmed.
