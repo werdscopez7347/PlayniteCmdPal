@@ -135,6 +135,19 @@ jobs:
             throw "Release build/inspection failed with exit code $LASTEXITCODE."
           }
 
+      - name: Build and package the Playnite companion plugin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\scripts\package-playnite-plugin.ps1 -Configuration Release
+          $package = 'artifacts/playnite-plugin/PlayniteCmdPalBridge.pext'
+          if (-not (Test-Path $package)) {
+            throw 'The Playnite companion .pext package was not created.'
+          }
+          $hash = (Get-FileHash $package -Algorithm SHA256).Hash
+          "PlayniteCmdPalBridge.pext SHA-256: $hash" |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
       - name: Add release evidence to the workflow summary
         if: always()
         shell: pwsh
@@ -155,5 +168,6 @@ jobs:
           path: |
             artifacts/dependency-inventory.json
             artifacts/release/**
+            artifacts/playnite-plugin/**
           if-no-files-found: warn
           retention-days: 14
