@@ -21,7 +21,7 @@ Playnite for Command Palette brings a Playnite library into Microsoft PowerToys 
 - Playnite desktop application. Playnite 10.65 is the version exercised in the clean-VM validation.
 - The separate PlayniteCmdPalBridge companion plugin. Download PlayniteCmdPalBridge.pext from the GitHub Release, drag it onto the main Playnite window, confirm installation, and restart Playnite.
 
-The MSIX app is self-contained; users do not need to install the .NET SDK.
+The MSIX app is self-contained; users do not need to install the .NET SDK. See the [privacy notice](../PRIVACY.md) for local data handling.
 
 ## Installation
 
