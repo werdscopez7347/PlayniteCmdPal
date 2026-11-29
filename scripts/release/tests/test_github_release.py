@@ -3,7 +3,11 @@
 import hashlib
 import tempfile
 import unittest
+import sys
 from pathlib import Path
+
+TESTS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TESTS_DIR.parent))
 
 from validate_github_release import validate_assets, validate_tag
 
