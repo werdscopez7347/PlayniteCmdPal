@@ -353,10 +353,30 @@ def load_expectations(path):
 
 
 SEMVER_PATTERN = re.compile(
-    r'^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)'
-    r'(?:-((?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)'
-    r'(?:\\.(?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?'
-    r'(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?    checks = []
+    r'^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)'
+    r'(?:-((?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)'
+    r'(?:[.](?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?'
+    r'(?:[+]([0-9A-Za-z-]+(?:[.][0-9A-Za-z-]+)*))?$'
+)
+
+
+def semver_to_msix_version(version):
+    """Map a SemVer version to the four-part MSIX version (x.y.z.0)."""
+    if not isinstance(version, str):
+        return None
+    match = SEMVER_PATTERN.fullmatch(version)
+    if not match:
+        return None
+    components = [int(match.group(index)) for index in (1, 2, 3)]
+    # MSIX version components are unsigned 16-bit integers.
+    if any(component > 65535 for component in components):
+        return None
+    return '.'.join(str(component) for component in components) + '.0'
+
+
+def preflight(repo_root, expectations):
+    """Validate that repository declarations match the reviewed expectations."""
+    checks = []
     source = expectations['source']
     package = expectations['package']
 
