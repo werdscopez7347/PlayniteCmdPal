@@ -105,10 +105,10 @@ jobs:
           # Use .NET CertificateRequest instead of the Windows PKI cmdlet so certificate
           # generation is deterministic on hosted Windows images and does not require a
           # machine/user certificate-template provider.
+          Write-Host 'Generating ephemeral RSA key and code-signing request.'
           $rsa = [System.Security.Cryptography.RSA]::Create(2048)
-          $subjectName = [System.Security.Cryptography.X500DistinguishedName]::new($subject)
           $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
-            $subjectName,
+            $subject,
             $rsa,
             [System.Security.Cryptography.HashAlgorithmName]::SHA256,
             [System.Security.Cryptography.RSASignaturePadding]::Pkcs1
@@ -123,10 +123,12 @@ jobs:
           $eku = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($oids, $false)
           $request.CertificateExtensions.Add($eku)
 
+          Write-Host 'Creating self-signed test certificate.'
           $certificate = $request.CreateSelfSigned(
             [DateTimeOffset]::UtcNow.AddMinutes(-5),
             [DateTimeOffset]::UtcNow.AddDays(2)
           )
+          Write-Host 'Exporting test certificate and private key to runner temporary storage.'
           [System.IO.File]::WriteAllBytes(
             $pfxPath,
             $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $password)
@@ -144,6 +146,7 @@ jobs:
           }
           $loadedCertificate.Dispose()
 
+          Write-Host 'Trusting the public test certificate for package verification.'
           Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
           $artifactCertDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\test-signing'
           New-Item -ItemType Directory -Path $artifactCertDir -Force | Out-Null
