@@ -186,7 +186,7 @@ extension. It never uploads or publishes anything; it writes a self-contained ev
 
 ### CI signing-secret handling
 
-The Windows release-candidate job creates a disposable test-signing PFX under the runner's temporary directory. It registers the generated password with the GitHub Actions `add-mask` workflow command before writing the value to `GITHUB_ENV`; this is required because Actions logs step environment values. The upload artifact contains only the public `.cer` needed by the ARM64 install smoke test, never the PFX or private key. The candidate artifact is retained for 14 days and is named with the exact source commit SHA. The GitHub artifact ZIP digest identifies the container; the evidence bundle's `SHA256SUMS` and per-package hashes identify the actual release files.
+The Windows release-candidate job creates a disposable test-signing PFX under the runner's temporary directory. It registers the generated password with the GitHub Actions `add-mask` workflow command before writing the value to `GITHUB_ENV`; this is required because Actions logs step environment values. The test-signing portion of the upload artifact contains only the public `.cer` needed by the ARM64 install smoke test; the PFX and private key are never uploaded. The candidate artifact is retained for 14 days and is named with the exact source commit SHA. The GitHub artifact ZIP digest identifies the container; the evidence bundle's `SHA256SUMS` and per-package hashes identify the actual release files.
 
 | Path | Purpose |
 |---|---|
