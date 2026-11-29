@@ -35,7 +35,7 @@ If a draft already exists, the workflow verifies its exact asset set and checksu
 2. Confirm that the assets are exactly the PEXT and its checksum and that the checksum matches.
 3. Dispatch the workflow again with `action=publish` and the same tag.
 4. The validation job rechecks the tag, main ancestry, exact-commit successful CI artifact, draft assets and checksums.
-5. The publication job targets the protected GitHub Environment named `github-release-publication`. GitHub must be configured to require maintainer approval for this environment. The job cannot publish until that environment approval is granted.
+5. The publication job targets the protected GitHub Environment named `github-release-publication`. GitHub must be configured to require maintainer approval for this environment. Before entering the protected publication job, the workflow also queries the environment settings and fails closed unless a non-empty required-reviewer rule is present. The job cannot publish until that environment approval is granted.
 
 The workflow checks that the draft still exists, has non-empty notes, and retains the source-commit and CI-run provenance immediately before changing it from draft to published. A rerun after successful publication verifies the published release and becomes a no-op. Existing releases with unexpected assets or mismatched checksums fail closed.
 
@@ -47,7 +47,7 @@ In repository **Settings → Environments**, create `github-release-publication`
 - Prevent self-review where a second authorized reviewer is available; if the repository is solo-maintained, document the accepted self-approval policy and retain the GitHub approval record.
 - Deployment branches/tags: restrict to the default branch (`main`) where supported by the repository's environment settings.
 
-The workflow's `environment:` declaration alone does not create required reviewers. Verify the environment's protection rules in GitHub Settings before relying on this gate. Keep workflow permissions limited to `contents: write` and `actions: read`; do not add repository or organization secrets for publication.
+The workflow's `environment:` declaration alone does not create required reviewers. The workflow checks the environment API and refuses publication when the required-reviewer rule is absent. Configure and verify the environment's protection rules in GitHub Settings before relying on this gate. Keep workflow permissions limited to `contents: write` and `actions: read`; do not add repository or organization secrets for publication.
 
 ## Reruns and recovery
 
