@@ -326,8 +326,9 @@ jobs:
           finally {
             $publicCertificate.Dispose()
           }
-          New-Item -Path 'HKLM:\Software\Policies\Microsoft\Windows\Appx' -Force | Out-Null
-          New-ItemProperty -Path 'HKLM:\Software\Policies\Microsoft\Windows\Appx' -Name AllowAllTrustedApps -PropertyType DWord -Value 1 -Force | Out-Null
+          # The hosted ARM64 runner is not elevated. Trust the test signer without
+          # changing machine-wide Appx sideloading policy.
+          Write-Host "Using the runner's existing trusted-sideloading policy; no HKLM changes are made."
 
       - name: Install, verify architecture and uninstall ARM64 package
         shell: pwsh
