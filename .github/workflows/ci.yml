@@ -99,6 +99,8 @@ jobs:
           Add-Type -AssemblyName System.Security.Cryptography.X509Certificates
           $subject = 'CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70'
           $password = ([guid]::NewGuid().ToString('N') + 'Aa1!')
+          # GitHub logs step environment values. Mask the generated password before exporting it.
+          Write-Host "::add-mask::$password"
           $pfxPath = Join-Path $env:RUNNER_TEMP 'PlayniteCmdPal-ci-test.pfx'
           $cerPath = Join-Path $env:RUNNER_TEMP 'PlayniteCmdPal-ci-test.cer'
 

@@ -29,8 +29,8 @@ The WERD-92 assessment records why WinGet is deferred for the first release, con
 
 ## 3. Release version and package identity
 
-- Keep the public version in Semantic Versioning form and map it to the four-part MSIX version. For example, SemVer `0.0.8` maps to MSIX `0.0.8.0`.
-- The current development package version is `0.0.8.0` in both `PlayniteCmdPal/Package.appxmanifest` and `PlayniteCmdPal/PlayniteCmdPal.csproj`. Keep every declaration synchronized with `scripts/release/release_expectations.json`; public release versions must still follow the maintainer-approved release process.
+- Keep the public version in Semantic Versioning form. `scripts/release/release_expectations.json` is the reviewed source of truth: `package.semverVersion` is mapped by preflight to `package.version` using `major.minor.patch.0` (for example, `0.0.8` → `0.0.8.0`). Pre-release/build metadata remains part of the SemVer release label but does not change the numeric MSIX version.
+- The current development release version is SemVer `0.0.8`, mapped to MSIX `0.0.8.0`. Preflight fails if the SemVer value is invalid, exceeds MSIX component limits, or does not map to the version declared in `PlayniteCmdPal/Package.appxmanifest` and `PlayniteCmdPal/PlayniteCmdPal.csproj`.
 - The release Windows SDK pin is `Microsoft.Windows.SDK.NET.Ref 10.0.26100.84`. This is a stable package whose `lib/net8.0` projection assets are enumerated by Microsoft's [Windows SDK REDIST list](https://learn.microsoft.com/en-us/legal/windows-sdk/redist), which is the basis of the distribution decision. `10.0.26100.87` was evaluated for the stable migration but is not the distribution pin; see the reconciliation note in section 10.
 - The Partner Center identity supplied by the maintainer is applied in `PlayniteCmdPal/Package.appxmanifest`: Name `werdscopez7347.PlayniteforCommandPalette`, Publisher `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, and PublisherDisplayName `werdscopez7347`.
 - Keep the manifest version, evaluated package version, Store submission version, and release tag aligned.
@@ -184,13 +184,17 @@ Until every required item is checked, the project remains **prepared for review,
 extension. It never uploads or publishes anything; it writes a self-contained evidence bundle to
 `artifacts/release/<version>/` (git-ignored).
 
+### CI signing-secret handling
+
+The Windows release-candidate job creates a disposable test-signing PFX under the runner's temporary directory. It registers the generated password with the GitHub Actions `add-mask` workflow command before writing the value to `GITHUB_ENV`; this is required because Actions logs step environment values. The test-signing portion of the upload artifact contains only the public `.cer` needed by the ARM64 install smoke test; the PFX and private key are never uploaded. The candidate artifact is retained for 14 days and is named with the exact source commit SHA. The GitHub artifact ZIP digest identifies the container; the evidence bundle's `SHA256SUMS` and per-package hashes identify the actual release files.
+
 | Path | Purpose |
 |---|---|
 | `scripts/release/release_expectations.json` | Reviewed release gates: package identity, version, architecture, COM/app-extension registration, required payload files, notices, reviewed dependency assemblies, forbidden content, runtime-notice hashes. |
 | `scripts/release/release_tool.py` | `preflight`, `inspect` and `build` commands. Standard-library Python 3 only. |
 | `scripts/release/tests/` | Self-tests with synthetic MSIX archives and stub build tools. |
 
-### Latest release candidate — 2026-11-29 (PR #50)
+### Latest accepted release candidate — 2026-11-29 (PR #50)
 
 The selected candidate is from manual workflow-dispatch run [46244048482](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244048482), built from PR branch head `fdfadacf8a8a5f499de823064f1d5897dbbe0286`. The branch-head Windows CI run [46244039799](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244039799) and CodeQL run [46244039761](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244039761) also passed. All four jobs in the manual candidate run passed: Windows CI, cross-platform release-tool tests, release-candidate build/inspection, and ARM64 Windows install/verify/uninstall.
 
@@ -221,6 +225,12 @@ This is automated packaging evidence, **not publication approval**. WERD-69/82 e
 testing on the user's Windows 11 VM, Partner Center product/listing confirmation, SDK downstream-terms review, and Store
 certification remain separate downstream requirements. WERD-83 records the maintainer's GO for M8 release-promotion
 work; that decision does not approve external publication. No external publication was performed.
+
+### Main-branch verification run — 2026-11-29 (not accepted)
+
+The first post-promotion `main` run [46263825727](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46263825727) used immutable commit `80fa95d88f56dc5cfcc5e7c78475da2bf027acfc`. All four jobs passed, including strict x64/ARM64 package inspection and the ARM64 install/verify/uninstall smoke test. It produced artifact `playnitecmdpal-release-candidate-80fa95d88f56dc5cfcc5e7c78475da2bf027acfc` (ID `15311153425`, 173,880,767 bytes; container SHA-256 `7E873687B1B20E1BE90DA05780905BA259DB7782E906E10F94EFE480DE98534D`), retained until 2026-12-13 12:47:14 UTC.
+
+**Do not accept or promote this artifact.** The release job printed its disposable test-signing PFX password in the Actions log because it had not been registered for masking. The private PFX remained in runner temporary storage and was not uploaded; the exposed value was a one-run test credential, not a production signing secret. PR #56 adds masking and regression coverage. A new main-commit run after that fix is required before WERD-88 can be completed.
 
 ### Historical release candidate record — 2026-11-19
 

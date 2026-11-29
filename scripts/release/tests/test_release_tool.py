@@ -94,6 +94,22 @@ class PreflightTests(unittest.TestCase):
                              sorted({name for name in identifiers if identifiers.count(name) > 1})))
         self.assertEqual(len(checks), len(release_tool.format_checks(checks)))
 
+    def test_semver_version_maps_to_msix_version(self):
+        self.assertEqual('0.0.8.0', release_tool.semver_to_msix_version('0.0.8'))
+        self.assertEqual('0.0.8.0', release_tool.semver_to_msix_version('0.0.8-preview.1'))
+        self.assertEqual('0.0.8.0', release_tool.semver_to_msix_version('0.0.8+build.7'))
+
+    def test_invalid_semver_version_is_rejected(self):
+        for version in ('00.0.8', '0.0.8.0', '0.0.8-01', '65536.0.0'):
+            with self.subTest(version=version):
+                self.assertIsNone(release_tool.semver_to_msix_version(version))
+
+    def test_semver_version_mismatch_is_detected(self):
+        expectations = copy.deepcopy(EXPECTATIONS)
+        expectations['package']['semverVersion'] = '0.0.9'
+        checks = release_tool.preflight(str(REPO_ROOT), expectations)
+        self.assertIn('preflight.package.semver-version', failing_ids(checks))
+
     def test_manifest_version_drift_is_detected(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = copy_repository_sources(temp)
@@ -986,6 +1002,22 @@ class BuildOrchestrationTests(unittest.TestCase):
     def test_unexpected_sdk_pin_blocks_the_release_build(self):
         os.environ['FAKE_SDK_VERSION'] = '10.0.26100.87'
         self.assertEqual(release_tool.EXIT_INSPECTION_FAILED, release_tool.main(self.build_arguments()))
+
+
+class WorkflowSecurityTests(unittest.TestCase):
+    def test_ci_pfx_password_is_masked_before_export(self):
+        workflow = (REPO_ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+        mask_command = 'Write-Host "::add-mask::$password"'
+        password_export = '"PLAYNITECMDPAL_MSIX_PFX_PASSWORD=$password"'
+        self.assertIn(mask_command, workflow)
+        self.assertIn(password_export, workflow)
+        self.assertLess(workflow.index(mask_command), workflow.index(password_export))
+
+    def test_ci_artifact_keeps_private_pfx_outside_workspace(self):
+        workflow = (REPO_ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+        self.assertIn("$pfxPath = Join-Path $env:RUNNER_TEMP", workflow)
+        self.assertIn("Copy-Item -LiteralPath $cerPath", workflow)
+        self.assertNotIn("Copy-Item -LiteralPath $pfxPath", workflow)
 
 
 if __name__ == '__main__':

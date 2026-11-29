@@ -30,6 +30,7 @@
     "publisher": "CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70",
     "publisherDisplayName": "werdscopez7347",
     "version": "0.0.8.0",
+    "semverVersion": "0.0.8",
     "targetFramework": "net10.0-windows10.0.26100.0",
     "windowsSdkPackageVersion": "10.0.26100.84",
     "minimumOsVersion": "10.0.19041.0",
