@@ -1,0 +1,145 @@
+name: Release candidate (Windows)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/release-candidate.yml'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'PlayniteCmdPal/**'
+      - 'PlayniteCmdPal.Core/**'
+      - 'PlayniteCmdPal.Playnite/**'
+      - 'PlayniteCmdPal.Snapshot/**'
+      - 'PlayniteCmdPal.PlaynitePlugin/**'
+      - 'scripts/licensing/**'
+      - 'scripts/release/**'
+      - 'third-party/**'
+      - 'docs/LICENSING-AND-RELEASE.md'
+      - 'docs/RELEASE-PACKAGING.md'
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/release-candidate.yml'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'PlayniteCmdPal/**'
+      - 'PlayniteCmdPal.Core/**'
+      - 'PlayniteCmdPal.Playnite/**'
+      - 'PlayniteCmdPal.Snapshot/**'
+      - 'PlayniteCmdPal.PlaynitePlugin/**'
+      - 'scripts/licensing/**'
+      - 'scripts/release/**'
+      - 'third-party/**'
+      - 'docs/LICENSING-AND-RELEASE.md'
+      - 'docs/RELEASE-PACKAGING.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-inspect:
+    name: Inventory, build, sign and inspect x64 + ARM64
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Generate the resolved dependency inventory
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\scripts\licensing\New-DependencyInventory.ps1 -Configuration Release
+          if ($LASTEXITCODE -ne 0) {
+            throw "Dependency inventory failed with exit code $LASTEXITCODE."
+          }
+          if (-not (Test-Path artifacts\dependency-inventory.json)) {
+            throw 'Dependency inventory output was not created.'
+          }
+          Get-FileHash artifacts\dependency-inventory.json -Algorithm SHA256 |
+            Format-List | Out-String | Write-Host
+
+      - name: Create an ephemeral test-signing certificate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $subject = 'CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70'
+          $password = ([guid]::NewGuid().ToString('N') + 'Aa1!')
+          $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'PlayniteCmdPal-ci-test.pfx'
+          $cerPath = Join-Path $env:RUNNER_TEMP 'PlayniteCmdPal-ci-test.cer'
+
+          $certificate = New-SelfSignedCertificate `
+            -Subject $subject `
+            -Type CodeSigningCert `
+            -CertStoreLocation 'Cert:\CurrentUser\My' `
+            -KeyAlgorithm RSA `
+            -KeyLength 3072 `
+            -HashAlgorithm SHA256 `
+            -KeyExportPolicy Exportable `
+            -NotAfter (Get-Date).AddDays(2)
+
+          Export-PfxCertificate -Cert $certificate -FilePath $pfxPath -Password $securePassword | Out-Null
+          Export-Certificate -Cert $certificate -FilePath $cerPath | Out-Null
+          Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+
+          if ($certificate.Subject -cne $subject) {
+            throw "Test certificate subject mismatch: $($certificate.Subject)"
+          }
+
+          "PLAYNITECMDPAL_MSIX_PFX_PASSWORD=$password" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RELEASE_TEST_CERT_PATH=$pfxPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "Ephemeral test certificate created; subject matches package Publisher. It is not a production signing identity." |
+            Write-Host
+
+      - name: Run release preflight, build and strict package inspection
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python scripts/release/release_tool.py build `
+            --inventory artifacts/dependency-inventory.json `
+            --certificate-pfx "$env:RELEASE_TEST_CERT_PATH"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Release build/inspection failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Add release evidence to the workflow summary
+        if: always()
+        shell: pwsh
+        run: |
+          $expectations = Get-Content scripts/release/release_expectations.json -Raw | ConvertFrom-Json
+          $evidence = "artifacts/release/$($expectations.package.version)/evidence.md"
+          if (Test-Path $evidence) {
+            Get-Content $evidence | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          } else {
+            "No release evidence bundle was produced." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+      - name: Upload inventory, packages and inspection evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playnitecmdpal-release-candidate-${{ github.sha }}
+          path: |
+            artifacts/dependency-inventory.json
+            artifacts/release/**
+          if-no-files-found: warn
+          retention-days: 14
