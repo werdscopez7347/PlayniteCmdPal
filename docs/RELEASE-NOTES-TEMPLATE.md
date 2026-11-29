@@ -21,8 +21,9 @@ Copy this template into the GitHub Release description only after the release ca
 
 ### Install or upgrade
 
-- Install source: <live Microsoft Store product URL or verified WinGet package identifier>
-- New installation: <verified user steps>
+- Install source: <live Microsoft Store product URL>
+- Companion plugin: download `PlayniteCmdPalBridge.pext` from this GitHub Release, drag it onto the main Playnite window, confirm installation, and restart Playnite.
+- New installation: install the Store app, install the companion `.pext` plugin, then open Command Palette.
 - Upgrade: <verified upgrade steps>
 - Uninstall: <verified uninstall steps>
 

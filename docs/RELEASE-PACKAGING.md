@@ -1,9 +1,6 @@
 # Release packaging and Command Palette Gallery readiness
 
-**Status (2026-11-19): the release-candidate build, signing and inspection run is complete — both architectures
-pass strict inspection and every release acceptance criterion passes (see
-[the release candidate record](#release-candidate-record)). No public release or Gallery submission is approved:
-the licensing review, the clean-machine walkthrough and Store certification remain open.**
+**Status (2026-11-29): NO-GO.** The 2026-11-19 signed 0.0.8.0 x64/ARM64 packages passed strict inspection, but their hashes are historical because PR #43 changed shipped third-party notices. A fresh current-tree build and inspection are required. WERD-82 has since recorded x64 clean-VM install, first launch, upgrade, uninstall, and recovery/downgrade evidence; WERD-69 automated Windows 11 build/test validation passed, while its remaining installed-host integration checks still need reconciliation. Store bundle/submission/certification, the Partner Center product ID, channel-specific distribution approval, final release notes, and maintainer GO approval remain outstanding. The Gallery draft is prepared for a Store-only install source; WinGet is deferred.
 
 This document is the release checklist for PlayniteCmdPal. It supersedes the generic examples in the publish-extension skill where those examples conflict with this repository's actual package, manifest, or licensing review.
 
@@ -14,7 +11,7 @@ This repository produces two different Windows artifacts:
 | Artifact | Project / script | Purpose | Distribution status |
 |---|---|---|---|
 | Command Palette extension | `PlayniteCmdPal/PlayniteCmdPal.csproj`, `PlayniteCmdPal/Package.appxmanifest` | The MSIX-packaged out-of-process Command Palette extension | Candidate public product; not release-approved |
-| Playnite companion plugin | `PlayniteCmdPal.PlaynitePlugin/`, `scripts/package-playnite-plugin.ps1` | Exports the Playnite catalog snapshot consumed by the CmdPal extension; produces a Playnite `.pext` | Local integration artifact; **not** the Command Palette installer and **not** a Gallery install source |
+| Playnite companion plugin | `PlayniteCmdPal.PlaynitePlugin/`, `scripts/package-playnite-plugin.ps1` | Exports the Playnite catalog snapshot consumed by the CmdPal extension; produces a Playnite `.pext` | Separate companion artifact to publish in the GitHub Release for users to install in Playnite; **not** the Command Palette installer and **not** a Gallery install source |
 
 Do not upload `PlayniteCmdPalBridge.pext` to the Store or list it as the Command Palette extension's Gallery install source. The Gallery installs the CmdPal extension, not its companion Playnite bridge.
 
@@ -24,7 +21,7 @@ The CmdPal project is an MSIX/packaged extension. Its project targets `net10.0-w
 
 Microsoft's current guidance says the Extension Gallery is a curated catalogue, not a hosting service. Each listing must point to an extension already published through one of the supported install sources: Microsoft Store or WinGet. Microsoft currently recommends the Store; WinGet is also supported when its manifest uses the `windows-commandpalette-extension` tag.
 
-**Distribution decision: Microsoft Store via MSIX bundle is the primary channel.** GitHub Releases provide direct-download assets, and WinGet is an additional install route. The Command Palette Gallery will expose Microsoft Store and WinGet as its two install options after both sources are live. Do not create an Inno Setup EXE based on the old generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
+**Initial distribution decision: Microsoft Store via MSIX bundle is the primary install channel.** GitHub Releases will carry release notes/source links and the separate Playnite companion `.pext`; do not publish the MSIX for direct installation until a trusted direct-download signing model is validated. WinGet is deferred until an installer and registration approach is validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing will expose the Store source only. Do not create an Inno Setup EXE based on the generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
 
 Microsoft Store handles production signing for Store-distributed MSIX packages after certification. No publisher-managed production certificate is required for this path. GitHub-hosted packages and WinGet downloads do not inherit Store signing or Store installation reputation; treat their signing/trust requirements separately. No package should be published until the maintainer approves the completed release review.
 
@@ -45,9 +42,13 @@ The repository has an original brand asset pack at `PlayniteCmdPal-Brand-Assets/
 
 The MSIX-specific exports are in `PlayniteCmdPal-Brand-Assets/icons/png/msix/`. Their integration was completed by [branding PR #18](https://github.com/werdscopez7347/PlayniteCmdPal/pull/18), which has merged into `dev`. The merged `docs/BRANDING.md` and asset-package README define the asset mapping. Before producing a release candidate, verify the manifest-to-file paths and inspect the packaged visuals against that mapping.
 
+### Microsoft Store listing draft
+
+The product name, short/long description, requirements, privacy URL, support URL, and screenshot plan are in [docs/STORE-LISTING.md](STORE-LISTING.md). The Partner Center product ID remains unknown. The listing must explain that the PlayniteCmdPalBridge PEXT is a separate required install; the Store MSIX does not install that Playnite plugin. Capture genuine screenshots from the final release candidate and remove personal paths/usernames before upload.
+
 ### Gallery listing draft
 
-A schema-shaped, deliberately unlisted template is in [`gallery/extension.json.template`](gallery/extension.json.template). It is not a publishable listing: its author/path and Microsoft Store product ID are placeholders, and `listed` is `false`. Replace every placeholder only after the publisher identity and a live install source are confirmed.
+A schema-shaped, deliberately unlisted template is in [`docs/gallery/extension.json.template`](docs/gallery/extension.json.template). The confirmed author slug, display name, profile URL, and package-family detection value are now populated. The Microsoft Store product ID remains a placeholder and `listed` is `false`; do not submit until the Store product ID and live install source are confirmed.
 
 The current official Gallery contribution guide and schema require:
 
@@ -56,13 +57,17 @@ The current official Gallery contribution guide and schema require:
 - An ID of `<author>.<extension-name>` matching the folder path.
 - A PNG or JPEG icon (SVG is not supported), no larger than 100 KB; 256×256 is recommended.
 - Optional tags (up to five, max 30 characters each), categories (up to three from the official enum), and up to five screenshots (PNG/JPEG, max 1 MB each).
-- A pull request to `microsoft/CmdPal-Extensions` targeting that repository's `main` branch. Its CI validates the schema, required fields, path/ID match, and icon presence/size. Gallery contributors may need to complete Microsoft's Contributor License Agreement (CLA).
+- A pull request to `microsoft/CmdPal-Extensions` targeting that repository's `main` branch. Its CI validates the schema, required fields, path/ID match, and icon presence/size. Gallery contributors may need to complete Microsoft's Contributor License Agreement (CLA). The companion `.pext` must be downloaded and installed separately from the GitHub Release; it is not the Gallery install source.
 
 The Gallery PR is a separate contribution to Microsoft's repository. It is not this repository's own gallery-metadata change, which targets this project's `dev` branch.
 
 ### Do not create a live listing yet
 
 The schema requires a real `installSources` entry. Do not insert a guessed WinGet package identifier or Store product ID just to make the JSON look complete. The draft remains unlisted until a real source exists and the release has passed its approval gates.
+
+### Privacy statement
+
+The repository privacy notice is [PRIVACY.md](../PRIVACY.md). It describes the local Playnite catalog snapshot, artwork cache, favorites, filters, and local diagnostic logging. Before Store submission, set the Partner Center privacy statement URL to the public repository copy after this document has merged to the default branch, and re-check that the notice matches the exact release source and dependencies. Do not publish a privacy claim that has not been reviewed against the final package.
 
 ## 5. Build and package evidence
 
@@ -103,7 +108,7 @@ The current audit in [Licensing and release readiness](LICENSING-AND-RELEASE.md)
 
 6. **Windows SDK targeting pack — .87 was evaluated; the release pin is .84.** The stable migration selected `Microsoft.Windows.SDK.NET.Ref 10.0.26100.87` and validated restore, Release solution build, tests, Visual Studio x64 deployment/activation and x64/ARM64 publishing on Windows 11 build 26200 with .NET SDK 10.0.403 and MSBuild 18.9.15. The distribution decision requires the `.84` package because its `lib/net8.0` projection assets are the group enumerated by the REDIST list; `.87` ships a `lib/net9.0` asset group that the REDIST review did not clear. The release build therefore pins `10.0.26100.84` and keeps the trimming/ReadyToRun restrictions that preserve the two shipped projection DLLs. The migration validation history remains recorded below; it validates the stable targeting-pack migration, not redistribution of `.87`. The release build for both architectures has since run and its hashes are in [the release candidate record](#release-candidate-record).
 
-7. **Clean-machine acceptance:** replay install, first launch, update, uninstall, and rollback on a clean supported Windows environment. This independent walkthrough remains outstanding and must not be marked complete without evidence.
+7. **Clean-machine and integration acceptance:** WERD-82 records x64 clean-VM install/first launch, upgrade/state retention, uninstall/preservation, forward recovery and local downgrade on Windows 11 Pro 26H2 build 26300.9974 with PowerToys 0.102.3101 and Playnite 10.65. This does not validate ARM64 runtime activation, Store certification, or WinGet rollback. WERD-69's independent Windows 11 automated build/test run passed, but the latest issue comment still lists installed-host deployment/discovery, bridge install/catalog refresh, and real-library search/launch checks as remaining. Reconcile the WERD-69/WERD-82 Linear acceptance checklists against their evidence.
 
 A successful CI build does not clear the separate public-release obligations above. Do not publish a binary or submit a Gallery listing until the release checklist is satisfied.
 
@@ -123,7 +128,7 @@ For contributor testing, follow [Developer Setup](DEVELOPER-SETUP.md): enable De
 The public instructions depend on the selected live install source:
 
 - **Microsoft Store:** install from the Store product page or the Gallery's Store action after the Store listing is live. Do not publish a Store URL or product ID before Partner Center provides it.
-- **WinGet:** the selected additional Gallery install source. Document `winget install` only after the manifest and installer are accepted and install/upgrade/uninstall are validated. The manifest must include the official Command Palette discovery tag.
+- **WinGet:** deferred. Do not document `winget install` or add a WinGet Gallery source until the installer/registration model for this packaged out-of-process COM extension and the direct-download trust model are validated.
 
 ### Update
 
@@ -152,18 +157,18 @@ Do not recommend manually downgrading an MSIX package. For a Store release, prep
 
 ## 9. Ownership and go/no-go checklist
 
-The repository maintainer owns the release decision and must explicitly approve each external action. The engineering contributor prepares and validates artifacts but must not reserve identities, accept legal terms, sign with a private certificate, publish releases, or submit Gallery PRs on the maintainer's behalf.
+The repository maintainer owns the release decision and must explicitly approve the exact artifacts and each external publication action. The engineering contributor may execute those explicitly authorized actions after GO, but must not reserve identities, accept legal terms, or access/use private production signing material on the maintainer's behalf.
 
 Before the first public release, the maintainer must confirm:
 
 - [ ] **Windows SDK projection scope:** confirm the `10.0.26100.84` package's `lib/net8.0` assets and exact x64/ARM64 SDK DLL payloads remain within Microsoft's published REDIST scope and unmodified; this evidence does not validate the `10.0.26100.87` evaluation. Complete the documented downstream-terms, copyright, indemnification, and distribution-channel review before public release.
-- [ ] The dependency inventory has been regenerated and all review items resolved.
+- [ ] The dependency inventory has been regenerated against the current tree and every review flag has a verified package-level resolution or explicit hold; resolve any new or stale flags.
 - [ ] Runtime notices are present in both architecture outputs.
 - [ ] Partner Center identity is confirmed against the product dashboard; x64 and ARM64 MSIX packages pass validation and Store certification. Direct GitHub/WinGet distribution has a separately documented trust model.
-- [x] x64 and ARM64 packages build, sign and pass `scripts/release/release_tool.py` inspection; hashes are recorded in [the release candidate record](#release-candidate-record) (x64 `C2F101A0…8C4`, ARM64 `45CEA6BE…3D9`, both inspected strict).
-- [ ] A clean supported Windows machine passes install, first-run, update, uninstall, and rollback checks.
-- [ ] Release notes, support/troubleshooting instructions, version, hashes, and notices are complete.
-- [ ] The live Gallery metadata uses a real install source, validates against the current schema, and has a matching icon.
+- [ ] A fresh current-tree x64 and ARM64 build passes strict inspection and new hashes are recorded; the 2026-11-19 hashes below are historical and superseded after PR #43.
+- [ ] WERD-82's x64 clean-VM lifecycle evidence is reconciled in Linear; complete any remaining WERD-69 installed-host integration checks. ARM64 runtime activation remains untested.
+- [ ] Release notes, the [support matrix](SUPPORT-MATRIX.md), support/troubleshooting instructions, version, hashes, and notices are complete.
+- [ ] The Gallery metadata uses the real Store product ID, validates against the current schema, and has a matching icon; submit only after the Store listing is live.
 - [ ] The maintainer approves the public release and the separate Gallery contribution; any required Microsoft CLA is completed.
 
 Until every required item is checked, the project remains **prepared for review, not ready to publish**.
@@ -182,9 +187,9 @@ extension. It never uploads or publishes anything; it writes a self-contained ev
 
 ### Release candidate record
 
-The pipeline has been run end to end on the supported Windows build machine. On 2026-11-19, from a clean
-checkout, preflight passed its 33 checks, both packages were built, signed, chain-verified and inspected in
-strict mode:
+The historical pipeline run was completed on the supported Windows build machine on 2026-11-19. From a clean
+checkout, preflight passed its 33 checks, and both packages were built, signed, chain-verified and inspected in
+strict mode. These hashes are superseded because PR #43 changed the shipped notices included in the MSIX payload:
 
 | Architecture | Package | SHA-256 | Inspection |
 | --- | --- | --- | --- |
@@ -206,12 +211,10 @@ strict mode:
   machine. Its `source.commit` records the revision the packages were built from; compare against these hashes when
   verifying a build of your own.
 
-What this record does **not** establish: the packages are not published anywhere, Store certification has not been
-requested, and install/update/uninstall/rollback has not been validated on a clean machine
-([section 9](#9-ownership-and-gono-go-checklist)). The licensing audit was refreshed on 2026-11-19 for the package
-versions in this record (see [Licensing and release readiness](LICENSING-AND-RELEASE.md)); that refresh also corrected
-`third-party/THIRD-PARTY-NOTICES.md`, which ships inside the packages, so a rebuild from the current tree produces
-different payload bytes than the hashes above, and the next release run supersedes this one.
+What this record does **not** establish: these packages are not published, Store certification has not been requested,
+and the hashes are not valid for the current tree after PR #43. WERD-82 later validated the x64 package lifecycle on a
+clean Windows 11 VM, but this does not establish ARM64 runtime activation or Store/WinGet rollback. A fresh current-tree
+build and inspection must supersede this historical record before publication.
 
 ### Prerequisites for the Windows run
 
