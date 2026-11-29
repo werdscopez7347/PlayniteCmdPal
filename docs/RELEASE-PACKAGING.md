@@ -159,7 +159,7 @@ Before the first public release, the maintainer must confirm:
 - [ ] Partner Center identity is confirmed against the product dashboard; x64 and ARM64 MSIX packages pass validation and Store certification. Direct GitHub/WinGet distribution has a separately documented trust model.
 - [ ] A fresh current-tree x64 and ARM64 build passes strict inspection and new hashes are recorded; the 2026-11-19 hashes below are historical and superseded after PR #43.
 - [ ] WERD-82's x64 clean-VM lifecycle evidence is reconciled in Linear; complete any remaining WERD-69 installed-host integration checks. ARM64 runtime activation remains untested.
-- [ ] Release notes, support/troubleshooting instructions, version, hashes, and notices are complete.
+- [ ] Release notes, the [support matrix](SUPPORT-MATRIX.md), support/troubleshooting instructions, version, hashes, and notices are complete.
 - [ ] The Gallery metadata uses the real Store product ID, validates against the current schema, and has a matching icon; submit only after the Store listing is live.
 - [ ] The maintainer approves the public release and the separate Gallery contribution; any required Microsoft CLA is completed.
 
