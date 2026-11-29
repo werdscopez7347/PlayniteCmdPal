@@ -58,6 +58,7 @@ The refreshed dependency audit reports five review flags, but WERD-78's checked 
 
 - Finalize the draft [0.0.8 release notes](RELEASE-NOTES-0.0.8.md) with the certified Store URL, verified architecture support, companion-plugin install steps, final package filenames, and new hashes.
 - Finalize a support matrix with only versions actually tested and intended to be supported. Distinguish the Windows/PowerToys/Playnite combinations used in WERD-69 and WERD-82; do not infer ARM64 runtime support from archive inspection.
+- Review the [privacy notice](../PRIVACY.md) against the final package and set the matching public privacy statement URL in Partner Center.
 - Ensure third-party notices and the .NET Library License reference match the exact rebuilt payload.
 - Reconcile the release packaging guide's historical status text with the completed WERD-69/WERD-82 evidence and the newer PR #43 notice/inventory state.
 
