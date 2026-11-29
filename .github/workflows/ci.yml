@@ -150,12 +150,14 @@ jobs:
           $publicCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($cerPath)
           $rootStore = [System.Security.Cryptography.X509Certificates.X509Store]::new(
             [System.Security.Cryptography.X509Certificates.StoreName]::Root,
-            [System.Security.Cryptography.X509Certificates.StoreLocation]::CurrentUser
+            [System.Security.Cryptography.X509Certificates.StoreLocation]::LocalMachine
           )
+          Write-Host 'Opening LocalMachine\Root certificate store.'
           $rootStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+          Write-Host 'LocalMachine\Root certificate store opened.'
           try {
             $rootStore.Add($publicCertificate)
-            Write-Host 'Public test certificate added to CurrentUser\Root.'
+            Write-Host 'Public test certificate added to LocalMachine\Root.'
           }
           finally {
             $rootStore.Close()
@@ -307,12 +309,14 @@ jobs:
             )) {
               $store = [System.Security.Cryptography.X509Certificates.X509Store]::new(
                 $storeName,
-                [System.Security.Cryptography.X509Certificates.StoreLocation]::CurrentUser
+                [System.Security.Cryptography.X509Certificates.StoreLocation]::LocalMachine
               )
+              Write-Host "Opening LocalMachine\$storeName certificate store."
               $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+              Write-Host "LocalMachine\$storeName certificate store opened."
               try {
                 $store.Add($publicCertificate)
-                Write-Host "Public test certificate added to CurrentUser\$storeName."
+                Write-Host "Public test certificate added to LocalMachine\$storeName."
               }
               finally {
                 $store.Close()
