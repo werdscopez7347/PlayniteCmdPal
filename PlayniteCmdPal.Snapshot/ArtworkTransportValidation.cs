@@ -11,8 +11,8 @@ public static class ArtworkReferenceValidator
     public static bool TryValidate(string gameId, string? reference, out string fileName)
     {
         fileName = string.Empty;
-        if (!SnapshotValidation.IsCanonicalGameId(gameId) || string.IsNullOrWhiteSpace(reference) ||
-            reference.IndexOf(':') >= 0)
+        if (!SnapshotValidation.IsCanonicalGameId(gameId) || reference is null ||
+            string.IsNullOrWhiteSpace(reference) || reference.IndexOf(':') >= 0)
         {
             return false;
         }
