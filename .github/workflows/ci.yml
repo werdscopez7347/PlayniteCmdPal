@@ -55,7 +55,7 @@ jobs:
 
   release-candidate:
     name: Build and inspect release candidate (Windows)
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev' || (github.head_ref == 'werd-83-release-candidate-automation' || github.head_ref == 'werd-83-release-candidate-ci-final')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev' || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev')
     needs: [build, release-tools]
     runs-on: windows-latest
     timeout-minutes: 60
