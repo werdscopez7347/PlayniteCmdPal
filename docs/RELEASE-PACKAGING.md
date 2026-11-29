@@ -29,8 +29,8 @@ The WERD-92 assessment records why WinGet is deferred for the first release, con
 
 ## 3. Release version and package identity
 
-- Keep the public version in Semantic Versioning form and map it to the four-part MSIX version. For example, SemVer `0.0.8` maps to MSIX `0.0.8.0`.
-- The current development package version is `0.0.8.0` in both `PlayniteCmdPal/Package.appxmanifest` and `PlayniteCmdPal/PlayniteCmdPal.csproj`. Keep every declaration synchronized with `scripts/release/release_expectations.json`; public release versions must still follow the maintainer-approved release process.
+- Keep the public version in Semantic Versioning form. `scripts/release/release_expectations.json` is the reviewed source of truth: `package.semverVersion` is mapped by preflight to `package.version` using `major.minor.patch.0` (for example, `0.0.8` → `0.0.8.0`). Pre-release/build metadata remains part of the SemVer release label but does not change the numeric MSIX version.
+- The current development release version is SemVer `0.0.8`, mapped to MSIX `0.0.8.0`. Preflight fails if the SemVer value is invalid, exceeds MSIX component limits, or does not map to the version declared in `PlayniteCmdPal/Package.appxmanifest` and `PlayniteCmdPal/PlayniteCmdPal.csproj`.
 - The release Windows SDK pin is `Microsoft.Windows.SDK.NET.Ref 10.0.26100.84`. This is a stable package whose `lib/net8.0` projection assets are enumerated by Microsoft's [Windows SDK REDIST list](https://learn.microsoft.com/en-us/legal/windows-sdk/redist), which is the basis of the distribution decision. `10.0.26100.87` was evaluated for the stable migration but is not the distribution pin; see the reconciliation note in section 10.
 - The Partner Center identity supplied by the maintainer is applied in `PlayniteCmdPal/Package.appxmanifest`: Name `werdscopez7347.PlayniteforCommandPalette`, Publisher `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, and PublisherDisplayName `werdscopez7347`.
 - Keep the manifest version, evaluated package version, Store submission version, and release tag aligned.
