@@ -286,7 +286,7 @@ jobs:
 
   arm64-install-smoke:
     name: Install and verify ARM64 MSIX on ARM64 Windows
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev' || (github.head_ref == 'werd-83-release-candidate-automation' || github.head_ref == 'werd-83-release-candidate-ci-final')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev' || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev')
     needs: [release-candidate]
     runs-on: windows-11-vs2026-arm
     timeout-minutes: 20
