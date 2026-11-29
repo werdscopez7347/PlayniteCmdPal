@@ -94,6 +94,22 @@ class PreflightTests(unittest.TestCase):
                              sorted({name for name in identifiers if identifiers.count(name) > 1})))
         self.assertEqual(len(checks), len(release_tool.format_checks(checks)))
 
+    def test_semver_version_maps_to_msix_version(self):
+        self.assertEqual('0.0.8.0', release_tool.semver_to_msix_version('0.0.8'))
+        self.assertEqual('0.0.8.0', release_tool.semver_to_msix_version('0.0.8-preview.1'))
+        self.assertEqual('0.0.8.0', release_tool.semver_to_msix_version('0.0.8+build.7'))
+
+    def test_invalid_semver_version_is_rejected(self):
+        for version in ('00.0.8', '0.0.8.0', '0.0.8-01', '65536.0.0'):
+            with self.subTest(version=version):
+                self.assertIsNone(release_tool.semver_to_msix_version(version))
+
+    def test_semver_version_mismatch_is_detected(self):
+        expectations = copy.deepcopy(EXPECTATIONS)
+        expectations['package']['semverVersion'] = '0.0.9'
+        checks = release_tool.preflight(str(REPO_ROOT), expectations)
+        self.assertIn('preflight.package.semver-version', failing_ids(checks))
+
     def test_manifest_version_drift_is_detected(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = copy_repository_sources(temp)
