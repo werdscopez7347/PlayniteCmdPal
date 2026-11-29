@@ -1,0 +1,83 @@
+"""Tests for the approval-gated GitHub Release validation helper."""
+
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+
+from validate_github_release import validate_assets, validate_tag
+
+
+class ReleaseTagTests(unittest.TestCase):
+    def test_exact_reviewed_semver_tag_is_accepted(self):
+        validate_tag("v0.0.8", "0.0.8")
+
+    def test_wrong_version_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "exactly match"):
+            validate_tag("v0.0.9", "0.0.8")
+
+    def test_non_semver_tag_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "exactly match"):
+            validate_tag("release-0.0.8", "0.0.8")
+
+    def test_invalid_reviewed_version_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "invalid SemVer"):
+            validate_tag("v0.0.8", "00.0.8")
+
+
+class ReleaseAssetTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.directory = Path(self.temp.name)
+        self.pext = b"synthetic companion plugin archive"
+        (self.directory / "PlayniteCmdPalBridge.pext").write_bytes(self.pext)
+        digest = hashlib.sha256(self.pext).hexdigest()
+        (self.directory / "SHA256SUMS").write_text(
+            digest + "  PlayniteCmdPalBridge.pext\n", encoding="utf-8"
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_exact_pext_and_matching_checksum_are_accepted(self):
+        self.assertEqual(
+            hashlib.sha256(self.pext).hexdigest(), validate_assets(self.directory)
+        )
+
+    def test_modified_pext_is_rejected(self):
+        (self.directory / "PlayniteCmdPalBridge.pext").write_bytes(b"modified")
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            validate_assets(self.directory)
+
+    def test_extra_msix_asset_is_rejected(self):
+        (self.directory / "candidate.msix").write_bytes(b"not for GitHub Releases")
+        with self.assertRaisesRegex(ValueError, "exactly"):
+            validate_assets(self.directory)
+
+    def test_store_upload_container_is_rejected(self):
+        (self.directory / "candidate.msixupload").write_bytes(b"not a release asset")
+        with self.assertRaisesRegex(ValueError, "exactly"):
+            validate_assets(self.directory)
+
+    def test_checksum_cannot_reference_another_file(self):
+        (self.directory / "SHA256SUMS").write_text(
+            hashlib.sha256(self.pext).hexdigest() + "  candidate.msix\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "unexpected format"):
+            validate_assets(self.directory)
+
+    def test_missing_checksum_is_rejected(self):
+        (self.directory / "SHA256SUMS").unlink()
+        with self.assertRaisesRegex(ValueError, "exactly"):
+            validate_assets(self.directory)
+
+    def test_multiple_checksum_entries_are_rejected(self):
+        checksum = hashlib.sha256(self.pext).hexdigest() + "  PlayniteCmdPalBridge.pext\n"
+        (self.directory / "SHA256SUMS").write_text(checksum + checksum, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            validate_assets(self.directory)
+
+
+if __name__ == "__main__":
+    unittest.main()
