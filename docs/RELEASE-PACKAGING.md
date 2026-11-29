@@ -1,6 +1,6 @@
 # Release packaging and Command Palette Gallery readiness
 
-**Status (2026-11-29): NO-GO.** The 2026-11-19 signed 0.0.8.0 x64/ARM64 packages passed strict inspection, but their hashes are historical because PR #43 changed shipped third-party notices. A fresh current-tree build and inspection are required. WERD-82 has since recorded x64 clean-VM install, first launch, upgrade, uninstall, and recovery/downgrade evidence; WERD-69 automated Windows 11 build/test validation passed, while its remaining installed-host integration checks still need reconciliation. Store bundle/submission/certification, the Partner Center product ID, channel-specific distribution approval, final release notes, and maintainer GO approval remain outstanding. The Gallery draft is prepared for a Store-only install source; WinGet is deferred.
+**Status (2026-11-29): GO for the M8 release-promotion work only; not publication approval.** WERD-83 records the maintainer's GO decision and supersedes the earlier NO-GO status. WERD-82 records x64 clean-VM install, first launch, upgrade, uninstall, and recovery/downgrade evidence; WERD-69 automated Windows 11 build/test validation passed. This decision authorizes the controlled `dev` → `main` release-promotion process; it does not waive remaining distribution work. Store bundle/submission/certification, Partner Center product ID confirmation, channel-specific distribution approval, final release notes, and the downstream SDK/licensing and publication requirements remain separate tasks. The Gallery draft is prepared for a Store-only install source; WinGet is deferred.
 
 This document is the release checklist for PlayniteCmdPal. It supersedes the generic examples in the publish-extension skill where those examples conflict with this repository's actual package, manifest, or licensing review.
 
@@ -215,9 +215,10 @@ and contains exactly the x64 and ARM64 MSIX files; it is not a direct-install or
 The earlier run 46242726867 is superseded: its two-day test certificate expired before its 14-day artifact retention
 window ended. Use artifact `15303246860` for the VM retest.
 
-This is automated packaging evidence, **not release approval**. WERD-69/82 exact-candidate integration and lifecycle
-testing on the user's Windows 11 VM, Partner Center product/listing confirmation, SDK downstream-terms review, Store
-certification and explicit maintainer GO remain outstanding. No external publication was performed.
+This is automated packaging evidence, **not publication approval**. WERD-69/82 exact-candidate integration and lifecycle
+testing on the user's Windows 11 VM, Partner Center product/listing confirmation, SDK downstream-terms review, and Store
+certification remain separate downstream requirements. WERD-83 records the maintainer's GO for M8 release-promotion
+work; that decision does not approve external publication. No external publication was performed.
 
 ### Historical release candidate record — 2026-11-19
 
