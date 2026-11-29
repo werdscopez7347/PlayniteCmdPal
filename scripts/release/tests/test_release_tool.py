@@ -987,6 +987,22 @@ class BuildOrchestrationTests(unittest.TestCase):
         os.environ['FAKE_SDK_VERSION'] = '10.0.26100.87'
         self.assertEqual(release_tool.EXIT_INSPECTION_FAILED, release_tool.main(self.build_arguments()))
 
+ 
+class WorkflowSecurityTests(unittest.TestCase):
+    def test_ci_pfx_password_is_masked_before_export(self):
+        workflow = (REPO_ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+        mask_command = 'Write-Host "::add-mask::$password"'
+        password_export = '"PLAYNITECMDPAL_MSIX_PFX_PASSWORD=$password"'
+        self.assertIn(mask_command, workflow)
+        self.assertIn(password_export, workflow)
+        self.assertLess(workflow.index(mask_command), workflow.index(password_export))
+
+    def test_ci_artifact_keeps_private_pfx_outside_workspace(self):
+        workflow = (REPO_ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+        self.assertIn("$pfxPath = Join-Path $env:RUNNER_TEMP", workflow)
+        self.assertIn("Copy-Item -LiteralPath $cerPath", workflow)
+        self.assertNotIn("Copy-Item -LiteralPath $pfxPath", workflow)
+
 
 if __name__ == '__main__':
     unittest.main()
