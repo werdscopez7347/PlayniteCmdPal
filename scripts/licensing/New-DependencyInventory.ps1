@@ -65,21 +65,24 @@ $allowedLicenseExpressions = @('MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Claus
 $targetProjects = @(
     [ordered]@{
         Path     = 'PlayniteCmdPal/PlayniteCmdPal.csproj'
-        Role     = 'cmdpal-extension'
-        Shipped  = $true
-        Artifact = 'MSIX (win-x64/win-arm64, self-contained)'
+        Role             = 'cmdpal-extension'
+        Shipped          = $true
+        Artifact         = 'MSIX (win-x64/win-arm64, self-contained)'
+        RestoreSeparately = $false
     },
     [ordered]@{
         Path     = 'PlayniteCmdPal.PlaynitePlugin/PlayniteCmdPal.PlaynitePlugin.csproj'
-        Role     = 'playnite-plugin'
-        Shipped  = $true
-        Artifact = '.pext (net462)'
+        Role             = 'playnite-plugin'
+        Shipped          = $true
+        Artifact         = '.pext (net462)'
+        RestoreSeparately = $false
     },
     [ordered]@{
         Path     = 'PlayniteCmdPal.Core.Tests/PlayniteCmdPal.Core.Tests.csproj'
-        Role     = 'test'
-        Shipped  = $false
-        Artifact = $null
+        Role             = 'test'
+        Shipped          = $false
+        Artifact         = $null
+        RestoreSeparately = $false
     },
     [ordered]@{
         Path     = 'PlayniteCmdPal.Playnite.Tests/PlayniteCmdPal.Playnite.Tests.csproj'
