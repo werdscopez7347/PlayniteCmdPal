@@ -251,8 +251,13 @@ jobs:
             throw 'The Playnite companion .pext package was not created.'
           }
           $hash = (Get-FileHash $package -Algorithm SHA256).Hash
-          "PlayniteCmdPalBridge.pext SHA-256: $hash" |
-            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $checksumFile = Join-Path (Split-Path $package -Parent) 'SHA256SUMS'
+          "$($hash.ToLowerInvariant())  $(Split-Path $package -Leaf)" |
+            Set-Content -Path $checksumFile -Encoding utf8
+          @(
+            "PlayniteCmdPalBridge.pext SHA-256: $hash",
+            "PEXT checksum file: $checksumFile"
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Add release evidence to the workflow summary
         if: always()

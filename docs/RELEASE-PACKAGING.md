@@ -86,7 +86,8 @@ tool described in section 10: it builds, signs, inspects and records the evidenc
 `artifacts/release/<version>/store-upload/PlayniteCmdPal_<version>_x64_arm64.msixupload` from exactly the x64 and
 ARM64 MSIX files. The `.msixupload` is for Partner Center submission only; it is not a direct-install package or a
 GitHub Release asset. The optional `.appxsym` symbol archive is omitted, so Partner Center crash-symbol analysis is
-not available from this upload. Do not copy a generic `dotnet publish`, MakeAppx or Inno Setup command into release
+not available from this upload. The companion-plugin step also writes `artifacts/playnite-plugin/SHA256SUMS`
+containing the PEXT hash; keep that checksum file with the PEXT when attaching it to a GitHub Release. Do not copy a generic `dotnet publish`, MakeAppx or Inno Setup command into release
 instructions; use the checked-in pipeline so the commands, tool versions, package hashes, manifest contents and
 inspection results are recorded together. The local Visual Studio **Build > Deploy** path in [Developer Setup](DEVELOPER-SETUP.md)
 is a development deployment, not proof of a distributable release package.
