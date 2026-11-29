@@ -115,6 +115,9 @@ jobs:
           Export-PfxCertificate -Cert $certificate -FilePath $pfxPath -Password $securePassword | Out-Null
           Export-Certificate -Cert $certificate -FilePath $cerPath | Out-Null
           Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+          $artifactCertDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\test-signing'
+          New-Item -ItemType Directory -Path $artifactCertDir -Force | Out-Null
+          Copy-Item -LiteralPath $cerPath -Destination (Join-Path $artifactCertDir 'PlayniteCmdPal-ci-test.cer')
 
           if ($certificate.Subject -cne $subject) {
             throw "Test certificate subject mismatch: $($certificate.Subject)"
@@ -169,5 +172,76 @@ jobs:
             artifacts/dependency-inventory.json
             artifacts/release/**
             artifacts/playnite-plugin/**
+            artifacts/test-signing/**
           if-no-files-found: warn
           retention-days: 14
+
+  arm64-install-smoke:
+    name: Install and verify ARM64 MSIX on ARM64 Windows
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev' || (github.head_ref == 'werd-83-release-candidate-automation' || github.head_ref == 'werd-83-release-candidate-ci-final')
+    needs: [release-candidate]
+    runs-on: windows-11-vs2026-arm
+    timeout-minutes: 20
+
+    steps:
+      - name: Download release-candidate artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: playnitecmdpal-release-candidate-${{ github.sha }}
+          path: downloaded
+
+      - name: Trust the ephemeral CI signing certificate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $certificate = Get-ChildItem downloaded -Recurse -Filter 'PlayniteCmdPal-ci-test.cer' | Select-Object -First 1
+          if (-not $certificate) {
+            throw 'The public test-signing certificate was not found in the release artifact.'
+          }
+          Import-Certificate -FilePath $certificate.FullName -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+          Import-Certificate -FilePath $certificate.FullName -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
+          New-Item -Path 'HKLM:\Software\Policies\Microsoft\Windows\Appx' -Force | Out-Null
+          Set-ItemProperty -Path 'HKLM:\Software\Policies\Microsoft\Windows\Appx' -Name AllowAllTrustedApps -Type DWord -Value 1
+
+      - name: Install, verify architecture and uninstall ARM64 package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(Get-ChildItem downloaded -Recurse -Filter '*arm64*.msix')
+          if ($packages.Count -ne 1) {
+            throw "Expected exactly one ARM64 MSIX package, found $($packages.Count)."
+          }
+
+          Add-AppxPackage -Path $packages[0].FullName -ErrorAction Stop
+          $installed = Get-AppxPackage -Name 'werdscopez7347.PlayniteforCommandPalette'
+          if (-not $installed) {
+            throw 'The ARM64 package did not register after installation.'
+          }
+          if ($installed.Architecture.ToString() -ne 'Arm64') {
+            throw "Expected Arm64 package architecture, found $($installed.Architecture)."
+          }
+          if ($installed.Status.ToString() -ne 'Ok') {
+            throw "Unexpected installed package status: $($installed.Status)."
+          }
+          if ($installed.PackageFamilyName -ne 'werdscopez7347.PlayniteforCommandPalette_h6xahvfhevryj') {
+            throw "Unexpected package family name: $($installed.PackageFamilyName)."
+          }
+          if (-not (Test-Path (Join-Path $installed.InstallLocation 'PlayniteCmdPal.exe'))) {
+            throw 'The installed package does not contain PlayniteCmdPal.exe.'
+          }
+
+          @(
+            '## ARM64 package installation smoke test',
+            "- Package: $($installed.PackageFullName)",
+            "- Architecture: $($installed.Architecture)",
+            "- Status: $($installed.Status)",
+            "- Package family: $($installed.PackageFamilyName)",
+            '- Install and registration: passed'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+          Remove-AppxPackage -Package $installed.PackageFullName
+          if (Get-AppxPackage -Name 'werdscopez7347.PlayniteforCommandPalette') {
+            throw 'The ARM64 package remained registered after uninstall.'
+          }
+          'ARM64 package uninstall and registration cleanup: passed' |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
