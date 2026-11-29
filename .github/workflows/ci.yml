@@ -273,7 +273,7 @@ jobs:
 
       - name: Upload inventory, packages and inspection evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playnitecmdpal-release-candidate-${{ github.sha }}
           path: |
@@ -293,7 +293,7 @@ jobs:
 
     steps:
       - name: Download release-candidate artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: playnitecmdpal-release-candidate-${{ github.sha }}
           path: downloaded
