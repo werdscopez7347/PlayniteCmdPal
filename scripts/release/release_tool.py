@@ -846,13 +846,19 @@ def _inspect_inventory(inventory_path, expectations):
     ))
 
     review = [item for item in packages.values() if item.get('reviewStatus') == 'review']
-    shipped_review = [item for item in review if str(item.get('classification', '')).startswith('shipped-')]
+    # Preserve the schema-v1 shipped list as all shipped-* packages. Only
+    # shipped-runtime packages are redistributed in the MSIX payload.
+    shipped_review = [item for item in review
+                      if str(item.get('classification', '')).startswith('shipped-')]
+    runtime_review = [item for item in review if item.get('classification') == 'shipped-runtime']
+    build_only_review = [item for item in review if item.get('classification') == 'shipped-build']
+    test_only_review = [item for item in review if item.get('classification') == 'test-only']
     checks.append(check(
         'inventory.review-flags',
-        PASS if not shipped_review else WARN,
-        'No shipped dependency has an open review flag.' if not shipped_review
-        else '{0} shipped package(s) still carry review flags: {1}.'.format(
-            len(shipped_review), ', '.join(sorted(item.get('id') or '?' for item in shipped_review))),
+        PASS if not runtime_review else WARN,
+        'No redistributed runtime dependency has an open review flag.' if not runtime_review
+        else '{0} redistributed runtime package(s) still carry review flags: {1}.'.format(
+            len(runtime_review), ', '.join(sorted(item.get('id') or '?' for item in runtime_review))),
     ))
 
     report = {
@@ -862,6 +868,9 @@ def _inspect_inventory(inventory_path, expectations):
         'dotnetSdkVersion': inventory.get('dotnetSdkVersion'),
         'summary': inventory.get('summary') or {},
         'reviewFlaggedShippedPackages': sorted(item.get('id') or '?' for item in shipped_review),
+        'reviewFlaggedRuntimePackages': sorted(item.get('id') or '?' for item in runtime_review),
+        'reviewFlaggedBuildOnlyPackages': sorted(item.get('id') or '?' for item in build_only_review),
+        'reviewFlaggedTestOnlyPackages': sorted(item.get('id') or '?' for item in test_only_review),
     }
     return checks, report
 
@@ -1681,12 +1690,19 @@ def build_evidence_markdown(evidence):
     lines.append('')
     inventory_summary = ((evidence.get('inventory') or {}).get('summary') or {})
     review_count = int(inventory_summary.get('packagesRequiringReview') or 0)
-    shipped_review_count = int(inventory_summary.get('shippedPackagesRequiringReview') or 0)
+    runtime_review_count = int(
+        inventory_summary.get(
+            'redistributedRuntimePackagesRequiringReview',
+            inventory_summary.get('shippedPackagesRequiringReview', 0),
+        ) or 0
+    )
+    build_review_count = int(inventory_summary.get('buildOnlyPackagesRequiringReview') or 0)
+    test_review_count = int(inventory_summary.get('testOnlyPackagesRequiringReview') or 0)
     if evidence['status'] == PASS and review_count:
         status_label = (
-            'PASS — technical evidence complete; {0} dependency review flag(s) remain '
-            '({1} in shipped classifications)'
-        ).format(review_count, shipped_review_count)
+            'PASS — technical evidence complete; {0} dependency metadata review flag(s) remain '
+            '({1} redistributed runtime, {2} build-only, {3} test-only)'
+        ).format(review_count, runtime_review_count, build_review_count, test_review_count)
     elif evidence['status'] == PASS:
         status_label = 'PASS — release-candidate evidence complete'
     else:
@@ -1781,6 +1797,19 @@ def build_evidence_markdown(evidence):
         lines.append('- SHA-256: `{0}`'.format(inventory.get('sha256')))
         lines.append('- Generated: `{0}`'.format(inventory.get('generatedAtUtc')))
         lines.append('- Summary: `{0}`'.format(json.dumps(inventory.get('summary'))))
+        for label, key in (
+            ('redistributed runtime', 'reviewFlaggedRuntimePackages'),
+            ('build-only', 'reviewFlaggedBuildOnlyPackages'),
+            ('test-only', 'reviewFlaggedTestOnlyPackages'),
+        ):
+            names = inventory.get(key) or []
+            lines.append('- Review flagged {0} packages: {1}'.format(
+                label,
+                ', '.join('`{0}`'.format(name) for name in names) if names else 'none'))
+        if 'reviewFlaggedRuntimePackages' not in inventory:
+            legacy_names = inventory.get('reviewFlaggedShippedPackages') or []
+            lines.append('- Legacy shipped review flags: {0}'.format(
+                ', '.join('`{0}`'.format(name) for name in legacy_names) if legacy_names else 'none'))
         lines.append('')
 
     lines.append('## Commands')
