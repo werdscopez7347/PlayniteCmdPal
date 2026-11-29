@@ -201,7 +201,7 @@ jobs:
           Import-Certificate -FilePath $certificate.FullName -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
           Import-Certificate -FilePath $certificate.FullName -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
           New-Item -Path 'HKLM:\Software\Policies\Microsoft\Windows\Appx' -Force | Out-Null
-          Set-ItemProperty -Path 'HKLM:\Software\Policies\Microsoft\Windows\Appx' -Name AllowAllTrustedApps -Type DWord -Value 1
+          New-ItemProperty -Path 'HKLM:\Software\Policies\Microsoft\Windows\Appx' -Name AllowAllTrustedApps -PropertyType DWord -Value 1 -Force | Out-Null
 
       - name: Install, verify architecture and uninstall ARM64 package
         shell: pwsh
