@@ -105,7 +105,7 @@ The current audit in [Licensing and release readiness](LICENSING-AND-RELEASE.md)
 
 3. **Runtime notices — historical package evidence and current checks.** The earlier filesystem-publish notice files for both RIDs matched their restored runtime-pack notice files (SHA-256 `6D15E10A101C6BFFF2AB4429ED061BF76C456FC4B23AD6B03E0D0F8377148A21`). The earlier x64/ARM64 package-inspection record reported `dotnet-runtime-THIRD-PARTY-NOTICES.txt`, the project `LICENSE`, `THIRD-PARTY-NOTICES.md`, and `Microsoft-PowerToys-LICENSE.txt`; that is historical release-audit evidence and does not establish the contents of the .87 ARM64 package. For the .87 evaluation, both publish outputs contain the runtime notice and the installed x64 MSIX payload was verified to contain it. The final .87 ARM64 MSIX archive still requires its own inspection (item 6). Release notes must still reference the .NET Library License.
 
-4. **Dependency inventory and publish-payload verification — Windows evidence recorded.** The corrected Windows PowerShell 5.1 inventory run of 2026-11-05 reported 4 shipped-runtime, 4 shipped-build, 13 test-only, 0 developer-tool and 0 unclassified packages; its JSON SHA-256 is `A32B318636DC6AC98974524DBD014F5C915C80E967281FC50C5A5C86F51F174C`. The `0.0.8.0` release run regenerated the inventory for the upgraded package graph (`Microsoft.Windows.CsWinRT` 2.3.1, `Shmuelie.WinRTServer` 2.2.1, `Microsoft.CommandPalette.Extensions` 0.12.260812002, `Microsoft.Windows.SDK.BuildTools.MSIX` 1.7.261102100); that JSON's SHA-256 is `037F3AD90E51D062C4C50BEB6310862542AA6FB1722440CC11EEB4FFA13CC853`, and its classification summary and remaining review flags are recorded with the release evidence. Five review flags remain (four in shipped classifications); these flags are not a count of redistributed binaries. The inspected publish outputs did not contain the searched BuildTools, ReferenceAssemblies, xUnit or test-platform files. The earlier package-inspection record reports both architecture MSIX archives contained the required notices and `Microsoft.CommandPalette.Extensions.winmd`; that historical result is not an archive-content check of the .87 evaluation build. Disabling WinMD registration harvesting removed APPX1707 while retaining the WinMD payload. The `.pext` archive contains `LICENSE` and `THIRD-PARTY-NOTICES.md`; `System.Text.Json.dll` and `PlayniteSDK.dll` are absent.
+4. **Dependency inventory and publish-payload verification — Windows evidence recorded.** The corrected Windows PowerShell 5.1 inventory run of 2026-11-05 reported 4 shipped-runtime, 4 shipped-build, 13 test-only, 0 developer-tool and 0 unclassified packages; its JSON SHA-256 is `A32B318636DC6AC98974524DBD014F5C915C80E967281FC50C5A5C86F51F174C`. The `0.0.8.0` release run regenerated the inventory for the upgraded package graph (`Microsoft.Windows.CsWinRT` 2.3.1, `Shmuelie.WinRTServer` 2.2.1, `Microsoft.CommandPalette.Extensions` 0.12.260812002, `Microsoft.Windows.SDK.BuildTools.MSIX` 1.7.261102100); that JSON's SHA-256 is `037F3AD90E51D062C4C50BEB6310862542AA6FB1722440CC11EEB4FFA13CC853`, and its classification summary and remaining review flags are recorded with the release evidence. At that time, five review flags remained (four in shipped classifications); this is historical inventory evidence, superseded by the fresh 2026-11-29 inventory record in section 10. The inspected publish outputs did not contain the searched BuildTools, ReferenceAssemblies, xUnit or test-platform files. The earlier package-inspection record reports both architecture MSIX archives contained the required notices and `Microsoft.CommandPalette.Extensions.winmd`; that historical result is not an archive-content check of the .87 evaluation build. Disabling WinMD registration harvesting removed APPX1707 while retaining the WinMD payload. The `.pext` archive contains `LICENSE` and `THIRD-PARTY-NOTICES.md`; `System.Text.Json.dll` and `PlayniteSDK.dll` are absent.
 
 5. **Store identity and signing.** Partner Center identity values have been supplied and applied to the manifest. Confirm them against the Partner Center product dashboard, then complete the Store packaging, validation, and certification workflow. No publisher-managed signing certificate is required for Store distribution. Direct GitHub/WinGet downloads need a separately evaluated trust model.
 
@@ -188,7 +188,42 @@ extension. It never uploads or publishes anything; it writes a self-contained ev
 | `scripts/release/release_tool.py` | `preflight`, `inspect` and `build` commands. Standard-library Python 3 only. |
 | `scripts/release/tests/` | Self-tests with synthetic MSIX archives and stub build tools. |
 
-### Release candidate record
+### Latest release candidate — 2026-11-29 (PR #50)
+
+GitHub Actions run [46242726867](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46242726867) completed
+successfully on branch head `2b73169275464cc71eaec2518b47c74cec31c088`; the release evidence was generated from the
+PR merge ref at `bf900aeee0619e7d8feb3618a9a2b2a3b460cf00`. CodeQL run [46242726799](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46242726799)
+also passed. The hosted build selected .NET SDK `10.0.404` through the repository's .NET 10 `global.json` pin.
+
+The release-candidate job passed strict preflight and inspection for both architectures, generated the Microsoft
+Store upload container, packaged the companion PEXT, and uploaded its evidence. The ARM64 Windows runner then
+installed the ARM64 MSIX, verified package identity/architecture/registration, and uninstalled it successfully.
+Both architecture inspections report 29 PASS checks, 0 warnings and 0 failures.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| x64 `PlayniteCmdPal_0.0.8.0_x64.msix` | `7B2F2DB3B8EE8404B912439E5A2EE16A82058967D54E5366E80F23139955BE07` |
+| ARM64 `PlayniteCmdPal_0.0.8.0_arm64.msix` | `9398FFCB5AC473B273748609BA157A00722650588B4E774A6D88F9BF36F528DF` |
+| Partner Center `PlayniteCmdPal_0.0.8.0_x64_arm64.msixupload` | `48A0BF5C44B2EC591F7CB5E98867D71537549E9EA2F7DFE2AA84044ECCC61007` |
+| Companion `PlayniteCmdPalBridge.pext` | `D63F7D958D3E73BB4C51AE6FBCBF933174693C175C2694AA38245228A3437A1D` |
+| Dependency inventory | `48351BF7B973B827803521F0025CE93622907A3132F9294B59CD3CDF6B44F236` |
+
+The fresh inventory reports 4 redistributed runtime packages, 4 build-only packages and 12 test-only packages. Four
+metadata review flags remain: 3 build-only and 1 test-only; **zero redistributed runtime dependencies have an open
+review flag**. See [Licensing and release readiness](LICENSING-AND-RELEASE.md) for the package-by-package disposition.
+
+The CI artifact is `playnitecmdpal-release-candidate-bf900aeee0619e7d8feb3618a9a2b2a3b460cf00`
+(artifact ID `15302269265`; SHA-256 `442a057b8b005bbf7c843d134712a2f3ff1767658638d05c1c956b613c5ca721`).
+GitHub retains it until 2026-12-13. The MSIX packages are signed with an ephemeral CI test certificate, not a
+production publisher certificate; only the public certificate is included. The `.msixupload` is the Partner Center
+upload container and contains exactly the x64 and ARM64 MSIX files. It is not a direct-install or GitHub Release asset.
+
+This is automated packaging evidence, **not release approval**. The ARM64 runner test does not validate PowerToys
+Command Palette activation. WERD-82 lifecycle testing on the user's Windows 11 VM, WERD-69 installed-host integration,
+Partner Center product/listing confirmation, SDK downstream-terms review, Store certification and explicit maintainer
+GO remain outstanding. No external publication was performed.
+
+### Historical release candidate record — 2026-11-19
 
 The historical pipeline run was completed on the supported Windows build machine on 2026-11-19. From a clean
 checkout, preflight passed its 33 checks, and both packages were built, signed, chain-verified and inspected in
