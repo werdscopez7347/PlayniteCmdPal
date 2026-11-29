@@ -20,17 +20,18 @@ permissions:
   actions: read
 
 concurrency:
-  group: github-release-\${{ inputs.tag }}
+  group: github-release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
   validate:
+    if: ${{ github.ref == 'refs/heads/main' }}
     name: Validate tag and release candidate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      release_state: \${{ steps.release.outputs.state }}
-      tag_sha: \${{ steps.source.outputs.tag_sha }}
+      release_state: ${{ steps.release.outputs.state }}
+      tag_sha: ${{ steps.source.outputs.tag_sha }}
     steps:
       - name: Check out main and fetch tags
         uses: actions/checkout@v7
@@ -47,18 +48,18 @@ jobs:
       - name: Validate tag format, version and main ancestry
         id: source
         env:
-          RELEASE_TAG: \${{ inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
           git fetch origin main --tags --force
-          if ! git rev-parse --verify --quiet "refs/tags/\${RELEASE_TAG}^{commit}" >/dev/null; then
-            echo "::error::Tag \${RELEASE_TAG} does not exist. This workflow never creates tags."
+          if ! git rev-parse --verify --quiet "refs/tags/${RELEASE_TAG}^{commit}" >/dev/null; then
+            echo "::error::Tag ${RELEASE_TAG} does not exist. This workflow never creates tags."
             exit 1
           fi
-          tag_sha="$(git rev-parse "refs/tags/\${RELEASE_TAG}^{commit}")"
+          tag_sha="$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")"
           if ! git merge-base --is-ancestor "$tag_sha" origin/main; then
-            echo "::error::Tag \${RELEASE_TAG} does not point to a commit contained in origin/main."
+            echo "::error::Tag ${RELEASE_TAG} does not point to a commit contained in origin/main."
             exit 1
           fi
           python scripts/release/validate_github_release.py \
@@ -69,20 +70,20 @@ jobs:
       - name: Locate the successful main-branch candidate run
         id: candidate
         env:
-          GH_TOKEN: \${{ github.token }}
-          TAG_SHA: \${{ steps.source.outputs.tag_sha }}
+          GH_TOKEN: ${{ github.token }}
+          TAG_SHA: ${{ steps.source.outputs.tag_sha }}
         shell: bash
         run: |
           set -euo pipefail
-          run_id="$(gh api "repos/\${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=\${TAG_SHA}&status=success&per_page=100" \
+          run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${TAG_SHA}&status=success&per_page=100" \
             --jq '[.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty')"
           if [[ -z "$run_id" ]]; then
-            echo "::error::No successful CI run on main exists for tagged commit \${TAG_SHA}. Run the release-candidate workflow on that exact main commit first."
+            echo "::error::No successful CI run on main exists for tagged commit ${TAG_SHA}. Run the release-candidate workflow on that exact main commit first."
             exit 1
           fi
-          artifact_name="playnitecmdpal-release-candidate-\${TAG_SHA}"
-          artifact_id="$(gh api "repos/\${GITHUB_REPOSITORY}/actions/runs/\${run_id}/artifacts" \
-            --jq ".artifacts[] | select(.name == \\"\${artifact_name}\\" and .expired == false) | .id" | head -n 1)"
+          artifact_name="playnitecmdpal-release-candidate-${TAG_SHA}"
+          artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/artifacts" | \
+            jq -r --arg name "$artifact_name" '.artifacts[] | select(.name == $name and .expired == false) | .id' | head -n 1)"
           if [[ -z "$artifact_id" ]]; then
             echo "::error::The exact-commit release-candidate artifact is missing or expired."
             exit 1
@@ -92,10 +93,10 @@ jobs:
 
       - name: Download and validate the companion-plugin release assets
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ steps.candidate.outputs.run_id }}
-          ARTIFACT_NAME: \${{ steps.candidate.outputs.artifact_name }}
-          RELEASE_TAG: \${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.candidate.outputs.run_id }}
+          ARTIFACT_NAME: ${{ steps.candidate.outputs.artifact_name }}
+          RELEASE_TAG: ${{ inputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
@@ -109,10 +110,10 @@ jobs:
       - name: Prepare or verify the draft release
         id: release
         env:
-          GH_TOKEN: \${{ github.token }}
-          RELEASE_ACTION: \${{ inputs.action }}
-          RELEASE_TAG: \${{ inputs.tag }}
-          TAG_SHA: \${{ steps.source.outputs.tag_sha }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ACTION: ${{ inputs.action }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          TAG_SHA: ${{ steps.source.outputs.tag_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -128,17 +129,17 @@ jobs:
               echo "::error::A published release already exists. Refusing to modify it."
               exit 1
             fi
-            if [[ "$RELEASE_ACTION" == "publish" && "$is_draft" != "true" ]]; then
-              echo "state=published" >> "$GITHUB_OUTPUT"
-              echo "Release is already published; treating this rerun as a verified no-op."
-              exit 0
-            fi
             mkdir existing-assets
             gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir existing-assets
             python scripts/release/validate_github_release.py \
               --tag "$RELEASE_TAG" \
               --expectations scripts/release/release_expectations.json \
               --artifact-directory existing-assets
+            if [[ "$RELEASE_ACTION" == "publish" && "$is_draft" != "true" ]]; then
+              echo "state=published" >> "$GITHUB_OUTPUT"
+              echo "Release is already published and its assets match; treating this rerun as a verified no-op."
+              exit 0
+            fi
             echo "state=draft" >> "$GITHUB_OUTPUT"
             echo "Verified the existing draft and its exact release assets; no replacement was made."
           else
@@ -161,18 +162,18 @@ jobs:
   publish:
     name: Publish reviewed GitHub Release
     needs: validate
-    if: \${{ inputs.action == 'publish' }}
+    if: ${{ inputs.action == 'publish' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment:
       name: github-release-publication
-      url: https://github.com/\${{ github.repository }}/releases/tag/\${{ inputs.tag }}
+      url: https://github.com/${{ github.repository }}/releases/tag/${{ inputs.tag }}
     steps:
       - name: Publish only after environment approval
         env:
-          GH_TOKEN: \${{ github.token }}
-          RELEASE_TAG: \${{ inputs.tag }}
-          RELEASE_STATE: \${{ needs.validate.outputs.release_state }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_STATE: ${{ needs.validate.outputs.release_state }}
         shell: bash
         run: |
           set -euo pipefail
