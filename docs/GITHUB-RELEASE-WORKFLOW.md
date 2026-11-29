@@ -47,7 +47,7 @@ In repository **Settings → Environments**, create `github-release-publication`
 - Prevent self-review where a second authorized reviewer is available; if the repository is solo-maintained, document the accepted self-approval policy and retain the GitHub approval record.
 - Deployment branches/tags: restrict to the default branch (`main`) where supported by the repository's environment settings.
 
-The workflow's `environment:` declaration alone does not create required reviewers. The workflow checks the environment API and refuses publication when the required-reviewer rule is absent. Configure and verify the environment's protection rules in GitHub Settings before relying on this gate. Keep workflow permissions limited to `contents: write`, `actions: read`, and `administration: read`. The administration permission is read-only and is used solely to verify that the publication environment has a required-reviewer rule; do not add repository or organization secrets for publication.
+The workflow's `environment:` declaration alone does not create required reviewers. The workflow checks the environment API and refuses publication when the required-reviewer rule is absent. Configure and verify the environment's protection rules in GitHub Settings before relying on this gate. Keep workflow permissions limited to `contents: write` and `actions: read`; the latter also permits the read-only environment protection check. Do not add repository or organization secrets for publication.
 
 ## Reruns and recovery
 
