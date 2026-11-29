@@ -98,34 +98,59 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $subject = 'CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70'
           $password = ([guid]::NewGuid().ToString('N') + 'Aa1!')
-          $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
           $pfxPath = Join-Path $env:RUNNER_TEMP 'PlayniteCmdPal-ci-test.pfx'
           $cerPath = Join-Path $env:RUNNER_TEMP 'PlayniteCmdPal-ci-test.cer'
 
-          $certificate = New-SelfSignedCertificate `
-            -Subject $subject `
-            -Type CodeSigningCert `
-            -CertStoreLocation 'Cert:\CurrentUser\My' `
-            -KeyAlgorithm RSA `
-            -KeyLength 3072 `
-            -HashAlgorithm SHA256 `
-            -KeyExportPolicy Exportable `
-            -NotAfter (Get-Date).AddDays(2)
+          # Use .NET CertificateRequest instead of the Windows PKI cmdlet so certificate
+          # generation is deterministic on hosted Windows images and does not require a
+          # machine/user certificate-template provider.
+          $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+          $subjectName = [System.Security.Cryptography.X500DistinguishedName]::new($subject)
+          $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+            $subjectName,
+            $rsa,
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pkcs1
+          )
+          $keyUsage = [System.Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new(
+            [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature,
+            $false
+          )
+          $request.CertificateExtensions.Add($keyUsage)
+          $oids = [System.Security.Cryptography.OidCollection]::new()
+          [void]$oids.Add([System.Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.3'))
+          $eku = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($oids, $false)
+          $request.CertificateExtensions.Add($eku)
 
-          Export-PfxCertificate -Cert $certificate -FilePath $pfxPath -Password $securePassword | Out-Null
-          Export-Certificate -Cert $certificate -FilePath $cerPath | Out-Null
+          $certificate = $request.CreateSelfSigned(
+            [DateTimeOffset]::UtcNow.AddMinutes(-5),
+            [DateTimeOffset]::UtcNow.AddDays(2)
+          )
+          [System.IO.File]::WriteAllBytes(
+            $pfxPath,
+            $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $password)
+          )
+          [System.IO.File]::WriteAllBytes(
+            $cerPath,
+            $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
+          )
+          $certificate.Dispose()
+          $rsa.Dispose()
+
+          $loadedCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($pfxPath, $password)
+          if ($loadedCertificate.Subject -cne $subject -or -not $loadedCertificate.HasPrivateKey) {
+            throw 'Generated test-signing PFX failed subject/private-key validation.'
+          }
+          $loadedCertificate.Dispose()
+
           Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
           $artifactCertDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\test-signing'
           New-Item -ItemType Directory -Path $artifactCertDir -Force | Out-Null
           Copy-Item -LiteralPath $cerPath -Destination (Join-Path $artifactCertDir 'PlayniteCmdPal-ci-test.cer')
 
-          if ($certificate.Subject -cne $subject) {
-            throw "Test certificate subject mismatch: $($certificate.Subject)"
-          }
-
           "PLAYNITECMDPAL_MSIX_PFX_PASSWORD=$password" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "RELEASE_TEST_CERT_PATH=$pfxPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host 'Ephemeral test certificate created. It is not a production signing identity.'
+          Write-Host 'Ephemeral test certificate created and validated. It is not a production signing identity.'
 
       - name: Run release preflight, build and strict package inspection
         shell: pwsh
