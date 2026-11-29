@@ -437,6 +437,17 @@ foreach ($target in $targetProjects) {
         })
 }
 
+# Package license files are reviewed by exact package version and content hash. A
+# metadata path alone never clears a package; an unexpected upstream file change
+# returns it to the manual review queue.
+$reviewedLicenseFiles = @{
+    'microsoft.windows.cswinrt/2.3.1' = @{
+        file    = 'LICENSE'
+        sha256  = '9906940F61B1F0B533FA7D99BAF55178B2808FBE113EA51DFBFAD8572CCD5F2B'
+        license = 'MIT'
+    }
+}
+
 $orderedPackages = New-Object System.Collections.Generic.List[object]
 foreach ($recordKey in ($packageRecords.Keys | Sort-Object)) {
     $record = $packageRecords[$recordKey]
@@ -465,9 +476,30 @@ foreach ($recordKey in ($packageRecords.Keys | Sort-Object)) {
     }
     elseif (-not [string]::IsNullOrWhiteSpace($license.licenseFile)) {
         # A nuspec license-file path is not itself evidence that the file was read,
-        # identified, or assessed. Never mark file-only metadata as approved.
-        $notes.Add("Package declares a license file ('$($license.licenseFile)'); inspect the referenced file and record an explicit assessment before treating this package as cleared.")
-        $requiresReview = $true
+        # identified, or assessed. Clear only an exact version/file/hash assessment.
+        $assessment = $reviewedLicenseFiles[$recordKey.ToLowerInvariant()]
+        if ($null -ne $assessment -and $license.licenseFile -ceq $assessment.file) {
+            $packageDirectory = Join-Path (Join-Path $NuGetPackagesPath $record.id.ToLowerInvariant()) $record.version
+            $licenseFilePath = Join-Path $packageDirectory $license.licenseFile
+            if (Test-Path -LiteralPath $licenseFilePath -PathType Leaf) {
+                $observedHash = (Get-FileHash -LiteralPath $licenseFilePath -Algorithm SHA256).Hash
+                if ($observedHash -eq $assessment.sha256) {
+                    $notes.Add("Package license file '$($license.licenseFile)' matches the reviewed $($assessment.license) license SHA-256 $observedHash.")
+                }
+                else {
+                    $notes.Add("Reviewed license file hash mismatch for '$($license.licenseFile)': expected $($assessment.sha256), found $observedHash.")
+                    $requiresReview = $true
+                }
+            }
+            else {
+                $notes.Add("Reviewed package license file is missing: $licenseFilePath.")
+                $requiresReview = $true
+            }
+        }
+        else {
+            $notes.Add("Package declares a license file ('$($license.licenseFile)'); inspect the referenced file and record an explicit assessment before treating this package as cleared.")
+            $requiresReview = $true
+        }
     }
 
     if ($license.requireLicenseAcceptance) {
@@ -502,6 +534,20 @@ foreach ($classification in @('shipped-runtime', 'shipped-build', 'test-only', '
     $summary[$classification] = @($orderedPackages | Where-Object { $_.classification -eq $classification }).Count
 }
 $summary['packagesRequiringReview'] = @($orderedPackages | Where-Object { $_.reviewStatus -eq 'review' }).Count
+$summary['redistributedRuntimePackagesRequiringReview'] = @(
+    $orderedPackages |
+        Where-Object { $_.reviewStatus -eq 'review' -and $_.classification -eq 'shipped-runtime' }
+).Count
+$summary['buildOnlyPackagesRequiringReview'] = @(
+    $orderedPackages |
+        Where-Object { $_.reviewStatus -eq 'review' -and $_.classification -eq 'shipped-build' }
+).Count
+$summary['testOnlyPackagesRequiringReview'] = @(
+    $orderedPackages |
+        Where-Object { $_.reviewStatus -eq 'review' -and $_.classification -eq 'test-only' }
+).Count
+# Preserve the original schema-version-1 meaning: every shipped-* package,
+# including build-only tooling. Use the runtime-specific key for release gating.
 $summary['shippedPackagesRequiringReview'] = @(
     $orderedPackages |
         Where-Object { $_.reviewStatus -eq 'review' -and $_.classification -like 'shipped-*' }
@@ -541,13 +587,13 @@ if (-not (Test-Path -LiteralPath $outputDirectory)) {
 Write-Step "Wrote $outputFullPath"
 Write-Host ("Packages: {0} shipped-runtime, {1} shipped-build, {2} test-only, {3} developer-tool, {4} unclassified" -f `
         $summary['shipped-runtime'], $summary['shipped-build'], $summary['test-only'], $summary['developer-tool'], $summary['unclassified'])
-Write-Host ("Review required: {0} package(s), {1} of them shipped" -f $summary['packagesRequiringReview'], $summary['shippedPackagesRequiringReview'])
+Write-Host ("Review required: {0} package(s), {1} redistributed runtime, {2} build-only, {3} test-only" -f $summary['packagesRequiringReview'], $summary['redistributedRuntimePackagesRequiringReview'], $summary['buildOnlyPackagesRequiringReview'], $summary['testOnlyPackagesRequiringReview'])
 foreach ($item in $reviewRequired) {
     Write-Host "  - $item"
 }
 
-if ($summary['shippedPackagesRequiringReview'] -gt 0) {
-    Write-Warning 'At least one redistributed package needs a licensing decision. Record it in docs/LICENSING-AND-RELEASE.md before releasing.'
+if ($summary['redistributedRuntimePackagesRequiringReview'] -gt 0) {
+    Write-Warning 'At least one redistributed runtime dependency needs a licensing decision. Record it in docs/LICENSING-AND-RELEASE.md before releasing.'
 }
 
 if ($FailOnReview -and $summary['packagesRequiringReview'] -gt 0) {

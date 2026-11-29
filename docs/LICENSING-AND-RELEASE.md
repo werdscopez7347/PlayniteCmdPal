@@ -67,7 +67,7 @@ The project license does not relicense Microsoft PowerToys template material or 
 
 ## Dependency and redistribution audit
 
-Audit date: 2026-11-08, package graph refreshed 2026-11-19 for the `0.0.8.0` release candidates. This section records an evidence-based inventory of every direct and transitive NuGet dependency in the solution, what each one contributes to a release artifact, and the resulting obligations. Items that could not be settled from package metadata are listed as open review items; nothing here is legal advice or certification.
+Audit date: 2026-11-29, package graph refreshed 2026-11-29 for the `0.0.8.0` release candidate. This section records an evidence-based inventory of every direct and transitive NuGet dependency in the solution, what each one contributes to a release artifact, and the resulting obligations. Items that could not be settled from package metadata are listed as open review items; nothing here is legal advice or certification.
 
 ### What a release consists of
 
@@ -82,7 +82,7 @@ Audit date: 2026-11-08, package graph refreshed 2026-11-19 for the `0.0.8.0` rel
 
 - Package identity, pinned versions and dependency edges: `Directory.Packages.props`, project `PackageReference`/`ExcludeAssets`/`PrivateAssets` items, and NuGet package metadata (`.nuspec` license element, `licenseUrl`, `requireLicenseAcceptance`, dependency groups) read through the NuGet catalog and package pages on 2026-10-31. Licenses were taken from the packages' declared metadata, not from repository names or package titles.
 - Redistribution terms for the .NET runtime: [dotnet/core license-information](https://github.com/dotnet/core/blob/main/license-information.md), which states that runtime packs and self-contained deployments are product distributions licensed on Windows under the [.NET Library License](https://dotnet.microsoft.com/dotnet_library_license.htm), and that their bundled components are listed in the runtime pack's `THIRD-PARTY-NOTICES.TXT`.
-- Reproducible inventory generator: `scripts/licensing/New-DependencyInventory.ps1`. It restores the solution, reads `obj/project.assets.json` for every target framework and RID of the projects above, enriches each resolved package with its `.nuspec` license metadata, classifies it as `shipped-runtime`, `shipped-build`, `test-only` or `developer-tool`, and writes `artifacts/dependency-inventory.json` (git-ignored). It flags packages whose license is missing, ambiguous, URL-only, not on the assessed allow-list, or that require license acceptance, and exits with code 3 under `-FailOnReview`.
+- Reproducible inventory generator: `scripts/licensing/New-DependencyInventory.ps1`. It restores the solution, reads `obj/project.assets.json` for every target framework and RID of the projects above, enriches each resolved package with its `.nuspec` license metadata, classifies runtime assets as `shipped-runtime`, build-only dependencies of shipped projects as `shipped-build` (not redistributed), and other dependencies as `test-only` or `developer-tool`, then writes `artifacts/dependency-inventory.json` (git-ignored). It flags packages whose license is missing, ambiguous, URL-only, not on the assessed allow-list, or that require license acceptance, and exits with code 3 under `-FailOnReview`.
 
   ```powershell
   powershell -File scripts\licensing\New-DependencyInventory.ps1 -Configuration Release
@@ -137,6 +137,10 @@ None of these are present in either artifact; they are recorded so build and tes
 | Newtonsoft.Json | `>= 13.0.1` (resolved at restore) | MIT | Transitive of the test host on `netcoreapp3.1`+; test-only. |
 | System.Reflection.Metadata | `>= 1.6.0` (resolved at restore) | MIT | Transitive of `Microsoft.TestPlatform.ObjectModel`; test-only. |
 | NETStandard.Library | 1.6.1 | MIT | Appears only in legacy `netstandard1.1`/`net1.0` dependency groups; not selected for `net10.0` tests, and redistributed with the .NET runtime anyway. |
+
+**Fresh release-candidate inventory (2026-11-29):** a clean Windows restore on the build machine resolved 4 `shipped-runtime`, 4 `shipped-build`, 12 `test-only`, 0 `developer-tool`, and 0 `unclassified` packages. Four metadata flags remain, but **zero are on redistributed runtime dependencies**. The exact `Microsoft.Windows.CsWinRT` 2.3.1 package `LICENSE` file was inspected as MIT and SHA-256 verified as `9906940F61B1F0B533FA7D99BAF55178B2808FBE113EA51DFBFAD8572CCD5F2B`; the same MIT grant and Microsoft copyright are reproduced in `third-party/THIRD-PARTY-NOTICES.md`. The inventory generator clears this one package only when its package ID, version, license filename, and file hash all match; a changed file returns it to manual review.
+
+The four remaining flags are scoped as follows: the two `Microsoft.NETFramework.ReferenceAssemblies` 1.0.3 entries are build-only reference assemblies; `Microsoft.Windows.SDK.BuildTools.MSIX` 1.7.261102100 is the build tool used to generate MSIX packages; and `xunit.abstractions` 2.0.3 is test-only. The MSIX and `.pext` artifact inspections found no matching BuildTools, ReferenceAssemblies, xUnit, or test-platform files. The build-only SDK package's `sdk_license.txt` remains in the review queue as a build-tool licence assessment, not as a redistributed runtime component. These flags remain visible rather than being silently waived; the release gate now distinguishes redistributed runtime review from build-only and test-only metadata review.
 
 No Apache-2.0 assembly is redistributed, so no Apache-2.0 notice is required in the artifacts. If a test project is ever published, add the Apache-2.0 license text and any upstream `NOTICE`.
 
