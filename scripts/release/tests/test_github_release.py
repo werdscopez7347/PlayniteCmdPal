@@ -83,5 +83,29 @@ class ReleaseAssetTests(unittest.TestCase):
             validate_assets(self.directory)
 
 
+class WorkflowPolicyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.repo_root = TESTS_DIR.parents[2]
+        cls.workflow = (cls.repo_root / ".github" / "workflows" / "github-release.yml").read_text(
+            encoding="utf-8"
+        )
+
+    def test_workflow_is_manual_and_dispatches_from_main_only(self):
+        self.assertIn("workflow_dispatch:", self.workflow)
+        self.assertNotIn("\n  push:", self.workflow)
+        self.assertIn("if: ${{ github.ref == 'refs/heads/main' }}", self.workflow)
+
+    def test_publication_uses_a_protected_environment(self):
+        self.assertIn("name: github-release-publication", self.workflow)
+        self.assertIn("contents: write\n  actions: read", self.workflow)
+        self.assertIn("--draft=false", self.workflow)
+
+    def test_release_notes_record_source_and_build_provenance(self):
+        self.assertIn("Source commit:", self.workflow)
+        self.assertIn("CI workflow run:", self.workflow)
+        self.assertIn("CI_RUN_ID:", self.workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
