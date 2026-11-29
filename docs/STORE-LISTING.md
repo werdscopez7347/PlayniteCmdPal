@@ -48,7 +48,7 @@ Playnite; PowerToys; Command Palette; game library; game launcher
 
 ## Screenshots to capture
 
-<escape> </escape>Use genuine screenshots from the final release candidate. Do not use mockups or screenshots from an older build. The WERD-82 validation thread still records listing screenshots as pending; existing VM-validation screenshots are not automatically accepted as Store listing assets. Capture and review the images against the exact release candidate before upload.
+Use genuine screenshots from the final release candidate. Do not use mockups or screenshots from an older build. The repository does not contain a reviewed Store listing screenshot set. Existing VM-validation screenshots are not automatically accepted as Store listing assets. Capture and review the images against the exact release candidate before upload.
 
 1. The unified Playnite page showing Search games, Recently played, and Favorites.
 2. Search results with a game title and its metadata.
