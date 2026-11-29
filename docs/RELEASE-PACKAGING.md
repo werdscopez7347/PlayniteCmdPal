@@ -207,7 +207,7 @@ The fresh inventory reports 4 redistributed runtime packages, 4 build-only packa
 The CI artifact is `playnitecmdpal-release-candidate-fdfadacf8a8a5f499de823064f1d5897dbbe0286`
 (artifact ID `15303246860`; SHA-256 `7FB33EF5AF2C04D53964D753C6D0CB57D068CD3E2A8756827405F7ACB6DDD400`).
 It expires 2026-12-13 08:48:09 UTC. The public test certificate is SHA-256
-`985E4A9EC3FD2D1042FDA4480106385FD5B26E29A07BAB2562A61584E87456C5` and is valid through 2026-12-15 08:46:42 UTC,
+`985E4A9EC3FD2D1042FDA4480106385FD5B26E29A07BAB2562A61584E87456C5` and is valid through 2026-12-15 08:47:29 UTC,
 two days beyond artifact expiry. Its private key is not uploaded. The MSIX packages are signed with this ephemeral CI
 test certificate, not a production publisher certificate. The `.msixupload` is the Partner Center upload container
 and contains exactly the x64 and ARM64 MSIX files; it is not a direct-install or GitHub Release asset.
