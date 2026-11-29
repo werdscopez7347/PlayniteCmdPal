@@ -12,6 +12,39 @@ Committed files (workflows, Dependabot config, CODEOWNERS, SECURITY.md) do not e
 - GitHub Releases and version tags are created from `main`, never from `dev`.
 - The active `Protect main` ruleset targets the default branch.
 
+### Development and release cycle
+
+Keep the `dev` history linear so the next `dev` → `main` release pull request can use GitHub **Rebase and merge**:
+
+1. Create feature branches from the latest `dev` and target pull requests at `dev`.
+2. Merge feature pull requests into `dev` with **Squash and merge** (preferred) or **Rebase and merge**. Do not use **Create a merge commit** for feature pull requests; merge commits make the later release promotion ineligible for GitHub Rebase and merge.
+3. Before a release promotion, finish or close all feature pull requests targeting `dev`. Rebase any still-needed feature branches onto the newly synchronized `dev` afterward.
+4. Open one release pull request from `dev` to `main`. Review the release candidate and obtain the maintainer's explicit GO decision. Merge it with **Rebase and merge**; do not squash the entire release PR or create a merge commit.
+5. GitHub Rebase and merge rewrites commit IDs on `main`, so after promotion the old `dev` history diverges even when both branches contain identical files. Once the promotion is complete and no unmerged work remains on `dev`, synchronize `dev` to the new `main` head:
+
+   ```powershell
+   git fetch origin
+   git switch dev
+   git status --short
+   # Confirm the working tree is clean and all dev-only commits are included in the completed promotion.
+   git log --oneline origin/main..origin/dev
+   git log --oneline origin/dev..origin/main
+   git reset --hard origin/main
+   git push --force-with-lease origin dev
+   ```
+
+   The two `git log` commands are inspection steps, not commands to skip. Review their output before resetting. Do not reset if there are unmerged feature PRs, unpromoted commits, or other work that must be retained. `--force-with-lease` protects against overwriting a newer remote `dev` update.
+6. Verify that `origin/dev` and `origin/main` point to the same commit before starting the next development cycle:
+
+   ```powershell
+   git fetch origin
+   git rev-parse origin/main origin/dev
+   ```
+
+   The two SHAs must match. The local `main` branch may be stale; use `origin/main` as the synchronization source.
+
+This synchronization is expected after every Rebase-and-merge release promotion. It is a deliberate branch-history reset, not a code rollback: it makes the next development cycle start from the exact promoted commit. Never force-push `main`.
+
 ## Default-branch ruleset: Protect main
 
 Rechecked through the GitHub rulesets API on 2026-11-29:
