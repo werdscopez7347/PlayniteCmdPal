@@ -85,10 +85,11 @@ $targetProjects = @(
         RestoreSeparately = $false
     },
     [ordered]@{
-        Path     = 'PlayniteCmdPal.Playnite.Tests/PlayniteCmdPal.Playnite.Tests.csproj'
-        Role     = 'test'
-        Shipped  = $false
-        Artifact = $null
+        Path              = 'PlayniteCmdPal.Playnite.Tests/PlayniteCmdPal.Playnite.Tests.csproj'
+        Role             = 'test'
+        Shipped          = $false
+        Artifact         = $null
+        RestoreSeparately = $false
     },
     [ordered]@{
         Path     = 'tools/CatalogVerifier/CatalogVerifier.csproj'
