@@ -21,7 +21,7 @@ The CmdPal project is an MSIX/packaged extension. Its project targets `net10.0-w
 
 Microsoft's current guidance says the Extension Gallery is a curated catalogue, not a hosting service. Each listing must point to an extension already published through one of the supported install sources: Microsoft Store or WinGet. Microsoft currently recommends the Store; WinGet is also supported when its manifest uses the `windows-commandpalette-extension` tag.
 
-**Initial distribution decision: Microsoft Store via MSIX bundle is the primary install channel.** GitHub Releases will carry release notes/source links and the separate Playnite companion `.pext`; do not publish the MSIX for direct installation until a trusted direct-download signing model is validated. WinGet is deferred until an installer and registration approach is validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing will expose the Store source only. Do not create an Inno Setup EXE based on the generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
+**Initial distribution decision: Microsoft Store is the primary install channel.** The release workflow packages the x64 and ARM64 architecture-specific MSIX files into one `.msixupload` container for Partner Center. This is a Store-submission container, not an installable MSIX bundle; the Store selects the package best suited to each device. GitHub Releases will carry release notes/source links and the separate Playnite companion `.pext`; do not publish the test-signed MSIX files for direct installation until a trusted direct-download signing model is validated. WinGet is deferred until an installer and registration approach is validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing will expose the Store source only. Do not create an Inno Setup EXE based on the generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
 
 Microsoft Store handles production signing for Store-distributed MSIX packages after certification. No publisher-managed production certificate is required for this path. GitHub-hosted packages and WinGet downloads do not inherit Store signing or Store installation reputation; treat their signing/trust requirements separately. No package should be published until the maintainer approves the completed release review.
 
@@ -82,12 +82,14 @@ The repository's documented automated baseline is:
 That command restores, builds, runs the core and adapter test projects, and executes the .NET Framework snapshot smoke test. It is not an MSIX packaging test.
 
 A release candidate needs a Windows packaging run for both architectures. That run is automated by the release
-tool described in section 10: it builds, signs, inspects and records the evidence bundle, and the result for the
-current version is in the [release candidate record](#release-candidate-record). Do not copy a
-generic `dotnet publish`, MakeAppx or Inno Setup command into release instructions; use the checked-in tool so the
-commands, tool versions, package hashes, manifest contents and inspection results are recorded together. The local
-Visual Studio **Build > Deploy** path in [Developer Setup](DEVELOPER-SETUP.md) is a development deployment, not
-proof of a distributable release package.
+tool described in section 10: it builds, signs, inspects and records the evidence bundle. The CI workflow then creates
+`artifacts/release/<version>/store-upload/PlayniteCmdPal_<version>_x64_arm64.msixupload` from exactly the x64 and
+ARM64 MSIX files. The `.msixupload` is for Partner Center submission only; it is not a direct-install package or a
+GitHub Release asset. The optional `.appxsym` symbol archive is omitted, so Partner Center crash-symbol analysis is
+not available from this upload. Do not copy a generic `dotnet publish`, MakeAppx or Inno Setup command into release
+instructions; use the checked-in pipeline so the commands, tool versions, package hashes, manifest contents and
+inspection results are recorded together. The local Visual Studio **Build > Deploy** path in [Developer Setup](DEVELOPER-SETUP.md)
+is a development deployment, not proof of a distributable release package.
 
 Do not commit generated packages, certificates, or private keys. The tool writes to `artifacts/release/<version>/`,
 which is git-ignored.
@@ -335,6 +337,8 @@ go/no-go items above, and on Store certification.
 
 ## Official references
 
+- [Microsoft: Package a desktop or UWP app in Visual Studio](https://learn.microsoft.com/en-us/windows/msix/package/packaging-uwp-apps) (including manual `.msixupload` creation and optional symbols)
+- [Microsoft: Upload MSIX app packages to Partner Center](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/upload-app-packages)
 - [Microsoft: Publish Command Palette extensions](https://learn.microsoft.com/en-us/windows/powertoys/command-palette/publish-extension)
 - [Microsoft: Making your extension discoverable](https://learn.microsoft.com/en-us/windows/powertoys/command-palette/extension-gallery)
 - [Gallery contribution guide](https://github.com/microsoft/CmdPal-Extensions/blob/main/docs/CONTRIBUTING.md)
