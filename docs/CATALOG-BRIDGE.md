@@ -60,6 +60,18 @@ Projection runs on Playnite's `IMainViewAPI.UIDispatcher` because SDK database o
 
 There is no file watcher, network listener, IPC, or Playnite database parsing. Reconnection is an explicit refresh or the next interval-based `GetAsync` after the bridge publishes a file.
 
+## User-facing setup and installation detection
+
+The Command Palette page always keeps a **Companion plugin setup** entry available so users can reopen the instructions after the missing-plugin prompt disappears. When the catalog is unavailable, the extension checks Playnite's standard per-user `%APPDATA%\\Playnite\\Extensions` directory and, when Playnite is running, the `Extensions` directory beside the active Desktop or Fullscreen executable. Detection requires the companion's exact `extension.yaml` ID and its declared module DLL; a missing catalog file alone is not treated as proof that the plugin is absent.
+
+If the plugin is not detected, the page explains that the required companion is missing and links to the stable latest-release asset:
+`https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext`.
+The GitHub Releases page is the fallback. The release workflow publishes the exact asset name `PlayniteCmdPalBridge.pext`; at the time this change was prepared, the repository had no published release, so the latest-asset URL will resolve only after the first release containing that asset is published. No release is created by this feature.
+
+Install the package by dragging the `.pext` file onto Playnite's main Desktop window and confirming the prompt, then restart Playnite. The supported command-line alternative is `Playnite.DesktopApp.exe --installext \"<path-to-pext>\"`. The Add-ons window manages installed extensions but does not provide an install-from-file action. After installation, verify **Add-ons… → Installed → Generic**, then return to Command Palette and refresh the catalog. The extension never installs or replaces the companion plugin itself.
+
+Portable Playnite installations are detected while their Desktop or Fullscreen process is running. A portable installation that is closed and uses a nonstandard directory cannot be discovered from the Command Palette process alone; the persistent setup page remains available for troubleshooting in that case.
+
 ## Build and package the plugin
 
 On Windows with the repository's .NET 10 SDK and .NET Framework 4.6.2 targeting pack:
