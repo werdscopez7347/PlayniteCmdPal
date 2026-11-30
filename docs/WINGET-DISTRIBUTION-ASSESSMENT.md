@@ -41,7 +41,7 @@ References:
 |---|---|---|
 | MSIX installer type supported by WinGet | Official manifest documentation lists `msix` as a supported installer type | Compatible in principle |
 | Actual installable artifact | The current release pipeline produces architecture-specific MSIX files plus a Partner Center `.msixupload`; the upload container is not installable | Not ready |
-| Public installer URL | GitHub Releases are the selected public host for the versioned x64 and ARM64 MSIX assets; their ephemeral CI test signature is not a production trust model | Hosting selected; trust not ready |
+| Public installer URL | No approved direct-download MSIX hosting URL exists; GitHub Release publication is not yet established | Not ready |
 | Production signing/trust | Store signing applies only to Store distribution; current test signatures are not a public trust model | Not ready |
 | Architecture declarations and hashes | x64/ARM64 are known package architectures, but current-tree release artifacts and their hashes must be rebuilt and inspected before any manifest can reference them | Not ready |
 | Silent install and registration | No WinGet-specific install/upgrade/uninstall validation exists for the packaged out-of-process COM extension | Not validated |
