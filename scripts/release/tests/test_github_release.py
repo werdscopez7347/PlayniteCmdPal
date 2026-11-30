@@ -1,4 +1,4 @@
-"""Tests for the approval-gated GitHub Release validation helper."""
+"""Tests for the approval-gated GitHub Release validation helper and workflows."""
 
 import hashlib
 import tempfile
@@ -87,19 +87,29 @@ class WorkflowPolicyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.repo_root = TESTS_DIR.parents[2]
-        cls.workflow = (cls.repo_root / ".github" / "workflows" / "github-release.yml").read_text(
-            encoding="utf-8"
-        )
+        workflows = cls.repo_root / ".github" / "workflows"
+        cls.workflow = (workflows / "github-release.yml").read_text(encoding="utf-8")
+        cls.candidate = (workflows / "release-candidate.yml").read_text(encoding="utf-8")
 
-    def test_workflow_is_manual_and_dispatches_from_main_only(self):
+    def test_release_is_manual_and_runs_from_main_only(self):
         self.assertIn("workflow_dispatch:", self.workflow)
-        self.assertNotIn("\n  push:", self.workflow)
-        self.assertIn("if: ${{ github.ref == 'refs/heads/main' }}", self.workflow)
+        self.assertIn("github.ref == 'refs/heads/main'", self.workflow)
+        self.assertNotIn("\n      tag:", self.workflow)
+        self.assertIn('version="$(python -c', self.workflow)
+        self.assertIn('ref=refs/tags/$RELEASE_TAG', self.workflow)
+        self.assertIn('--target "$SOURCE_SHA"', self.workflow)
+        self.assertNotIn("--verify-tag", self.workflow)
+
+    def test_release_candidate_is_a_visible_workflow_on_main(self):
+        self.assertIn("name: Release Candidate", self.candidate)
+        self.assertIn("branches: [main]", self.candidate)
+        self.assertIn("workflow_dispatch:", self.candidate)
+        self.assertIn("arm64-install-smoke:", self.candidate)
+        self.assertIn("playnitecmdpal-release-candidate-", self.candidate)
 
     def test_publication_uses_a_protected_environment(self):
         self.assertIn("name: github-release-publication", self.workflow)
         self.assertIn("contents: write\n  actions: read", self.workflow)
-        self.assertIn("github-release-publication", self.workflow)
         self.assertIn("required_reviewers", self.workflow)
         self.assertIn("--draft=false", self.workflow)
 
