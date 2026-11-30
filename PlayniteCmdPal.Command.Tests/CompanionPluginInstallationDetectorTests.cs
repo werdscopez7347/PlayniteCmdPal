@@ -25,6 +25,21 @@ public sealed class CompanionPluginInstallationDetectorTests : IDisposable
         Assert.False(CompanionPluginInstallationDetector.IsInstalledInAnyRoot([_directory, incompleteRoot]));
     }
 
+    [Theory]
+    [InlineData(@"Playnite.exe --userdatadir ""C:\Playnite Data""", @"C:\Playnite Data")]
+    [InlineData(@"Playnite.exe --userdatadir C:\PlayniteData", @"C:\PlayniteData")]
+    public void ReadsQuotedAndUnquotedCustomUserDataDirectories(string commandLine, string expectedPath)
+    {
+        Assert.True(CompanionPluginInstallationDetector.TryGetUserDataDirectory(commandLine, out var actualPath));
+        Assert.Equal(Path.GetFullPath(expectedPath), actualPath);
+    }
+
+    [Fact]
+    public void IgnoresMissingCustomUserDataDirectoryArgument()
+    {
+        Assert.False(CompanionPluginInstallationDetector.TryGetUserDataDirectory("Playnite.exe --fullscreen", out _));
+    }
+
     [Fact]
     public void ChecksAllKnownExtensionRoots()
     {
