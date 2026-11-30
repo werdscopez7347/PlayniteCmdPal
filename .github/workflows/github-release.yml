@@ -111,7 +111,11 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir downloaded
-          validation="$(python scripts/release/validate_github_release.py --tag "$RELEASE_TAG" --expectations scripts/release/release_expectations.json --artifact-directory downloaded/playnite-plugin)"
+          # The candidate artifact also contains build intermediates (including a publish/ directory).
+          # Stage only the two explicitly approved public-release files before strict validation.
+          mkdir release-assets
+          cp -- downloaded/playnite-plugin/PlayniteCmdPalBridge.pext downloaded/playnite-plugin/SHA256SUMS release-assets/
+          validation="$(python scripts/release/validate_github_release.py --tag "$RELEASE_TAG" --expectations scripts/release/release_expectations.json --artifact-directory release-assets)"
           printf '%s\n' "$validation"
           candidate_digest="${validation##*: }"
           echo "pext_sha256=$candidate_digest" >> "$GITHUB_OUTPUT"
@@ -184,7 +188,7 @@ jobs:
               echo "::error::No draft release exists. Run action=prepare first."
               exit 1
             fi
-            gh release create "$RELEASE_TAG" downloaded/playnite-plugin/PlayniteCmdPalBridge.pext downloaded/playnite-plugin/SHA256SUMS --repo "$GITHUB_REPOSITORY" --draft --target "$SOURCE_SHA" --generate-notes --title "PlayniteCmdPal $RELEASE_TAG"
+            gh release create "$RELEASE_TAG" release-assets/PlayniteCmdPalBridge.pext release-assets/SHA256SUMS --repo "$GITHUB_REPOSITORY" --draft --target "$SOURCE_SHA" --generate-notes --title "PlayniteCmdPal $RELEASE_TAG"
             gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""' > release-notes.md
             { cat release-notes.md; printf '\n\n## Build provenance\n\n- Source commit: %s\n- CI workflow run: https://github.com/%s/actions/runs/%s\n' "$SOURCE_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"; } > release-notes-with-provenance.md
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-provenance.md
