@@ -186,7 +186,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 : await _catalog.GetAsync(cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var companionPluginInstalled = CompanionPluginInstallationDetector.IsInstalled();
+            var companionPluginInstalled = catalog.IsAvailable || CompanionPluginInstallationDetector.IsInstalled();
 
             // A normal search/pin refresh reuses validated artwork. Only an explicit
             // catalog refresh should invalidate artwork references and force disk resolution.
