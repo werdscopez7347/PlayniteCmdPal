@@ -28,7 +28,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
     {
         Title = "Companion plugin setup",
         Subtitle = "Download and installation instructions",
-        Icon = new IconInfo("\\uE8A5"),
+        Icon = new IconInfo("\uE8A5"),
     };
     private IListItem[] _items = [CreateStatusItem("Loading your Playnite library…")];
     // Keep command/item identities stable across catalog refreshes. Command Palette can
