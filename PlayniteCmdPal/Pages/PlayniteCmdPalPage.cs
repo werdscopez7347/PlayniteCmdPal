@@ -24,6 +24,12 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
     private readonly EventHandler _favoritesChangedHandler;
     private readonly SynchronizationContext? _uiContext;
     private readonly FiltersPage _filtersPage;
+    private readonly ListItem _companionPluginSetupItem = new(new CompanionPluginSetupPage())
+    {
+        Title = "Companion plugin setup",
+        Subtitle = "Download and installation instructions",
+        Icon = new IconInfo("\\uE8A5"),
+    };
     private IListItem[] _items = [CreateStatusItem("Loading your Playnite library…")];
     // Keep command/item identities stable across catalog refreshes. Command Palette can
     // then retain the selected row when RaiseItemsChanged rebinds the list.
@@ -180,6 +186,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 : await _catalog.GetAsync(cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
+            var companionPluginInstalled = CompanionPluginInstallationDetector.IsInstalled();
 
             // A normal search/pin refresh reuses validated artwork. Only an explicit
             // catalog refresh should invalidate artwork references and force disk resolution.
@@ -210,7 +217,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     _filterState.UpdateCatalog(catalog.Games);
                 }
 
-                built = BuildItems(catalog, query, mode, favoriteIds);
+                built = BuildItems(catalog, query, mode, favoriteIds, companionPluginInstalled);
                 _items = built.Items;
                 count = _items.Length;
             }
@@ -247,14 +254,26 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         CatalogReadResult catalog,
         string query,
         PlayniteLibraryViewMode mode,
-        IReadOnlyCollection<string> favoriteIds)
+        IReadOnlyCollection<string> favoriteIds,
+        bool companionPluginInstalled)
     {
         var items = CreateViewItems(mode);
+        _companionPluginSetupItem.Subtitle = companionPluginInstalled
+            ? "Download and installation instructions"
+            : "Required plugin not detected — setup needed";
         if (!catalog.IsAvailable)
         {
-            var message = catalog.Issue?.Message
-                ?? "The Playnite catalog is unavailable. Install and start the companion plugin, then refresh.";
-            items.Add(CreateRefreshItem(message));
+            if (companionPluginInstalled)
+            {
+                var message = catalog.Issue?.Message
+                    ?? "The Playnite catalog is unavailable. Start Playnite, then refresh the catalog.";
+                items.Add(CreateRefreshItem(message));
+            }
+            else
+            {
+                items.Add(CreateStatusItem(
+                    "The required Playnite companion plugin was not detected. Select Companion plugin setup to download and install it."));
+            }
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
         }
         if (catalog.IsStale)
@@ -456,6 +475,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             CreatePlayniteLibraryViewModeItem(PlayniteLibraryViewMode.RecentlyPlayed),
             CreatePlayniteLibraryViewModeItem(PlayniteLibraryViewMode.Favorites),
             CreateFiltersItem(),
+            _companionPluginSetupItem,
         ];
     }
 
