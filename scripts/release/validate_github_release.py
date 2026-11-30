@@ -9,11 +9,11 @@ import sys
 from pathlib import Path
 
 SEMVER_RE = re.compile(
-    r"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)"
-    r"(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?"
-    r"(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$"
+    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
+    r"(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$"
 )
-CHECKSUM_RE = re.compile(r"^([0-9a-f]{64})  ([^/\\\\]+)$")
+CHECKSUM_RE = re.compile(r"^([0-9a-f]{64})  ([^/\\]+)$")
 
 
 def validate_tag(tag, expected_version):
