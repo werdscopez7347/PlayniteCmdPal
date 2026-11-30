@@ -243,7 +243,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     ? "Couldn't load Favorites. Check the local preferences file and Playnite catalog."
                     : "Couldn't read the Playnite catalog. Check the companion plugin and snapshot permissions.";
                 var failureItem = CreateStatusItem(failureMessage + " Use More commands → Refresh Playnite catalog to retry.");
-                failureItem.Icon = new IconInfo("\\uE7BA");
+                failureItem.Icon = new IconInfo("\uE7BA");
                 _items = [failureItem];
             }
 
@@ -283,7 +283,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             var message = catalog.Issue?.Message ?? "The Playnite catalog snapshot is unavailable.";
             var warningItem = CreateStatusItem(
                 message + " Keep Playnite running, then use More commands → Refresh Playnite catalog to retry.");
-            warningItem.Icon = new IconInfo("\\uE7BA");
+            warningItem.Icon = new IconInfo("\uE7BA");
             return ([warningItem], Array.Empty<(ListItem Item, GameEntry Game)>());
         }
 
@@ -549,9 +549,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         _filtersItem.Subtitle = count == 0 ? "Installed status · source · platform" : "Active · Select to edit";
         return _filtersItem;
     }
-
-    private static ListItem CreateRefreshItem(string message) =>
-        CreateStatusItem(message + " Use the page-level Refresh Playnite catalog action to retry.");
 
     public void Dispose()
     {
