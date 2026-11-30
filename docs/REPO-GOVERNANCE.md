@@ -61,14 +61,12 @@ Rechecked through the GitHub rulesets API on 2026-11-29:
 
 The ruleset requires a pull request but does not currently require CI checks or an approving review. Do not describe successful CI as a branch-protection requirement unless the ruleset is updated and rechecked.
 
-## CI coverage by branch
+## CI coverage
 
-The Windows CI workflow currently differs between `main` and `dev`:
-
-- On `main`, `.github/workflows/ci.yml` defines the job `Restore and build (Windows)`. It runs `dotnet restore .\testExtension.sln` and `dotnet build .\testExtension.sln --configuration Release --no-restore`. It does **not** run `dotnet test`. The current main-branch Windows job therefore verifies restore/build only.
-- On `dev`, the workflow defines `Restore, build, and test (Windows)` and delegates to `scripts/ci.ps1`. That script restores and builds the solution, then runs `dotnet test` against both `PlayniteCmdPal.Core.Tests/PlayniteCmdPal.Core.Tests.csproj` and `PlayniteCmdPal.Playnite.Tests/PlayniteCmdPal.Playnite.Tests.csproj` in Release configuration, and finally runs the synthetic .NET Framework snapshot smoke test.
-
-The integration branch already has automated test execution. PR #50 adds a release-candidate job that builds and inspects both MSIX architectures, creates the Partner Center upload container, and packages the companion PEXT; it does not publish anything. The release-candidate and ARM64 install/uninstall smoke-test jobs run on pushes to `dev` and `main`, manual workflow dispatch, and the final `dev` → `main` promotion PR. They do not run on ordinary feature PRs; use manual dispatch when a feature branch needs a fresh release-candidate artifact. The current `main` workflow remains the older restore/build-only job until the final promotion PR is approved. That PR runs the candidate job against the promotion merge ref; after merge, the `main` push runs it again against the actual release-branch commit. Use the post-merge `main` artifact for the version tag/GitHub Release. The ruleset currently has no required status checks, so these runs are operational evidence rather than an enforced merge gate.
+- .github/workflows/ci.yml runs the shared Windows build/test script and cross-platform release-tooling tests on pushes and pull requests. The Windows job delegates to scripts/ci.ps1, which restores and builds the solution, runs the Core and Playnite test projects, and runs the synthetic .NET Framework snapshot smoke test.
+- .github/workflows/release-candidate.yml is a separate, visible workflow in the Actions tab. It runs automatically on pushes to main, on the dev → main promotion PR, and by manual dispatch from main. It builds and inspects both MSIX architectures, creates the Partner Center upload container, packages the companion PEXT, uploads an exact-commit artifact, and runs the ARM64 install/uninstall smoke test.
+- The release artifact is named playnitecmdpal-release-candidate-<commit-sha>. A GitHub Release can only be prepared from a successful candidate workflow run and artifact for the exact source commit.
+- The Protect main ruleset currently has no required status checks, so these runs are operational release evidence rather than an enforced merge gate.
 
 ## Security settings
 
@@ -97,7 +95,7 @@ The workflows also declare minimal top-level permissions, use `persist-credentia
 - Discussions: **disabled**.
 - Wiki: disabled. Issues and Projects: enabled.
 - The root `LICENSE` is committed and applies the MIT License to PlayniteCmdPal-authored material. Third-party code, assets, SDKs, trademarks, and dependencies retain their own terms; see [Licensing and release readiness](LICENSING-AND-RELEASE.md) and `third-party/THIRD-PARTY-NOTICES.md`. Public visibility alone does not grant permission to reuse third-party material.
-- No GitHub Release or release tag has been created.
+- Version tags and GitHub Releases are created by the manual, approval-gated workflow after a successful exact-commit Release Candidate run; maintainers do not create version tags manually. Each public GitHub Release contains the PEXT, x64 MSIX, ARM64 MSIX, and SHA256SUMS covering all three binaries; the Partner Center .msixupload and CI evidence remain outside the release.
 - Automatic deletion of merged head branches is not recorded here as verified.
 
 ## CI status badges

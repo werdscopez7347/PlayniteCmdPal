@@ -1,4 +1,4 @@
-"""Tests for the approval-gated GitHub Release validation helper."""
+"""Tests for the approval-gated GitHub Release validation helper and workflows."""
 
 import hashlib
 import tempfile
@@ -10,6 +10,14 @@ TESTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TESTS_DIR.parent))
 
 from validate_github_release import validate_assets, validate_tag
+
+
+EXPECTATIONS = {
+    "architectures": {
+        "win-x64": {"fileName": "PlayniteCmdPal_0.0.8.0_x64.msix"},
+        "win-arm64": {"fileName": "PlayniteCmdPal_0.0.8.0_arm64.msix"},
+    }
+}
 
 
 class ReleaseTagTests(unittest.TestCase):
@@ -33,73 +41,103 @@ class ReleaseAssetTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.directory = Path(self.temp.name)
-        self.pext = b"synthetic companion plugin archive"
-        (self.directory / "PlayniteCmdPalBridge.pext").write_bytes(self.pext)
-        digest = hashlib.sha256(self.pext).hexdigest()
-        (self.directory / "SHA256SUMS").write_text(
-            digest + "  PlayniteCmdPalBridge.pext\n", encoding="utf-8"
-        )
+        self.files = {
+            "PlayniteCmdPalBridge.pext": b"synthetic companion plugin archive",
+            "PlayniteCmdPal_0.0.8.0_x64.msix": b"synthetic x64 package",
+            "PlayniteCmdPal_0.0.8.0_arm64.msix": b"synthetic ARM64 package",
+        }
+        for name, payload in self.files.items():
+            (self.directory / name).write_bytes(payload)
+        self.write_checksums()
 
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_exact_pext_and_matching_checksum_are_accepted(self):
-        self.assertEqual(
-            hashlib.sha256(self.pext).hexdigest(), validate_assets(self.directory)
+    def write_checksums(self):
+        lines = [
+            hashlib.sha256(payload).hexdigest() + "  " + name
+            for name, payload in sorted(self.files.items())
+        ]
+        (self.directory / "SHA256SUMS").write_text(
+            "\n".join(lines) + "\n", encoding="utf-8"
         )
 
-    def test_modified_pext_is_rejected(self):
-        (self.directory / "PlayniteCmdPalBridge.pext").write_bytes(b"modified")
+    def test_exact_three_binaries_and_matching_checksums_are_accepted(self):
+        expected_digest = hashlib.sha256(
+            (self.directory / "SHA256SUMS").read_bytes()
+        ).hexdigest()
+        self.assertEqual(expected_digest, validate_assets(self.directory, EXPECTATIONS))
+
+    def test_modified_msix_is_rejected(self):
+        (self.directory / "PlayniteCmdPal_0.0.8.0_x64.msix").write_bytes(b"modified")
         with self.assertRaisesRegex(ValueError, "does not match"):
-            validate_assets(self.directory)
+            validate_assets(self.directory, EXPECTATIONS)
 
-    def test_extra_msix_asset_is_rejected(self):
-        (self.directory / "candidate.msix").write_bytes(b"not for GitHub Releases")
-        with self.assertRaisesRegex(ValueError, "exactly"):
-            validate_assets(self.directory)
-
-    def test_store_upload_container_is_rejected(self):
+    def test_extra_asset_is_rejected(self):
         (self.directory / "candidate.msixupload").write_bytes(b"not a release asset")
         with self.assertRaisesRegex(ValueError, "exactly"):
-            validate_assets(self.directory)
+            validate_assets(self.directory, EXPECTATIONS)
 
     def test_checksum_cannot_reference_another_file(self):
-        (self.directory / "SHA256SUMS").write_text(
-            hashlib.sha256(self.pext).hexdigest() + "  candidate.msix\n",
-            encoding="utf-8",
-        )
-        with self.assertRaisesRegex(ValueError, "unexpected format"):
-            validate_assets(self.directory)
+        lines = [
+            hashlib.sha256(payload).hexdigest() + "  " + name
+            for name, payload in sorted(self.files.items())
+        ]
+        lines[0] = hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest() + "  candidate.msix"
+        (self.directory / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unexpected or duplicate"):
+            validate_assets(self.directory, EXPECTATIONS)
 
     def test_missing_checksum_is_rejected(self):
         (self.directory / "SHA256SUMS").unlink()
         with self.assertRaisesRegex(ValueError, "exactly"):
-            validate_assets(self.directory)
+            validate_assets(self.directory, EXPECTATIONS)
 
-    def test_multiple_checksum_entries_are_rejected(self):
-        checksum = hashlib.sha256(self.pext).hexdigest() + "  PlayniteCmdPalBridge.pext\n"
-        (self.directory / "SHA256SUMS").write_text(checksum + checksum, encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "exactly one"):
-            validate_assets(self.directory)
+    def test_missing_architecture_package_is_rejected(self):
+        (self.directory / "PlayniteCmdPal_0.0.8.0_arm64.msix").unlink()
+        with self.assertRaisesRegex(ValueError, "exactly"):
+            validate_assets(self.directory, EXPECTATIONS)
+
+    def test_duplicate_checksum_entry_is_rejected(self):
+        checksum = hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest()
+        x64_checksum = hashlib.sha256(self.files["PlayniteCmdPal_0.0.8.0_x64.msix"]).hexdigest()
+        (self.directory / "SHA256SUMS").write_text(
+            checksum + "  PlayniteCmdPalBridge.pext\n"
+            + checksum + "  PlayniteCmdPalBridge.pext\n"
+            + x64_checksum + "  PlayniteCmdPal_0.0.8.0_x64.msix\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "unexpected or duplicate"):
+            validate_assets(self.directory, EXPECTATIONS)
 
 
 class WorkflowPolicyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.repo_root = TESTS_DIR.parents[2]
-        cls.workflow = (cls.repo_root / ".github" / "workflows" / "github-release.yml").read_text(
-            encoding="utf-8"
-        )
+        workflows = cls.repo_root / ".github" / "workflows"
+        cls.workflow = (workflows / "github-release.yml").read_text(encoding="utf-8")
+        cls.candidate = (workflows / "release-candidate.yml").read_text(encoding="utf-8")
 
-    def test_workflow_is_manual_and_dispatches_from_main_only(self):
+    def test_release_is_manual_and_runs_from_main_only(self):
         self.assertIn("workflow_dispatch:", self.workflow)
-        self.assertNotIn("\n  push:", self.workflow)
-        self.assertIn("if: ${{ github.ref == 'refs/heads/main' }}", self.workflow)
+        self.assertIn("github.ref == 'refs/heads/main'", self.workflow)
+        self.assertNotIn("\n      tag:", self.workflow)
+        self.assertIn('version="$(python -c', self.workflow)
+        self.assertIn('ref=refs/tags/$RELEASE_TAG', self.workflow)
+        self.assertIn('--target "$SOURCE_SHA"', self.workflow)
+        self.assertNotIn("--verify-tag", self.workflow)
+
+    def test_release_candidate_is_a_visible_workflow_on_main(self):
+        self.assertIn("name: Release Candidate", self.candidate)
+        self.assertIn("branches: [main]", self.candidate)
+        self.assertIn("workflow_dispatch:", self.candidate)
+        self.assertIn("arm64-install-smoke:", self.candidate)
+        self.assertIn("playnitecmdpal-release-candidate-", self.candidate)
 
     def test_publication_uses_a_protected_environment(self):
         self.assertIn("name: github-release-publication", self.workflow)
         self.assertIn("contents: write\n  actions: read", self.workflow)
-        self.assertIn("github-release-publication", self.workflow)
         self.assertIn("required_reviewers", self.workflow)
         self.assertIn("--draft=false", self.workflow)
 
@@ -107,6 +145,23 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("Source commit:", self.workflow)
         self.assertIn("CI workflow run:", self.workflow)
         self.assertIn("CI_RUN_ID:", self.workflow)
+
+    def test_release_assets_include_both_msix_architectures_and_pext(self):
+        self.assertIn("PlayniteCmdPalBridge.pext", self.workflow)
+        self.assertIn('["architectures"]["win-x64"]["fileName"]', self.workflow)
+        self.assertIn('["architectures"]["win-arm64"]["fileName"]', self.workflow)
+        self.assertIn('find downloaded -type f -name "$x64_name"', self.workflow)
+        self.assertIn('find downloaded -type f -name "$arm64_name"', self.workflow)
+        self.assertIn("sha256sum", self.workflow)
+        self.assertIn("gh release upload", self.workflow)
+        self.assertIn("--clobber", self.workflow)
+        self.assertIn("--artifact-directory release-assets", self.workflow)
+        self.assertIn('releases?per_page=100', self.workflow)
+        self.assertIn('select(.tag_name == $tag)', self.workflow)
+        self.assertIn('remote_digest', self.workflow)
+        self.assertIn('sha256sum "release-assets/$asset_name"', self.workflow)
+        self.assertNotIn('releases/tags/$RELEASE_TAG', self.workflow)
+        self.assertNotIn('gh release download', self.workflow)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 # Microsoft Store package identity and MSIX signing
 
-**Status (2026-11-29):** Partner Center package identity values were supplied and applied. The 0.0.8.0 x64/ARM64 candidates were previously built, test-signed and strictly inspected, and WERD-82 later exercised the x64 package lifecycle on a clean Windows 11 VM. Those package hashes are historical because PR #43 changed shipped notices. A fresh current-tree build, Store bundle, Partner Center product ID confirmation, submission, validation and certification remain outstanding.
+**Status (2026-11-29):** Partner Center package identity and Store Product ID `9NJHQ2QW93NK` are confirmed. The previous 0.0.8.0 x64/ARM64 candidate passed CI package inspection and its `.msixupload` hash was verified locally, but Partner Center rejected it because `Package/Properties/DisplayName` was not the reserved Store name. PR #60 corrects the package manifest and release expectations; a fresh x64/ARM64 build and successful Partner Center package validation remain outstanding. Submission and certification have not occurred.
 
 ## 1. Distribution decision and authoritative identity
 
-The selected primary distribution channel is **Microsoft Store using an MSIX bundle** with x64 and ARM64 packages. GitHub Releases will carry release notes/source links and the separate Playnite companion `.pext` plugin; do not publish direct MSIX downloads until a trusted publisher-signing model is validated. WinGet is deferred until its installer, registration and trust model are validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing should offer the Store source only.
+The selected primary distribution channel is **Microsoft Store using an MSIX bundle** with x64 and ARM64 packages. GitHub Releases also publish the architecture-specific x64 and ARM64 MSIX files alongside the separate Playnite companion `.pext` plugin, release notes and checksums. The GitHub-hosted MSIX files retain the release candidate's ephemeral CI test signature; they are not Store-signed and Windows does not trust that signer by default. The Store remains the recommended installation route after certification. WinGet is deferred until its installer, registration and trust model are validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing should offer the Store source only.
 
 The maintainer supplied the following Partner Center product identity values:
 
@@ -14,11 +14,11 @@ The maintainer supplied the following Partner Center product identity values:
 | Package/Identity/Publisher | `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70` |
 | Package/Properties/PublisherDisplayName | `werdscopez7347` |
 
-These exact values are applied to `PlayniteCmdPal/Package.appxmanifest` and to the project properties `AppxPackageIdentityName` and `AppxPackagePublisher` in `PlayniteCmdPal/PlayniteCmdPal.csproj`. The project also sets `AppxPackageVersion` to `0.0.8.0`, matching the manifest. The app's `DisplayName` remains `PlayniteCmdPal`; it is distinct from `PublisherDisplayName`.
+The identity and publisher values are applied to `PlayniteCmdPal/Package.appxmanifest` and to the project properties `AppxPackageIdentityName` and `AppxPackagePublisher` in `PlayniteCmdPal/PlayniteCmdPal.csproj`. The project also sets `AppxPackageVersion` to `0.0.8.0`, matching the manifest. The package-level `Properties/DisplayName` must match the reserved Store product name, `Playnite for Command Palette`. The separate `uap:VisualElements` `DisplayName` remains the internal app label `PlayniteCmdPal`; `AppListEntry="none"` keeps that host out of the Start app list. `PublisherDisplayName` remains `werdscopez7347`.
 
 Do not replace these identity values with the repository name, a display name, or a development certificate subject. Preserve the package identity across updates. If Partner Center later shows different identity values, stop and reconcile the discrepancy before building or submitting a package.
 
-The Partner Center product ID / Store URL has not been supplied and must not be guessed.
+The Partner Center Store ID / Product ID supplied by the maintainer is `9NJHQ2QW93NK`. The public Store URL is not available until the product is live.
 
 ## 2. Store-managed signing
 
@@ -85,7 +85,7 @@ validation, not a production certificate, Store certification, or a trust claim 
 | Evidence | Current value / status |
 | --- | --- |
 | Primary distribution | Microsoft Store via MSIX bundle |
-| Additional distribution | GitHub Release for source/release notes and companion `.pext`; direct MSIX distribution and WinGet deferred pending trust/installer validation |
+| Additional distribution | GitHub Release with x64 and ARM64 MSIX, companion `.pext`, and SHA256SUMS; CI test signature is not a production trust identity. WinGet remains deferred pending installer/registration validation |
 | Gallery install choices | Microsoft Store only for the initial listing; add WinGet only after it is validated |
 | Package identity Name | `werdscopez7347.PlayniteforCommandPalette` |
 | Manifest Publisher | `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70` |
@@ -93,12 +93,14 @@ validation, not a production certificate, Store certification, or a trust claim 
 | Manifest updated | Yes |
 | Project MSIX identity properties | Set to the same Partner Center name and publisher |
 | Project MSIX package version | `0.0.8.0`, matching the manifest |
-| Partner Center product ID / Store URL | Not supplied |
+| Partner Center product ID | `9NJHQ2QW93NK` (confirmed by maintainer) |
+| Public Store URL | Not available until the product is live |
 | Local test certificate (2026-11-19) | Self-signed, subject `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, created on the build machine with its public `.cer` imported into `Cert:\CurrentUser\Root`. Disposable, not a distribution identity; its thumbprint is recorded in the evidence bundle rather than here |
 | x64 MSIX candidate | Historical 0.0.8.0 package built/test-signed/strict-inspected at `f2c2854`; hash is superseded after PR #43 changed shipped notices |
 | ARM64 MSIX candidate | Historical 0.0.8.0 package built/test-signed/strict-inspected at `f2c2854`; hash is superseded after PR #43 changed shipped notices |
-| MSIX bundle / `.msixupload` | Not yet built or validated |
-| Partner Center certification | Not submitted; product ID / Store URL still not supplied |
+| MSIX bundle / `.msixupload` | Built and SHA-256 verified; Partner Center rejected the candidate because `Package/Properties/DisplayName` was `PlayniteCmdPal`, which is not the reserved Store name. Correct the manifest and rebuild before retrying. |
+| Partner Center package validation | Previous upload rejected for the package-level display-name mismatch; corrected package rebuild pending |
+| Partner Center certification | Not submitted |
 | Store listing availability | Not published |
 | Current manifest version | `0.0.8.0` |
 | Release SDK pin | `Microsoft.Windows.SDK.NET.Ref 10.0.26100.84` (REDIST-listed; enforced by the release preflight) |
@@ -160,5 +162,4 @@ production or Store certification.
 - Package build and inspection evidence: see the [release candidate record](RELEASE-PACKAGING.md#release-candidate-record).
 - Final go/no-go: see the [ownership and go/no-go checklist](RELEASE-PACKAGING.md#9-ownership-and-gono-go-checklist).
 
-The Partner Center identity still has to be confirmed in the product dashboard before a Store submission. Package
-build and certification remain separate release gates.
+The Partner Center package identity and Store Product ID are confirmed. Package build, Partner Center package validation, and certification remain separate release gates.
