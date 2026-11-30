@@ -4,7 +4,7 @@
 
 ## 1. Distribution decision and authoritative identity
 
-The selected primary distribution channel is **Microsoft Store using an MSIX bundle** with x64 and ARM64 packages. GitHub Releases will carry release notes/source links and the separate Playnite companion `.pext` plugin; do not publish direct MSIX downloads until a trusted publisher-signing model is validated. WinGet is deferred until its installer, registration and trust model are validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing should offer the Store source only.
+The selected primary distribution channel is **Microsoft Store using an MSIX bundle** with x64 and ARM64 packages. GitHub Releases also publish the architecture-specific x64 and ARM64 MSIX files alongside the separate Playnite companion `.pext` plugin, release notes and checksums. The GitHub-hosted MSIX files retain the release candidate's ephemeral CI test signature; they are not Store-signed and Windows does not trust that signer by default. The Store remains the recommended installation route after certification. WinGet is deferred until its installer, registration and trust model are validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing should offer the Store source only.
 
 The maintainer supplied the following Partner Center product identity values:
 
@@ -85,7 +85,7 @@ validation, not a production certificate, Store certification, or a trust claim 
 | Evidence | Current value / status |
 | --- | --- |
 | Primary distribution | Microsoft Store via MSIX bundle |
-| Additional distribution | GitHub Release for source/release notes and companion `.pext`; direct MSIX distribution and WinGet deferred pending trust/installer validation |
+| Additional distribution | GitHub Release with x64 and ARM64 MSIX, companion `.pext`, and SHA256SUMS; CI test signature is not a production trust identity. WinGet remains deferred pending installer/registration validation |
 | Gallery install choices | Microsoft Store only for the initial listing; add WinGet only after it is validated |
 | Package identity Name | `werdscopez7347.PlayniteforCommandPalette` |
 | Manifest Publisher | `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70` |
