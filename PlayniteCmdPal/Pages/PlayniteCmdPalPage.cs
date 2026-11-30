@@ -157,6 +157,12 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             mode = navigation.ViewMode;
             cancellationToken = request.CancellationToken;
 
+            if (forceRefresh)
+            {
+                _refreshCatalogItem.Subtitle = "Refreshing Playnite catalog…";
+                count = _items.Length;
+            }
+
             if (!preserveItems)
             {
                 var loadingItems = CreateViewItems(mode);
@@ -167,9 +173,9 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         }
 
         // Notify outside the request lock: the host may synchronously re-enter GetItems.
-        // A timer-driven refresh deliberately leaves the current list untouched until
-        // the refreshed snapshot is ready, avoiding a periodic loading-state flicker.
-        if (!preserveItems)
+        // Explicit refreshes update the row immediately; timer-driven refreshes keep the
+        // current list untouched until the refreshed snapshot is ready.
+        if (!preserveItems || forceRefresh)
         {
             RaiseItemsChangedOnUIContext(count);
         }
@@ -223,6 +229,15 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 }
 
                 built = BuildItems(catalog, query, mode, favoriteIds, companionPluginInstalled);
+                if (forceRefresh)
+                {
+                    _refreshCatalogItem.Subtitle = catalog.IsAvailable
+                        ? catalog.Issue is null
+                            ? "Library refreshed successfully"
+                            : "Refresh failed — showing the last valid snapshot"
+                        : "Refresh failed — catalog unavailable";
+                }
+
                 _items = [_refreshCatalogItem, .. built.Items];
                 count = _items.Length;
             }
@@ -241,6 +256,11 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 if (!_requests.IsCurrent(version) || cancellationToken.IsCancellationRequested)
                 {
                     return;
+                }
+
+                if (forceRefresh)
+                {
+                    _refreshCatalogItem.Subtitle = "Refresh failed — select to retry";
                 }
 
                 var failureMessage = mode == PlayniteLibraryViewMode.Favorites
