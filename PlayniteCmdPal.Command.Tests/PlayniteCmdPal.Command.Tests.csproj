@@ -9,7 +9,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CommandPalette.Extensions" />
-    <PackageReference Include="System.Management" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
@@ -26,7 +25,5 @@
     <Compile Include="..\PlayniteCmdPal\PlayniteCmdPalCommandsProvider.cs" Link="PlayniteCmdPalCommandsProvider.cs" />
     <Compile Include="..\PlayniteCmdPal\ToggleFavoriteCommand.cs" Link="ToggleFavoriteCommand.cs" />
     <Compile Include="..\PlayniteCmdPal\ArtworkIconLoader.cs" Link="ArtworkIconLoader.cs" />
-    <Compile Include="..\PlayniteCmdPal\CompanionPluginInstallationDetector.cs" Link="CompanionPluginInstallationDetector.cs" />
-    <Compile Include="..\PlayniteCmdPal\Pages\CompanionPluginSetupPage.cs" Link="CompanionPluginSetupPage.cs" />
   </ItemGroup>
 </Project>
