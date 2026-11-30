@@ -47,6 +47,8 @@ The MSIX app is self-contained; users do not need to install the .NET SDK. See t
 | SHA256SUMS | Yes — covers all three binaries |
 | Partner Center .msixupload | No — separate Store submission artifact |
 
+The GitHub-hosted MSIX files carry the ephemeral CI test signature used by the release pipeline. They are not Store-signed, and Windows does not trust that test signer by default. Use the Microsoft Store listing for the normal end-user installation path once certification is complete. The GitHub MSIX files are provided as versioned package downloads, not as a claim of production publisher trust.
+
 ## Checksums
 
 Publish SHA-256 values only from the final approved artifacts. Do not reuse the historical 0.0.8.0 hashes recorded in the release packaging document; PR #43 changed shipped third-party notices after those packages were inspected.
