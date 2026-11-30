@@ -66,7 +66,7 @@ The Command Palette page shows **Companion plugin setup** only while the compani
 
 If the plugin is not detected, the page explains that the required companion is missing and links to the stable latest-release asset:
 `https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext`.
-The GitHub Releases page is the fallback. The release workflow publishes the exact asset name `PlayniteCmdPalBridge.pext`; at the time this change was prepared, the repository had no published release, so the latest-asset URL will resolve only after the first release containing that asset is published. No release is created by this feature.
+The GitHub Releases page is the fallback. The release workflow publishes the exact asset name `PlayniteCmdPalBridge.pext`, and the latest-asset URL resolves against the most recent published release containing that asset. No release is created by this feature.
 
 Install the package by dragging the `.pext` file onto Playnite's main Desktop window and confirming the prompt, then restart Playnite. The supported command-line alternative is `Playnite.DesktopApp.exe --installext "<path-to-pext>"`. The Add-ons window manages installed extensions but does not provide an install-from-file action. After installation, verify **Add-ons… → Installed → Generic**, keep Playnite running, then return to Command Palette and select the **Refresh Playnite catalog** row inside the Playnite page if the snapshot has not appeared yet. The extension never installs or replaces the companion plugin itself.
 
