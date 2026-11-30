@@ -25,7 +25,7 @@ internal sealed partial class CompanionPluginSetupPage : ContentPage
         2. Open Playnite in Desktop mode and drag the .pext file onto the main Playnite window.
         3. Confirm the extension installation prompt.
         4. Restart Playnite when prompted so the companion plugin can load.
-        5. Return to Command Palette and reopen PlayniteCmdPal, or use **Refresh Playnite catalog** from the Playnite command's More commands menu.
+        5. Return to Command Palette and reopen PlayniteCmdPal, or select **Refresh Playnite catalog** in the Playnite page.
 
         **Alternative:** Playnite also supports installing a package from its command line with **Playnite.DesktopApp.exe --installext "<full path to PlayniteCmdPalBridge.pext>"**. Use the executable from your Playnite installation.
 
@@ -38,7 +38,7 @@ internal sealed partial class CompanionPluginSetupPage : ContentPage
         ## Troubleshooting
 
         - If the plugin is listed but the library is unavailable, make sure Playnite is running and the plugin is enabled, then restart Playnite.
-        - Reopen the PlayniteCmdPal page and select **Refresh Playnite catalog** from its More commands menu.
+        - Reopen the PlayniteCmdPal page and select **Refresh Playnite catalog** in the Playnite page.
         - If the plugin is not listed, repeat the installation steps and confirm that Playnite accepted the .pext package.
         - The bridge writes its catalog to **%LOCALAPPDATA%\PlayniteCmdPal\catalog-v2.json**. If it is still missing after Playnite starts, inspect Playnite's **extensions.log** for companion-plugin loading or export errors. Review logs before sharing them because they may contain personal information.
 
