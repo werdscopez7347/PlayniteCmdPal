@@ -41,7 +41,7 @@ internal sealed partial class CompanionPluginSetupPage : ContentPage
         - If the plugin is listed but the library is unavailable, make sure Playnite is running and the plugin is enabled, then restart Playnite.
         - Reopen the PlayniteCmdPal page and select **Refresh Playnite catalog** from its More commands menu.
         - If the plugin is not listed, repeat the installation steps and confirm that Playnite accepted the .pext package.
-        - The bridge writes its catalog to **%LOCALAPPDATA%\\PlayniteCmdPal\\catalog-v2.json**. If it is still missing after Playnite starts, inspect Playnite's **extensions.log** for companion-plugin loading or export errors. Review logs before sharing them because they may contain personal information.
+        - The bridge writes its catalog to **%LOCALAPPDATA%\PlayniteCmdPal\catalog-v2.json**. If it is still missing after Playnite starts, inspect Playnite's **extensions.log** for companion-plugin loading or export errors. Review logs before sharing them because they may contain personal information.
 
         The companion plugin only exports a read-only catalog snapshot. Playnite remains the source of truth for your library and launch configuration.
         """;
