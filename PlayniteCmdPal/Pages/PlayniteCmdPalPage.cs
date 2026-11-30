@@ -257,25 +257,32 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         IReadOnlyCollection<string> favoriteIds,
         bool companionPluginInstalled)
     {
-        var items = CreateViewItems(mode);
         _companionPluginSetupItem.Subtitle = companionPluginInstalled
             ? "Download and installation instructions"
             : "Required plugin not detected — setup needed";
         if (!catalog.IsAvailable)
         {
-            if (companionPluginInstalled)
+            if (!companionPluginInstalled)
             {
-                var message = catalog.Issue?.Message ?? "The Playnite catalog is unavailable.";
-                items.Add(CreateRefreshItem(
-                    message + " Start Playnite, check that the companion plugin is enabled, and then refresh the catalog."));
+                // Do not expose library navigation or filters until the companion plugin
+                // is installed and a catalog is available.
+                return (
+                    [
+                        CreateStatusItem(
+                            "The required Playnite companion plugin was not detected. Select Companion plugin setup to download and install it."),
+                        _companionPluginSetupItem,
+                    ],
+                    Array.Empty<(ListItem Item, GameEntry Game)>());
             }
-            else
-            {
-                items.Add(CreateStatusItem(
-                    "The required Playnite companion plugin was not detected. Select Companion plugin setup to download and install it."));
-            }
-            return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
+
+            var unavailableItems = CreateViewItems(mode);
+            var message = catalog.Issue?.Message ?? "The Playnite catalog is unavailable.";
+            unavailableItems.Add(CreateRefreshItem(
+                message + " Start Playnite, check that the companion plugin is enabled, and then refresh the catalog."));
+            return (unavailableItems.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
         }
+
+        var items = CreateViewItems(mode);
         if (catalog.IsStale)
         {
             items.Add(CreateStatusItem("The Playnite catalog is over 24 hours old. Open Playnite to refresh it."));
