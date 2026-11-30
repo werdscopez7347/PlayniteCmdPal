@@ -62,7 +62,7 @@ There is no file watcher, network listener, IPC, or Playnite database parsing. R
 
 ## User-facing setup and installation detection
 
-The Command Palette page always keeps a **Companion plugin setup** entry available so users can reopen the instructions after the missing-plugin prompt disappears. When the catalog is unavailable, the extension checks Playnite's standard per-user `%APPDATA%\\Playnite\\Extensions` directory and, when Playnite is running, the `Extensions` directory beside the active Desktop or Fullscreen executable. Detection requires the companion's exact `extension.yaml` ID and its declared module DLL; a missing catalog file alone is not treated as proof that the plugin is absent.
+The Command Palette page always keeps a **Companion plugin setup** entry available so users can reopen the instructions after the missing-plugin prompt disappears. When the catalog is unavailable, the extension checks Playnite's standard per-user `%APPDATA%\Playnite\Extensions` directory and, when Playnite is running, the `Extensions` directory beside the active Desktop or Fullscreen executable. Detection requires the companion's exact `extension.yaml` ID and its declared module DLL; a missing catalog file alone is not treated as proof that the plugin is absent.
 
 If the plugin is not detected, the page explains that the required companion is missing and links to the stable latest-release asset:
 `https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext`.
