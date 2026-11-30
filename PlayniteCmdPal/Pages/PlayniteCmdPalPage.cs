@@ -266,10 +266,13 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             {
                 // Do not expose library navigation or filters until the companion plugin
                 // is installed and a catalog is available.
+                var warningItem = CreateStatusItem(
+                    "The required Playnite companion plugin was not detected. Select Companion plugin setup to download and install it.");
+                warningItem.Icon = new IconInfo("\\uE7BA");
+
                 return (
                     [
-                        CreateStatusItem(
-                            "The required Playnite companion plugin was not detected. Select Companion plugin setup to download and install it."),
+                        warningItem,
                         _companionPluginSetupItem,
                     ],
                     Array.Empty<(ListItem Item, GameEntry Game)>());
