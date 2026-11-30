@@ -145,7 +145,6 @@ jobs:
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
           CI_RUN_ID: ${{ steps.candidate.outputs.run_id }}
-          CANDIDATE_MANIFEST_SHA256: ${{ steps.assets.outputs.asset_manifest_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -172,10 +171,15 @@ jobs:
               exit 1
             fi
 
+            release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag)] | first | .id // empty')"
+            if [[ -z "$release_id" ]]; then
+              echo "::error::Could not resolve the release ID for tag $RELEASE_TAG."
+              exit 1
+            fi
+
             if [[ "$RELEASE_ACTION" == "prepare" ]]; then
               # Reconcile an existing draft in place: retain its tag and notes, remove
               # unapproved extra assets, and replace the approved files from this candidate.
-              release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.id')"
               x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
               arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
               while read -r asset_id asset_name; do
@@ -186,16 +190,6 @@ jobs:
               done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
 
               gh release upload "$RELEASE_TAG" release-assets/PlayniteCmdPalBridge.pext release-assets/PlayniteCmdPal_*.msix release-assets/SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
-            fi
-
-            rm -rf existing-assets
-            mkdir existing-assets
-            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir existing-assets
-            validation="$(python scripts/release/validate_github_release.py --tag "$RELEASE_TAG" --expectations scripts/release/release_expectations.json --artifact-directory existing-assets)"
-            existing_digest="${validation##*: }"
-            if [[ "$existing_digest" != "$CANDIDATE_MANIFEST_SHA256" ]]; then
-              echo "::error::The release assets do not match all three binaries from the exact-commit candidate artifact."
-              exit 1
             fi
 
             body="$(jq -r '.body // ""' <<< "$release_json")"
@@ -211,16 +205,16 @@ jobs:
                   exit 1
                 fi
                 echo "state=published" >> "$GITHUB_OUTPUT"
-                echo "Published release and all four assets are already verified; no-op."
-                exit 0
-              fi
-              if [[ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]] || ! grep -Fq "Source commit: $SOURCE_SHA" <<< "$body" || ! grep -Fq "CI workflow run:" <<< "$body"; then
-                echo "::error::The draft must have non-empty notes and source/build provenance. Run prepare and review the draft first."
-                exit 1
+                echo "Published release is already in the requested state; verifying its assets before no-op."
+              else
+                if [[ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]] || ! grep -Fq "Source commit: $SOURCE_SHA" <<< "$body" || ! grep -Fq "CI workflow run:" <<< "$body"; then
+                  echo "::error::The draft must have non-empty notes and source/build provenance. Run prepare and review the draft first."
+                  exit 1
+                fi
+                echo "state=draft" >> "$GITHUB_OUTPUT"
+                echo "Existing draft assets and provenance are ready for publication."
               fi
             fi
-            echo "state=draft" >> "$GITHUB_OUTPUT"
-            echo "Draft assets reconciled and verified; the existing tag and edited release notes were preserved."
           else
             if [[ "$RELEASE_ACTION" == "publish" ]]; then
               echo "::error::No draft release exists. Run action=prepare first."
@@ -233,6 +227,37 @@ jobs:
             echo "state=draft" >> "$GITHUB_OUTPUT"
             echo "Created tag $RELEASE_TAG and an editable draft release with both MSIX architectures, the PEXT, and SHA256SUMS."
           fi
+
+          if [[ -z "${release_id:-}" ]]; then
+            release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag)] | first | .id // empty')"
+          fi
+          if [[ -z "${release_id:-}" ]]; then
+            echo "::error::Could not resolve the created release ID for tag $RELEASE_TAG."
+            exit 1
+          fi
+
+          # Verify the exact remote asset set and GitHub's SHA-256 digest for every
+          # uploaded file. This also works for drafts, which the by-tag release API hides.
+          x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
+          arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
+          remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
+          expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" SHA256SUMS | sort)"
+          actual_names="$(jq -r '.[].name' <<< "$remote_assets" | sort)"
+          if [[ "$actual_names" != "$expected_names" ]]; then
+            echo "::error::The GitHub Release must contain exactly the PEXT, both MSIX packages, and SHA256SUMS. Found: $actual_names"
+            exit 1
+          fi
+
+          for asset_name in PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" SHA256SUMS; do
+            local_digest="sha256:$(sha256sum "release-assets/$asset_name" | awk '{print $1}')"
+            remote_digest="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .digest // empty' <<< "$remote_assets")"
+            asset_state="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .state // empty' <<< "$remote_assets")"
+            if [[ "$asset_state" != "uploaded" || "$remote_digest" != "$local_digest" ]]; then
+              echo "::error::Remote asset $asset_name is not uploaded or its SHA-256 does not match the exact-commit candidate."
+              exit 1
+            fi
+          done
+          echo "Verified all four remote release assets and their SHA-256 digests."
 
       - name: Require configured reviewer protection before publication
         if: ${{ inputs.action == 'publish' && steps.release.outputs.state == 'draft' }}

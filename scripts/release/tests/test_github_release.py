@@ -156,6 +156,12 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("gh release upload", self.workflow)
         self.assertIn("--clobber", self.workflow)
         self.assertIn("--artifact-directory release-assets", self.workflow)
+        self.assertIn('releases?per_page=100', self.workflow)
+        self.assertIn('select(.tag_name == $tag)', self.workflow)
+        self.assertIn('remote_digest', self.workflow)
+        self.assertIn('sha256sum "release-assets/$asset_name"', self.workflow)
+        self.assertNotIn('releases/tags/$RELEASE_TAG', self.workflow)
+        self.assertNotIn('gh release download', self.workflow)
 
 
 if __name__ == "__main__":
