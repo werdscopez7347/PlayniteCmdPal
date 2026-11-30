@@ -21,9 +21,10 @@ Copy this template into the GitHub Release description only after the release ca
 
 ### Install or upgrade
 
-- Install source: <live Microsoft Store product URL>
+- Recommended install source: <live Microsoft Store product URL>.
+- Optional direct package downloads: select the x64 or ARM64 `.msix` from this GitHub Release. These packages carry the CI test signature, not a production publisher signature, and Windows does not trust that signer by default.
 - Companion plugin: download `PlayniteCmdPalBridge.pext` from this GitHub Release, drag it onto the main Playnite window, confirm installation, and restart Playnite.
-- New installation: install the Store app, install the companion `.pext` plugin, then open Command Palette.
+- New installation: install the app from the Store (recommended) or the matching architecture-specific MSIX, install the companion `.pext` plugin, then open Command Palette.
 - Upgrade: <verified upgrade steps>
 - Uninstall: <verified uninstall steps>
 

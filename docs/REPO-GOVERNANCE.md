@@ -14,12 +14,13 @@ Committed files (workflows, Dependabot config, CODEOWNERS, SECURITY.md) do not e
 
 ### Development and release cycle
 
+Keep the `dev` history linear so the next `dev` → `main` release pull request can use GitHub **Rebase and merge**:
+
 1. Create feature branches from the latest `dev` and target pull requests at `dev`.
-2. Merge feature pull requests into `dev` with **Squash and merge** (preferred) or **Rebase and merge**. Avoid merge commits for ordinary feature work.
-3. Before release promotion, finish or close all feature pull requests targeting `dev`. Do not promote while unmerged feature work remains.
-4. Open the release pull request directly from `dev` to `main`. Review the complete change set, confirm CI, and obtain the maintainer's explicit GO decision.
-5. Merge the release pull request with **Rebase and merge**. Do not squash the entire release PR or create a merge commit.
-6. GitHub Rebase and merge rewrites commit IDs on `main`. After promotion, synchronize `dev` to the new `main` head so both branches start the next cycle at the exact same commit:
+2. Merge feature pull requests into `dev` with **Squash and merge** (preferred) or **Rebase and merge**. Do not use **Create a merge commit** for feature pull requests; merge commits make the later release promotion ineligible for GitHub Rebase and merge.
+3. Before a release promotion, finish or close all feature pull requests targeting `dev`. Rebase any still-needed feature branches onto the newly synchronized `dev` afterward.
+4. Open one release pull request from `dev` to `main`. Review the release candidate and obtain the maintainer's explicit GO decision. Merge it with **Rebase and merge**; do not squash the entire release PR or create a merge commit.
+5. GitHub Rebase and merge rewrites commit IDs on `main`, so after promotion the old `dev` history diverges even when both branches contain identical files. Once the promotion is complete and no unmerged work remains on `dev`, synchronize `dev` to the new `main` head:
 
    ```powershell
    git fetch origin
@@ -30,14 +31,19 @@ Committed files (workflows, Dependabot config, CODEOWNERS, SECURITY.md) do not e
    git log --oneline origin/dev..origin/main
    git reset --hard origin/main
    git push --force-with-lease origin dev
+   ```
+
+   The two `git log` commands are inspection steps, not commands to skip. Review their output before resetting. Do not reset if there are unmerged feature PRs, unpromoted commits, or other work that must be retained. `--force-with-lease` protects against overwriting a newer remote `dev` update.
+6. Verify that `origin/dev` and `origin/main` point to the same commit before starting the next development cycle:
+
+   ```powershell
    git fetch origin
    git rev-parse origin/main origin/dev
    ```
 
-   Review both `git log` outputs before resetting. Do not reset if there are unmerged feature PRs, unpromoted commits, or other work that must be retained. The final two SHAs must match. Never force-push `main`.
-7. If a hotfix or other commit lands directly on `main` before the next promotion, merge `origin/main` into `dev` and resolve conflicts while preserving both sides before opening the next release PR. If that creates a merge commit on `dev`, linearize the promotion branch before requesting Rebase and merge.
+   The two SHAs must match. The local `main` branch may be stale; use `origin/main` as the synchronization source.
 
-This synchronization is expected after every Rebase-and-merge release promotion. It is a deliberate branch-history reset, not a code rollback.
+This synchronization is expected after every Rebase-and-merge release promotion. It is a deliberate branch-history reset, not a code rollback: it makes the next development cycle start from the exact promoted commit. Never force-push `main`.
 
 ## Default-branch ruleset: Protect main
 
@@ -57,15 +63,10 @@ The ruleset requires a pull request but does not currently require CI checks or 
 
 ## CI coverage
 
-The same `.github/workflows/ci.yml` runs on both branches:
-
-- The Windows build job delegates to `scripts/ci.ps1`, which restores and builds the solution, runs the Core and Playnite test projects, and runs the synthetic .NET Framework snapshot smoke test.
-- The cross-platform release-tools job runs `python -m unittest discover -s scripts/release/tests -v`.
-- The release-candidate job runs on pushes to `dev` and `main`, manual workflow dispatch, and the `dev` → `main` promotion pull request. It builds and inspects both MSIX architectures, creates the Partner Center upload container, packages the companion PEXT, and uploads an exact-commit artifact.
-- The ARM64 install/uninstall smoke-test job validates the ARM64 package on an ARM64 Windows runner after the release-candidate job succeeds.
-- The release-candidate and ARM64 jobs do not run on ordinary feature pull requests. Use manual dispatch when a feature branch needs a fresh candidate artifact.
-
-The GitHub ruleset currently has no required status checks. CI results are operational evidence, not an enforced merge gate, unless the ruleset is updated and rechecked.
+- .github/workflows/ci.yml runs the shared Windows build/test script and cross-platform release-tooling tests on pushes and pull requests. The Windows job delegates to scripts/ci.ps1, which restores and builds the solution, runs the Core and Playnite test projects, and runs the synthetic .NET Framework snapshot smoke test.
+- .github/workflows/release-candidate.yml is a separate, visible workflow in the Actions tab. It runs automatically on pushes to main, on the dev → main promotion PR, and by manual dispatch from main. It builds and inspects both MSIX architectures, creates the Partner Center upload container, packages the companion PEXT, uploads an exact-commit artifact, and runs the ARM64 install/uninstall smoke test.
+- The release artifact is named playnitecmdpal-release-candidate-<commit-sha>. A GitHub Release can only be prepared from a successful candidate workflow run and artifact for the exact source commit.
+- The Protect main ruleset currently has no required status checks, so these runs are operational release evidence rather than an enforced merge gate.
 
 ## Security settings
 
@@ -94,7 +95,7 @@ The workflows also declare minimal top-level permissions, use `persist-credentia
 - Discussions: **disabled**.
 - Wiki: disabled. Issues and Projects: enabled.
 - The root `LICENSE` is committed and applies the MIT License to PlayniteCmdPal-authored material. Third-party code, assets, SDKs, trademarks, and dependencies retain their own terms; see [Licensing and release readiness](LICENSING-AND-RELEASE.md) and `third-party/THIRD-PARTY-NOTICES.md`. Public visibility alone does not grant permission to reuse third-party material.
-- GitHub Release `v0.0.8` has been published. Future tags and releases are created from `main` only, after the exact-commit candidate and approval gates pass.
+- Version tags and GitHub Releases are created by the manual, approval-gated workflow after a successful exact-commit Release Candidate run; maintainers do not create version tags manually. Each public GitHub Release contains the PEXT, x64 MSIX, ARM64 MSIX, and SHA256SUMS covering all three binaries; the Partner Center .msixupload and CI evidence remain outside the release.
 - Automatic deletion of merged head branches is not recorded here as verified.
 
 ## CI status badges

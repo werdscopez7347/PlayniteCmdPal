@@ -39,7 +39,7 @@ The parser rejects input over 32 MiB, JSON deeper than 16 levels, unsupported sc
 
 Schema v2 retains the optional `coverArtworkId` and `iconArtworkId` fields described in [Artwork transport](ARTWORK-TRANSPORT.md), and adds optional `lastActivity`. The value is serialized with the round-trip .NET `DateTime` format (`O`) and preserves its `DateTime.Kind`; v1 remains frozen and never contains it. Missing play history is represented by an omitted or null value. The reader interprets `Unspecified` values as local machine time when converting them to UTC instants for ordering and relative-time calculation. The Recently Played UI displays only a relative-time badge (for example, `5 minutes ago`); it does not expose an absolute timestamp, timezone, or hover tooltip. It does not use `Modified` as a substitute.
 
-The Recently played page sorts by descending UTC instant, then title using `OrdinalIgnoreCase`, title using `Ordinal`, and stable Playnite game ID using `Ordinal`. Search filters game rows only; status and warning rows remain visible. Refresh is exposed as the first row inside the Playnite page in every state, not in the top-level command's More commands menu or on individual result/status rows. The adapter re-reads v2 up to three times at 25 ms intervals when v1 appears newer, covering the normal v1-then-v2 publication window before accepting a v1 rollback.
+The Recently played page sorts by descending UTC instant, then title using `OrdinalIgnoreCase`, title using `Ordinal`, and stable Playnite game ID using `Ordinal`. Search filters game rows only; status and warning rows remain visible. Refresh is exposed once on the top-level Recently played command's More commands menu (Ctrl+K), not on individual result or status rows. The adapter re-reads v2 up to three times at 25 ms intervals when v1 appears newer, covering the normal v1-then-v2 publication window before accepting a v1 rollback.
 
 ## Publication and refresh
 
@@ -59,18 +59,6 @@ Projection runs on Playnite's `IMainViewAPI.UIDispatcher` because SDK database o
 - All adapter file I/O and parsing are asynchronous/background work. Pre-canceled calls return a canceled task; canceling one caller does not cancel a shared in-flight read. Callers must still avoid blocking on the task from the CmdPal UI thread.
 
 There is no file watcher, network listener, IPC, or Playnite database parsing. Reconnection is an explicit refresh or the next interval-based `GetAsync` after the bridge publishes a file.
-
-## User-facing setup and installation detection
-
-The Command Palette page keeps **Companion plugin setup** accessible as a persistent row, including when the companion is detected and when a valid catalog is available; it does not display an installed/ready status. If the catalog is unavailable and the companion is not detected, the page also shows a missing-plugin warning instead of unusable Search/Recently played/Favorites/Filters navigation. A **Refresh Playnite catalog** command is the first row inside the Playnite page in every state, including loading, missing-plugin, unavailable-catalog, empty, and populated states. The extension checks Playnite's standard per-user `%APPDATA%\\Playnite\\Extensions` directory, the custom user-data `Extensions` directory resolved from the active Desktop or Fullscreen process's `--userdatadir` argument, and the `Extensions` directory beside the active executable for portable installations. Detection requires the companion's exact `extension.yaml` ID and its declared module DLL; a missing catalog file alone is not treated as proof that the plugin is absent.
-
-If the plugin is not detected, the page explains that the required companion is missing and links to the stable latest-release asset:
-`https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext`.
-The GitHub Releases page is the fallback. The release workflow publishes the exact asset name `PlayniteCmdPalBridge.pext`, and the latest-asset URL resolves against the most recent published release containing that asset. No release is created by this feature.
-
-Install the package by dragging the `.pext` file onto Playnite's main Desktop window and confirming the prompt, then restart Playnite. The supported command-line alternative is `Playnite.DesktopApp.exe --installext "<path-to-pext>"`. The Add-ons window manages installed extensions but does not provide an install-from-file action. After installation, verify **Add-ons… → Installed → Generic**, keep Playnite running, then return to Command Palette and select the **Refresh Playnite catalog** row inside the Playnite page if the snapshot has not appeared yet. The extension never installs or replaces the companion plugin itself.
-
-Portable Playnite installations are detected while their Desktop or Fullscreen process is running. A portable installation that is closed and uses a nonstandard directory, or a plugin registered only through Playnite's custom developer-extension paths, cannot be discovered from the Command Palette process alone; the setup entry remains available while the companion is not detected.
 
 ## Build and package the plugin
 
@@ -121,4 +109,4 @@ The existing launch-by-ID URI smoke test is separate from catalog bridge verific
 
 ### Recently Played freshness
 
-The companion plugin periodically re-exports the catalog every 30 seconds. This is intentional: Playnite can update a game's `LastActivity` when a game exits without delivering a corresponding game-update event to every plugin subscriber. The periodic export ensures the schema-v2 snapshot eventually reflects that activity. The Playnite page exposes one **Refresh Playnite catalog** row at the top of its list in every state; individual game and status rows do not add duplicate refresh actions. While Recently Played is open, the page polls the adapter cache every 10 seconds; the adapter performs disk revalidation at most once per 30 seconds. Selecting the row bypasses that interval.
+The companion plugin periodically re-exports the catalog every 30 seconds. This is intentional: Playnite can update a game's `LastActivity` when a game exits without delivering a corresponding game-update event to every plugin subscriber. The periodic export ensures the schema-v2 snapshot eventually reflects that activity. The Recently Played page exposes one **Refresh Playnite catalog** action in its top-level More commands menu (Ctrl+K); individual game and status rows do not add duplicate refresh actions. While open, the page polls the adapter cache every 10 seconds; the adapter performs disk revalidation at most once per 30 seconds. The explicit menu action bypasses that interval.
