@@ -9,11 +9,11 @@ import sys
 from pathlib import Path
 
 SEMVER_RE = re.compile(
-    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
-    r"(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
-    r"(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$"
+    r"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)"
+    r"(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?"
+    r"(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$"
 )
-CHECKSUM_RE = re.compile(r"^([0-9a-f]{64})  (PlayniteCmdPalBridge\.pext)$")
+CHECKSUM_RE = re.compile(r"^([0-9a-f]{64})  ([^/\\\\]+)$")
 
 
 def validate_tag(tag, expected_version):
@@ -33,35 +33,63 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def validate_assets(directory):
+def expected_release_files(expectations):
+    architectures = expectations["architectures"]
+    return {
+        "PlayniteCmdPalBridge.pext",
+        architectures["win-x64"]["fileName"],
+        architectures["win-arm64"]["fileName"],
+    }
+
+
+def validate_assets(directory, expectations):
     directory = Path(directory)
     if not directory.is_dir():
         raise ValueError("release asset directory does not exist: " + str(directory))
 
-    expected_names = {"PlayniteCmdPalBridge.pext", "SHA256SUMS"}
+    binary_names = expected_release_files(expectations)
+    expected_names = binary_names | {"SHA256SUMS"}
     actual_names = {item.name for item in directory.iterdir()}
     if actual_names != expected_names:
         raise ValueError(
-            "release assets must contain exactly PlayniteCmdPalBridge.pext and "
-            "SHA256SUMS; found: " + ", ".join(sorted(actual_names))
+            "release assets must contain exactly "
+            + ", ".join(sorted(expected_names))
+            + "; found: "
+            + ", ".join(sorted(actual_names))
         )
 
     for name in expected_names:
         path = directory / name
         if path.is_symlink() or not path.is_file():
             raise ValueError("release asset is not a regular file: " + name)
+        if name != "SHA256SUMS" and path.stat().st_size == 0:
+            raise ValueError("release asset is empty: " + name)
 
     checksum_lines = (directory / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
-    if len(checksum_lines) != 1:
-        raise ValueError("SHA256SUMS must contain exactly one PEXT checksum")
-    match = CHECKSUM_RE.fullmatch(checksum_lines[0])
-    if not match:
-        raise ValueError("SHA256SUMS has an unexpected format or references another file")
+    if len(checksum_lines) != len(binary_names):
+        raise ValueError("SHA256SUMS must contain exactly three binary checksums")
 
-    actual_hash = sha256_file(directory / "PlayniteCmdPalBridge.pext")
-    if match.group(1) != actual_hash:
-        raise ValueError("PEXT SHA-256 does not match SHA256SUMS")
-    return actual_hash
+    recorded = {}
+    for line in checksum_lines:
+        match = CHECKSUM_RE.fullmatch(line)
+        if not match:
+            raise ValueError("SHA256SUMS has an unexpected format")
+        digest, name = match.groups()
+        if name not in binary_names or name in recorded:
+            raise ValueError("SHA256SUMS references an unexpected or duplicate file: " + name)
+        recorded[name] = digest
+
+    if set(recorded) != binary_names:
+        raise ValueError("SHA256SUMS must reference the PEXT and both architecture MSIX files")
+
+    for name in binary_names:
+        actual_hash = sha256_file(directory / name)
+        if recorded[name] != actual_hash:
+            raise ValueError("SHA-256 does not match SHA256SUMS for " + name)
+
+    # Return the checksum-manifest digest so the workflow can compare all three assets
+    # as one immutable candidate payload when validating an existing draft.
+    return sha256_file(directory / "SHA256SUMS")
 
 
 def main(argv=None):
@@ -75,8 +103,8 @@ def main(argv=None):
         expectations = json.loads(Path(args.expectations).read_text(encoding="utf-8"))
         validate_tag(args.tag, expectations["package"]["semverVersion"])
         if args.artifact_directory:
-            digest = validate_assets(args.artifact_directory)
-            print("Validated GitHub Release assets; PEXT SHA-256: " + digest)
+            digest = validate_assets(args.artifact_directory, expectations)
+            print("Validated GitHub Release assets; SHA256SUMS SHA-256: " + digest)
         else:
             print("Validated release tag " + args.tag)
         return 0
