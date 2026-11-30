@@ -29,7 +29,7 @@ internal sealed partial class CompanionPluginSetupPage : ContentPage
 
         **Alternative:** Playnite also supports installing a package from its command line with **Playnite.DesktopApp.exe --installext "<full path to PlayniteCmdPalBridge.pext>"**. Use the executable from your Playnite installation.
 
-        **Installation note:** Add-ons… only manages installed add-ons. To install the package, drag the .pext file onto Playnite's main window and confirm.
+        **Installation note:** The Add-ons window does not provide an install-from-file action; it only manages installed add-ons. To install the package, drag the .pext file onto Playnite's main window and confirm.
 
         ## Verify installation
 
