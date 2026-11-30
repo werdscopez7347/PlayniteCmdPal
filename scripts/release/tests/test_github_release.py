@@ -79,11 +79,12 @@ class ReleaseAssetTests(unittest.TestCase):
             validate_assets(self.directory, EXPECTATIONS)
 
     def test_checksum_cannot_reference_another_file(self):
-        (self.directory / "SHA256SUMS").write_text(
-            hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest()
-            + "  candidate.msix\n",
-            encoding="utf-8",
-        )
+        lines = [
+            hashlib.sha256(payload).hexdigest() + "  " + name
+            for name, payload in sorted(self.files.items())
+        ]
+        lines[0] = hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest() + "  candidate.msix"
+        (self.directory / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "unexpected or duplicate"):
             validate_assets(self.directory, EXPECTATIONS)
 
@@ -99,11 +100,14 @@ class ReleaseAssetTests(unittest.TestCase):
 
     def test_duplicate_checksum_entry_is_rejected(self):
         checksum = hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest()
+        x64_checksum = hashlib.sha256(self.files["PlayniteCmdPal_0.0.8.0_x64.msix"]).hexdigest()
         (self.directory / "SHA256SUMS").write_text(
-            checksum + "  PlayniteCmdPalBridge.pext\n" + checksum + "  PlayniteCmdPalBridge.pext\n",
+            checksum + "  PlayniteCmdPalBridge.pext\n"
+            + checksum + "  PlayniteCmdPalBridge.pext\n"
+            + x64_checksum + "  PlayniteCmdPal_0.0.8.0_x64.msix\n",
             encoding="utf-8",
         )
-        with self.assertRaisesRegex(ValueError, "exactly three"):
+        with self.assertRaisesRegex(ValueError, "unexpected or duplicate"):
             validate_assets(self.directory, EXPECTATIONS)
 
 
