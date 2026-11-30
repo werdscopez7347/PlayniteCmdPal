@@ -206,16 +206,16 @@ jobs:
                   exit 1
                 fi
                 echo "state=published" >> "$GITHUB_OUTPUT"
-                echo "Published release and all four assets are already verified; no-op."
-                exit 0
-              fi
-              if [[ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]] || ! grep -Fq "Source commit: $SOURCE_SHA" <<< "$body" || ! grep -Fq "CI workflow run:" <<< "$body"; then
-                echo "::error::The draft must have non-empty notes and source/build provenance. Run prepare and review the draft first."
-                exit 1
+                echo "Published release is already in the requested state; verifying its assets before no-op."
+              else
+                if [[ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]] || ! grep -Fq "Source commit: $SOURCE_SHA" <<< "$body" || ! grep -Fq "CI workflow run:" <<< "$body"; then
+                  echo "::error::The draft must have non-empty notes and source/build provenance. Run prepare and review the draft first."
+                  exit 1
+                fi
+                echo "state=draft" >> "$GITHUB_OUTPUT"
+                echo "Existing draft assets and provenance are ready for publication."
               fi
             fi
-            echo "state=draft" >> "$GITHUB_OUTPUT"
-            echo "Draft assets reconciled and verified; the existing tag and edited release notes were preserved."
           else
             if [[ "$RELEASE_ACTION" == "publish" ]]; then
               echo "::error::No draft release exists. Run action=prepare first."
@@ -227,6 +227,14 @@ jobs:
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-provenance.md
             echo "state=draft" >> "$GITHUB_OUTPUT"
             echo "Created tag $RELEASE_TAG and an editable draft release with both MSIX architectures, the PEXT, and SHA256SUMS."
+          fi
+
+          if [[ -z "${release_id:-}" ]]; then
+            release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag)] | first | .id // empty')"
+          fi
+          if [[ -z "${release_id:-}" ]]; then
+            echo "::error::Could not resolve the created release ID for tag $RELEASE_TAG."
+            exit 1
           fi
 
           # Verify the exact remote asset set and GitHub's SHA-256 digest for every
