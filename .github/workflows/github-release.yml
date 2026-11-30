@@ -92,7 +92,7 @@ jobs:
             exit 1
           fi
           artifact_name="playnitecmdpal-release-candidate-$SOURCE_SHA"
-          artifact_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" --jq --arg name "$artifact_name" '[.artifacts[] | select(.name == $name and .expired == false)] | first | .id // empty')"
+          artifact_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" | jq -r --arg name "$artifact_name" '[.artifacts[] | select(.name == $name and .expired == false)] | first | .id // empty')"
           if [[ -z "$artifact_id" ]]; then
             echo "::error::The exact-commit release-candidate artifact is missing or expired."
             exit 1
