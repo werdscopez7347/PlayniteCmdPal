@@ -39,12 +39,13 @@ The MSIX app is self-contained; users do not need to install the .NET SDK. See t
 
 ## Release artifacts
 
-| Artifact | Status |
+| Artifact | GitHub Release asset |
 |---|---|
-| Microsoft Store MSIX upload package | Pending final current-tree build and certification |
-| PlayniteCmdPalBridge.pext | Built by the release pipeline; final SHA-256 pending |
-| x64 MSIX | Fresh current-tree build and strict inspection pending |
-| ARM64 MSIX | Fresh current-tree build, strict inspection, and runtime validation pending |
+| PlayniteCmdPalBridge.pext | Yes |
+| PlayniteCmdPal_0.0.8.0_x64.msix | Yes |
+| PlayniteCmdPal_0.0.8.0_arm64.msix | Yes |
+| SHA256SUMS | Yes — covers all three binaries |
+| Partner Center .msixupload | No — separate Store submission artifact |
 
 ## Checksums
 
