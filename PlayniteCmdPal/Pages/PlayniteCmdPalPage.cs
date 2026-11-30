@@ -268,7 +268,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 // is installed and a catalog is available.
                 var warningItem = CreateStatusItem(
                     "The required Playnite companion plugin was not detected. Select Companion plugin setup to download and install it.");
-                warningItem.Icon = new IconInfo("\\uE7BA");
+                warningItem.Icon = new IconInfo("\uE7BA");
 
                 return (
                     [
