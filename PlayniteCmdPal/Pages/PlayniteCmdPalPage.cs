@@ -30,12 +30,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         Subtitle = "Download and installation instructions",
         Icon = new IconInfo("\uE8A5"),
     };
-    private readonly ListItem _refreshCatalogItem = new(new RefreshCatalogCommand(RefreshCatalog))
-    {
-        Title = "Refresh Playnite catalog",
-        Subtitle = "Reload your Playnite game library",
-        Icon = new IconInfo("\\uE72C"),
-    };
+    private readonly ListItem _refreshCatalogItem;
     private IListItem[] _items = [];
     // Keep command/item identities stable across catalog refreshes. Command Palette can
     // then retain the selected row when RaiseItemsChanged rebinds the list.
@@ -52,6 +47,12 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
 
     public PlayniteCmdPalPage()
     {
+        _refreshCatalogItem = new ListItem(new RefreshCatalogCommand(RefreshCatalog))
+        {
+            Title = "Refresh Playnite catalog",
+            Subtitle = "Reload your Playnite game library",
+            Icon = new IconInfo("\uE72C"),
+        };
         _uiContext = SynchronizationContext.Current;
         _filterState.RestoreSelections(CatalogFilterPreferences.Load());
         _filterState.FilterSelectionsChanged += OnFilterSelectionsChanged;
