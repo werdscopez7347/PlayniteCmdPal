@@ -145,7 +145,6 @@ jobs:
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
           CI_RUN_ID: ${{ steps.candidate.outputs.run_id }}
-          CANDIDATE_MANIFEST_SHA256: ${{ steps.assets.outputs.asset_manifest_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -242,7 +241,7 @@ jobs:
           x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
           arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
           remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
-          expected_names="$(printf '%s\\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" SHA256SUMS | sort)"
+          expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" SHA256SUMS | sort)"
           actual_names="$(jq -r '.[].name' <<< "$remote_assets" | sort)"
           if [[ "$actual_names" != "$expected_names" ]]; then
             echo "::error::The GitHub Release must contain exactly the PEXT, both MSIX packages, and SHA256SUMS. Found: $actual_names"
