@@ -265,9 +265,9 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         {
             if (companionPluginInstalled)
             {
-                var message = catalog.Issue?.Message
-                    ?? "The Playnite catalog is unavailable. Start Playnite, then refresh the catalog.";
-                items.Add(CreateRefreshItem(message));
+                var message = catalog.Issue?.Message ?? "The Playnite catalog is unavailable.";
+                items.Add(CreateRefreshItem(
+                    message + " Start Playnite, check that the companion plugin is enabled, and then refresh the catalog."));
             }
             else
             {
