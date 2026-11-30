@@ -59,7 +59,7 @@ class ReleaseAssetTests(unittest.TestCase):
             for name, payload in sorted(self.files.items())
         ]
         (self.directory / "SHA256SUMS").write_text(
-            "\\n".join(lines) + "\\n", encoding="utf-8"
+            "\n".join(lines) + "\n", encoding="utf-8"
         )
 
     def test_exact_three_binaries_and_matching_checksums_are_accepted(self):
@@ -86,7 +86,7 @@ class ReleaseAssetTests(unittest.TestCase):
     def test_checksum_cannot_reference_another_file(self):
         (self.directory / "SHA256SUMS").write_text(
             hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest()
-            + "  candidate.msix\\n",
+            + "  candidate.msix\n",
             encoding="utf-8",
         )
         with self.assertRaisesRegex(ValueError, "unexpected or duplicate"):
@@ -105,7 +105,7 @@ class ReleaseAssetTests(unittest.TestCase):
     def test_duplicate_checksum_entry_is_rejected(self):
         checksum = hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest()
         (self.directory / "SHA256SUMS").write_text(
-            checksum + "  PlayniteCmdPalBridge.pext\\n" + checksum + "  PlayniteCmdPalBridge.pext\\n",
+            checksum + "  PlayniteCmdPalBridge.pext\n" + checksum + "  PlayniteCmdPalBridge.pext\n",
             encoding="utf-8",
         )
         with self.assertRaisesRegex(ValueError, "exactly three"):
@@ -123,7 +123,7 @@ class WorkflowPolicyTests(unittest.TestCase):
     def test_release_is_manual_and_runs_from_main_only(self):
         self.assertIn("workflow_dispatch:", self.workflow)
         self.assertIn("github.ref == 'refs/heads/main'", self.workflow)
-        self.assertNotIn("\\n      tag:", self.workflow)
+        self.assertNotIn("\n      tag:", self.workflow)
         self.assertIn('version="$(python -c', self.workflow)
         self.assertIn('ref=refs/tags/$RELEASE_TAG', self.workflow)
         self.assertIn('--target "$SOURCE_SHA"', self.workflow)
@@ -138,7 +138,7 @@ class WorkflowPolicyTests(unittest.TestCase):
 
     def test_publication_uses_a_protected_environment(self):
         self.assertIn("name: github-release-publication", self.workflow)
-        self.assertIn("contents: write\\n  actions: read", self.workflow)
+        self.assertIn("contents: write\n  actions: read", self.workflow)
         self.assertIn("required_reviewers", self.workflow)
         self.assertIn("--draft=false", self.workflow)
 
