@@ -70,7 +70,7 @@ The GitHub Releases page is the fallback. The release workflow publishes the exa
 
 Install the package by dragging the `.pext` file onto Playnite's main Desktop window and confirming the prompt, then restart Playnite. The supported command-line alternative is `Playnite.DesktopApp.exe --installext \"<path-to-pext>\"`. The Add-ons window manages installed extensions but does not provide an install-from-file action. After installation, verify **Add-ons… → Installed → Generic**, then return to Command Palette and refresh the catalog. The extension never installs or replaces the companion plugin itself.
 
-Portable Playnite installations are detected while their Desktop or Fullscreen process is running. A portable installation that is closed and uses a nonstandard directory cannot be discovered from the Command Palette process alone; the persistent setup page remains available for troubleshooting in that case.
+Portable Playnite installations are detected while their Desktop or Fullscreen process is running. A portable installation that is closed and uses a nonstandard directory, or a plugin registered only through Playnite's custom developer-extension paths, cannot be discovered from the Command Palette process alone; the persistent setup page remains available for troubleshooting in those cases.
 
 ## Build and package the plugin
 
