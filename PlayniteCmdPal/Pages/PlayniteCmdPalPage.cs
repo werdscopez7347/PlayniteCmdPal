@@ -30,7 +30,13 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         Subtitle = "Download and installation instructions",
         Icon = new IconInfo("\uE8A5"),
     };
-    private IListItem[] _items = [CreateStatusItem("Loading your Playnite library…")];
+    private readonly ListItem _refreshCatalogItem = new(new RefreshCatalogCommand(RefreshCatalog))
+    {
+        Title = "Refresh Playnite catalog",
+        Subtitle = "Reload your Playnite game library",
+        Icon = new IconInfo("\\uE72C"),
+    };
+    private IListItem[] _items = [];
     // Keep command/item identities stable across catalog refreshes. Command Palette can
     // then retain the selected row when RaiseItemsChanged rebinds the list.
     private readonly Dictionary<PlayniteLibraryViewMode, ListItem> _viewModeItems = [];
@@ -67,6 +73,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         };
         _recentRefreshTimer.Elapsed += (_, _) => RefreshRecentlyPlayedView();
         _recentRefreshTimer.Start();
+        _items = [_refreshCatalogItem, CreateStatusItem("Loading your Playnite library…")];
         BeginSearch();
     }
 
@@ -91,9 +98,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
     {
         BeginSearch(forceRefresh: true, preserveItems: true);
     }
-
-    internal IContextItem CreateRefreshContextItem() =>
-        new CommandContextItem(new RefreshCatalogCommand(RefreshCatalog));
 
     private void SetViewMode(PlayniteLibraryViewMode mode)
     {
@@ -156,7 +160,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             {
                 var loadingItems = CreateViewItems(mode);
                 loadingItems.Add(CreateStatusItem("Searching your Playnite library…"));
-                _items = loadingItems.ToArray();
+                _items = [_refreshCatalogItem, .. loadingItems];
                 count = _items.Length;
             }
         }
@@ -218,7 +222,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 }
 
                 built = BuildItems(catalog, query, mode, favoriteIds, companionPluginInstalled);
-                _items = built.Items;
+                _items = [_refreshCatalogItem, .. built.Items];
                 count = _items.Length;
             }
 
@@ -241,9 +245,9 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 var failureMessage = mode == PlayniteLibraryViewMode.Favorites
                     ? "Couldn't load Favorites. Check the local preferences file and Playnite catalog."
                     : "Couldn't read the Playnite catalog. Check the companion plugin and snapshot permissions.";
-                var failureItem = CreateStatusItem(failureMessage + " Use More commands → Refresh Playnite catalog to retry.");
+                var failureItem = CreateStatusItem(failureMessage + " Select Refresh Playnite catalog to retry.");
                 failureItem.Icon = new IconInfo("\uE7BA");
-                _items = [failureItem];
+                _items = [_refreshCatalogItem, failureItem];
             }
 
             count = _items.Length;
@@ -281,7 +285,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
 
             var message = catalog.Issue?.Message ?? "The Playnite catalog snapshot is unavailable.";
             var snapshotWarningItem = CreateStatusItem(
-                message + " Keep Playnite running, then use More commands → Refresh Playnite catalog to retry.");
+                message + " Keep Playnite running, then select Refresh Playnite catalog to retry.");
             snapshotWarningItem.Icon = new IconInfo("\uE7BA");
             return ([snapshotWarningItem], Array.Empty<(ListItem Item, GameEntry Game)>());
         }
