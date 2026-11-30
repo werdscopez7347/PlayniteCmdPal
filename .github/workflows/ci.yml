@@ -296,7 +296,7 @@ jobs:
 
     steps:
       - name: Download release-candidate artifact
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: playnitecmdpal-release-candidate-${{ github.sha }}
           path: downloaded
