@@ -54,7 +54,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         Icon = IconHelpers.FromRelativePath("Assets\\StoreLogo.png");
         Title = "Playnite";
         Name = "Playnite";
-        Commands = [CreateRefreshContextItem()];
 
         // Keep every view in sync when a game is pinned or unpinned. The subscription
         // keeps only a weak reference to this page and defers its refresh until after
@@ -281,10 +280,10 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             }
 
             var message = catalog.Issue?.Message ?? "The Playnite catalog snapshot is unavailable.";
-            var warningItem = CreateStatusItem(
+            var snapshotWarningItem = CreateStatusItem(
                 message + " Keep Playnite running, then use More commands → Refresh Playnite catalog to retry.");
-            warningItem.Icon = new IconInfo("\uE7BA");
-            return ([warningItem], Array.Empty<(ListItem Item, GameEntry Game)>());
+            snapshotWarningItem.Icon = new IconInfo("\uE7BA");
+            return ([snapshotWarningItem], Array.Empty<(ListItem Item, GameEntry Game)>());
         }
 
         var items = CreateViewItems(mode);
