@@ -54,6 +54,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         Icon = IconHelpers.FromRelativePath("Assets\\StoreLogo.png");
         Title = "Playnite";
         Name = "Playnite";
+        Commands = [CreateRefreshContextItem()];
 
         // Keep every view in sync when a game is pinned or unpinned. The subscription
         // keeps only a weak reference to this page and defers its refresh until after
@@ -238,11 +239,12 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     return;
                 }
 
-                var failureItems = CreateViewItems(mode);
-                failureItems.Add(CreateStatusItem(mode == PlayniteLibraryViewMode.Favorites
-                    ? "Couldn't load Favorites. Check the local preferences file and Playnite catalog, then use Refresh Playnite catalog."
-                    : "Couldn't read the Playnite catalog. Check the companion plugin and snapshot permissions, then use Refresh Playnite catalog."));
-                _items = failureItems.ToArray();
+                var failureMessage = mode == PlayniteLibraryViewMode.Favorites
+                    ? "Couldn't load Favorites. Check the local preferences file and Playnite catalog."
+                    : "Couldn't read the Playnite catalog. Check the companion plugin and snapshot permissions.";
+                var failureItem = CreateStatusItem(failureMessage + " Use More commands → Refresh Playnite catalog to retry.");
+                failureItem.Icon = new IconInfo("\\uE7BA");
+                _items = [failureItem];
             }
 
             count = _items.Length;
@@ -278,11 +280,11 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     Array.Empty<(ListItem Item, GameEntry Game)>());
             }
 
-            var unavailableItems = CreateViewItems(mode);
-            var message = catalog.Issue?.Message ?? "The Playnite catalog is unavailable.";
-            unavailableItems.Add(CreateRefreshItem(
-                message + " Start Playnite, check that the companion plugin is enabled, and then refresh the catalog."));
-            return (unavailableItems.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
+            var message = catalog.Issue?.Message ?? "The Playnite catalog snapshot is unavailable.";
+            var warningItem = CreateStatusItem(
+                message + " Keep Playnite running, then use More commands → Refresh Playnite catalog to retry.");
+            warningItem.Icon = new IconInfo("\\uE7BA");
+            return ([warningItem], Array.Empty<(ListItem Item, GameEntry Game)>());
         }
 
         var items = CreateViewItems(mode);
@@ -485,7 +487,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             CreatePlayniteLibraryViewModeItem(PlayniteLibraryViewMode.RecentlyPlayed),
             CreatePlayniteLibraryViewModeItem(PlayniteLibraryViewMode.Favorites),
             CreateFiltersItem(),
-            _companionPluginSetupItem,
         ];
     }
 
