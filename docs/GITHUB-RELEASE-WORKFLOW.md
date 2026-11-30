@@ -1,62 +1,48 @@
-# Approval-gated GitHub Release workflow
+# GitHub Release workflow
 
-**Status:** Implementation specification for WERD-89. This workflow prepares a draft and publishes only after explicit maintainer approval. It does not approve Store submission, Gallery publication, WinGet distribution, or any other external channel.
+**Purpose:** Create the version tag and editable GitHub draft automatically from a validated main commit, then publish only after explicit maintainer approval. This workflow publishes the Playnite companion plugin only; it does not publish the MSIX packages to GitHub Releases or submit anything to Microsoft Store, Gallery, or WinGet.
 
-## Release boundary
+## What gets released
 
-The repository produces two distinct products. GitHub Releases carry the Playnite companion plugin, `PlayniteCmdPalBridge.pext`, and its `SHA256SUMS` file. They do **not** carry the Command Palette MSIX packages, the Partner Center `.msixupload` container, test-signing certificates, private keys, or CI evidence bundles. The Store submission and Gallery listing remain separate release activities. The Store remains the primary Command Palette install channel; WinGet is deferred.
+GitHub Releases contain exactly:
+- PlayniteCmdPalBridge.pext
+- SHA256SUMS
 
-## Prerequisites
+The Command Palette MSIX packages, Partner Center .msixupload, test-signing certificate, private keys, and CI evidence are not GitHub Release assets.
 
-Before creating a version tag:
+## Normal release process
 
-1. Complete the release-readiness work and record the maintainer's explicit GO decision for the intended release commit.
-2. Merge the release-promotion PR into `main` using the repository's documented Rebase and merge process, then synchronize `dev` as described in [Repository Governance](REPO-GOVERNANCE.md).
-3. Confirm the post-promotion `main` CI run has completed successfully. The `release-candidate` and ARM64 smoke-test jobs must pass and produce the exact-commit artifact `playnitecmdpal-release-candidate-<commit-sha>`.
-4. Confirm `scripts/release/release_expectations.json` contains the intended SemVer release version. The workflow accepts only the exact tag `v<semverVersion>`; it does not infer or increment versions.
-5. Create and push that version tag at a commit already contained in `main`. The workflow never creates or moves tags.
+1. Merge the intended release into main. Do not create a tag manually.
+2. The Release Candidate workflow starts automatically on the main push. It builds and inspects both MSIX architectures, creates the Store upload container, packages the companion PEXT, uploads the exact-commit artifact, and runs the ARM64 install/uninstall smoke test.
+3. Wait for the complete Release Candidate workflow to succeed. Its artifact is named playnitecmdpal-release-candidate-<main-commit-sha>.
+4. Open Actions → Create GitHub Release → Run workflow. Select branch main and action prepare. There is no tag input.
+5. The workflow reads package.semverVersion from scripts/release/release_expectations.json, derives the tag v<semverVersion>, and checks for a successful Release Candidate run and artifact for the exact current main commit.
+6. After validating the PEXT and checksum, the workflow creates the Git tag at that exact commit and creates an editable draft GitHub Release with generated notes, the PEXT, and SHA256SUMS. It records the source commit and candidate workflow run URL in the notes.
+7. Review the draft title, notes, and two assets. Edit the notes as needed, retaining the source commit and workflow-run provenance.
+8. Run Create GitHub Release again from main, this time with action publish. The workflow verifies the existing tag, candidate artifact, draft assets, checksum, and provenance.
+9. GitHub pauses the publication job for approval in the protected github-release-publication environment. Once approved, the workflow publishes the draft.
 
-A tag on `dev`, a tag whose commit is not reachable from `main`, a tag with a version different from the reviewed expectation, or a tag without a successful exact-commit main CI artifact is rejected.
+## Important behavior
 
-## Prepare an editable draft
+- No manual tag creation. The prepare action creates the version tag through the GitHub API only after candidate validation succeeds. The tag points to the exact main commit used by the candidate.
+- The workflow never moves or force-updates an existing tag. If the expected tag already points elsewhere, preparation fails closed.
+- The release version is controlled by the reviewed release_expectations.json; the workflow does not guess or increment versions.
+- Both actions must be dispatched from main.
+- Publication never occurs during preparation. A human must approve the protected publication environment.
+- A rerun of preparation verifies an existing matching draft; it does not replace its assets or overwrite edited notes.
+- A rerun after publication verifies the published release and becomes a no-op.
+- Missing/expired artifacts, failed candidate builds, wrong-commit tags, unexpected assets, checksum mismatches, or missing provenance block the process.
+- The candidate artifact is retained for 14 days. Prepare the release while the artifact is available.
 
-Run **Approval-gated GitHub Release** manually from the Actions tab with:
+## One-time environment configuration
 
-- `action=prepare`
-- `tag=v<semverVersion>`
+In repository Settings → Environments, configure the environment named github-release-publication with at least one required reviewer authorized to approve public releases. The workflow checks the environment API and fails closed if a non-empty required-reviewer rule is absent. The environment approval is the actual publication gate; the preparation action does not use this environment.
 
-The workflow verifies the tag and its main ancestry, finds the successful `ci.yml` run for that exact commit, and downloads its release-candidate artifact. It validates the PEXT checksum and requires the release asset directory to contain exactly `PlayniteCmdPalBridge.pext` and `SHA256SUMS`. The workflow then creates a GitHub draft release with generated release notes and appends the exact source commit and CI run URL as build provenance. Draft creation is not publication; the maintainer can edit the notes before publishing but must retain those provenance lines.
+## Troubleshooting
 
-If a draft already exists, the workflow verifies its exact asset set and checksums. It does not overwrite assets or regenerate edited notes. A published release is never modified by the prepare action.
-
-## Publish after review
-
-1. Open the draft release on GitHub and review/edit the generated title and notes. Include the relevant source links and required companion-plugin installation guidance.
-2. Confirm that the assets are exactly the PEXT and its checksum and that the checksum matches.
-3. Dispatch the workflow again with `action=publish` and the same tag.
-4. The validation job rechecks the tag, main ancestry, exact-commit successful CI artifact, draft assets and checksums.
-5. The publication job targets the protected GitHub Environment named `github-release-publication`. GitHub must be configured to require maintainer approval for this environment. Before entering the protected publication job, the workflow also queries the environment settings and fails closed unless a non-empty required-reviewer rule is present. The job cannot publish until that environment approval is granted.
-
-The workflow checks that the draft still exists, has non-empty notes, and retains the source-commit and CI-run provenance immediately before changing it from draft to published. A rerun after successful publication verifies the published release and becomes a no-op. Existing releases with unexpected assets or mismatched checksums fail closed.
-
-## One-time GitHub environment configuration
-
-In repository **Settings → Environments**, create `github-release-publication` and configure:
-
-- Required reviewers: the maintainer(s) authorized to approve public releases.
-- Prevent self-review where a second authorized reviewer is available; if the repository is solo-maintained, document the accepted self-approval policy and retain the GitHub approval record.
-- Deployment branches/tags: restrict to the default branch (`main`) where supported by the repository's environment settings.
-
-The workflow's `environment:` declaration alone does not create required reviewers. The workflow checks the environment API and refuses publication when the required-reviewer rule is absent. Configure and verify the environment's protection rules in GitHub Settings before relying on this gate. Keep workflow permissions limited to `contents: write` and `actions: read`; the latter also permits the read-only environment protection check. Do not add repository or organization secrets for publication.
-
-## Reruns and recovery
-
-- Preparation is safe to rerun: an existing draft is accepted only when its exact two assets and checksum match the validated artifact. It is never silently replaced.
-- Publication is safe to rerun: an already-published release is verified and treated as a no-op.
-- Missing/expired artifacts, failed CI, unexpected assets, invalid tags, empty notes, and checksum mismatches block the workflow.
-- To replace a draft asset intentionally, delete or correct the draft through the GitHub UI, then rerun preparation. Do not use this workflow to mutate a published release.
-- The 14-day CI artifact retention window applies. Prepare the draft after the exact-commit CI artifact is available and before it expires.
-
-## Maintainer commands
-
-The workflow is intentionally manual. No tag-push trigger, automatic tag creation, or automatic publication is configured. The workflow does not create a GitHub Release merely because CI passes.
+- Release Candidate does not appear: open Actions → Release Candidate and inspect the run triggered by the main push. The workflow is now a separate Actions workflow rather than a hidden job inside Windows CI.
+- Candidate is still running or failed: wait for it to finish or inspect the failing job. Do not start release preparation until the entire workflow, including ARM64 smoke test, succeeds.
+- No successful candidate for this commit: run Release Candidate manually from main, wait for success, then retry preparation.
+- Tag already exists at another commit: stop. Do not force-move it. Resolve the tag/release state deliberately before another release attempt.
+- Draft already exists: preparation validates the exact assets and checksum and preserves the draft. If assets need replacement, correct/delete the draft deliberately before rerunning preparation.
+- Publication is blocked: verify the required-reviewer rule on github-release-publication and approve the pending deployment.
