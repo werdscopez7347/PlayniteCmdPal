@@ -167,7 +167,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             if (forceRefresh)
             {
                 _refreshCatalogItem.Subtitle = "Refreshing Playnite catalog…";
-                count = _items.Length;
             }
 
             if (!preserveItems)
@@ -177,6 +176,16 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 _items = [_refreshCatalogItem, .. loadingItems];
                 count = _items.Length;
             }
+
+            // Preserved-list notifications must report the retained rows. In particular,
+            // a background request can interrupt an explicit refresh without replacing
+            // _items, and the host must not be told that the list is empty.
+            count = PageItemsChangedCount.ForBeginSearch(
+                preserveItems,
+                forceRefresh,
+                refreshInterrupted,
+                _items.Length,
+                count);
         }
 
         // Notify outside the request lock: the host may synchronously re-enter GetItems.
