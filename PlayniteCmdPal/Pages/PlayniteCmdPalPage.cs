@@ -139,11 +139,18 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         PlayniteLibraryViewMode mode;
         CancellationToken cancellationToken;
         int count = 0;
+        var refreshInterrupted = false;
 
         lock (_requestGate)
         {
             if (_disposed)
                 return;
+
+            if (!forceRefresh && _refreshCatalogItem.Subtitle == "Refreshing Playnite catalog…")
+            {
+                _refreshCatalogItem.Subtitle = "Refresh interrupted — select to retry";
+                refreshInterrupted = true;
+            }
 
             if (searchText is not null)
             {
@@ -175,7 +182,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         // Notify outside the request lock: the host may synchronously re-enter GetItems.
         // Explicit refreshes update the row immediately; timer-driven refreshes keep the
         // current list untouched until the refreshed snapshot is ready.
-        if (!preserveItems || forceRefresh)
+        if (!preserveItems || forceRefresh || refreshInterrupted)
         {
             RaiseItemsChangedOnUIContext(count);
         }
