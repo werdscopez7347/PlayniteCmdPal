@@ -18,23 +18,26 @@ Committed files (workflows, Dependabot config, CODEOWNERS, SECURITY.md) do not e
 2. Merge feature pull requests into `dev` with **Squash and merge** (preferred) or **Rebase and merge**. Avoid merge commits for ordinary feature work.
 3. Before release promotion, finish or close all feature pull requests targeting `dev`. Do not promote while unmerged feature work remains.
 4. Open the release pull request directly from `dev` to `main`. Review the complete change set, confirm CI, and obtain the maintainer's explicit GO decision.
-5. Merge the release pull request with **Create a merge commit**. This intentionally records both branch histories without rewriting the commits already on `dev`.
-6. After GitHub reports the promotion merged, fast-forward `dev` to the resulting `main` commit. Because the promotion merge commit has the previous `dev` head as a parent, this does not discard or rewrite development work:
+5. Merge the release pull request with **Rebase and merge**. Do not squash the entire release PR or create a merge commit.
+6. GitHub Rebase and merge rewrites commit IDs on `main`. After promotion, synchronize `dev` to the new `main` head so both branches start the next cycle at the exact same commit:
 
    ```powershell
    git fetch origin
    git switch dev
    git status --short
-   git merge --ff-only origin/main
-   git push origin dev
+   # Confirm the working tree is clean and all dev-only commits are included in the completed promotion.
+   git log --oneline origin/main..origin/dev
+   git log --oneline origin/dev..origin/main
+   git reset --hard origin/main
+   git push --force-with-lease origin dev
    git fetch origin
    git rev-parse origin/main origin/dev
    ```
 
-   The working tree must be clean before switching/merging. The two final SHAs must match. If the fast-forward is rejected, stop and inspect the new remote commits; do not force-push.
-7. If a hotfix or other commit lands directly on `main` before the next promotion, merge `origin/main` into `dev` first, resolve conflicts while preserving both sides, and then open the normal `dev` → `main` PR. Never reset or force-push either branch.
+   Review both `git log` outputs before resetting. Do not reset if there are unmerged feature PRs, unpromoted commits, or other work that must be retained. The final two SHAs must match. Never force-push `main`.
+7. If a hotfix or other commit lands directly on `main` before the next promotion, merge `origin/main` into `dev` and resolve conflicts while preserving both sides before opening the next release PR. If that creates a merge commit on `dev`, linearize the promotion branch before requesting Rebase and merge.
 
-This merge-commit promotion strategy keeps both branches synchronized by ancestry and file content. Never force-push `main` or `dev`.
+This synchronization is expected after every Rebase-and-merge release promotion. It is a deliberate branch-history reset, not a code rollback.
 
 ## Default-branch ruleset: Protect main
 
