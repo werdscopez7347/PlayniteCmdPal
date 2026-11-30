@@ -178,7 +178,12 @@ jobs:
               release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.id')"
               x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
               arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
-              while IFS=
+              while read -r asset_id asset_name; do
+                case "$asset_name" in
+                  PlayniteCmdPalBridge.pext|"$x64_name"|"$arm64_name"|SHA256SUMS) ;;
+                  *) gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" ;;
+                esac
+              done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
 
               gh release upload "$RELEASE_TAG" release-assets/PlayniteCmdPalBridge.pext release-assets/PlayniteCmdPal_*.msix release-assets/SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
             fi
