@@ -1,36 +1,40 @@
-name: Create GitHub Release
+name: Approval-gated GitHub Release
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: Create or verify the draft, or publish it after review
+        description: Prepare an editable draft, or publish an already-reviewed draft
         required: true
         type: choice
         options:
           - prepare
           - publish
+      tag:
+        description: Existing version tag on main (for example v0.0.8)
+        required: true
+        type: string
 
 permissions:
   contents: write
   actions: read
 
 concurrency:
-  group: github-release-${{ github.workflow }}-${{ github.ref }}
+  group: github-release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
   validate:
-    name: Validate candidate and prepare release
     if: ${{ github.ref == 'refs/heads/main' }}
+    name: Validate tag and release candidate
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     outputs:
       release_state: ${{ steps.release.outputs.state }}
-      release_tag: ${{ steps.source.outputs.release_tag }}
-      source_sha: ${{ steps.source.outputs.source_sha }}
+      tag_sha: ${{ steps.source.outputs.tag_sha }}
+      ci_run_id: ${{ steps.candidate.outputs.run_id }}
     steps:
-      - name: Check out the selected main commit
+      - name: Check out main and fetch tags
         uses: actions/checkout@v7
         with:
           ref: main
@@ -42,55 +46,45 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Resolve the reviewed version and release source
+      - name: Validate tag format, version and main ancestry
         id: source
         env:
-          RELEASE_ACTION: ${{ inputs.action }}
-          DISPATCH_SHA: ${{ github.sha }}
+          RELEASE_TAG: ${{ inputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
           git fetch origin main --tags --force
-          expected_main_sha="$(git rev-parse origin/main^{commit})"
-          version="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["package"]["semverVersion"])')"
-          release_tag="v$version"
-          python scripts/release/validate_github_release.py --tag "$release_tag" --expectations scripts/release/release_expectations.json
-
-          if git rev-parse --verify --quiet "refs/tags/$release_tag^{commit}" >/dev/null; then
-            source_sha="$(git rev-parse "refs/tags/$release_tag^{commit}")"
-            if ! git merge-base --is-ancestor "$source_sha" origin/main; then
-              echo "::error::The existing release tag does not point to a commit contained in main."
-              exit 1
-            fi
-          elif [[ "$RELEASE_ACTION" == "prepare" ]]; then
-            if [[ "$DISPATCH_SHA" != "$expected_main_sha" ]]; then
-              echo "::error::main moved after this run was dispatched. Start a new prepare run from the current main branch."
-              exit 1
-            fi
-            source_sha="$DISPATCH_SHA"
-          else
-            echo "::error::The release tag $release_tag does not exist. Run action=prepare first; it creates the tag automatically."
+          if ! git rev-parse --verify --quiet "refs/tags/${RELEASE_TAG}^{commit}" >/dev/null; then
+            echo "::error::Tag ${RELEASE_TAG} does not exist. This workflow never creates tags."
             exit 1
           fi
+          tag_sha="$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")"
+          if ! git merge-base --is-ancestor "$tag_sha" origin/main; then
+            echo "::error::Tag ${RELEASE_TAG} does not point to a commit contained in origin/main."
+            exit 1
+          fi
+          python scripts/release/validate_github_release.py \
+            --tag "$RELEASE_TAG" \
+            --expectations scripts/release/release_expectations.json
+          echo "tag_sha=$tag_sha" >> "$GITHUB_OUTPUT"
 
-          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
-          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
-
-      - name: Locate successful Release Candidate run for this exact commit
+      - name: Locate the successful main-branch candidate run
         id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+          TAG_SHA: ${{ steps.source.outputs.tag_sha }}
         shell: bash
         run: |
           set -euo pipefail
-          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release-candidate.yml/runs?head_sha=$SOURCE_SHA&per_page=100" --jq '[.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty')"
+          run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${TAG_SHA}&status=success&per_page=100" \
+            --jq '[.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty')"
           if [[ -z "$run_id" ]]; then
-            echo "::error::No successful Release Candidate workflow run exists for main commit $SOURCE_SHA. Wait for the Release Candidate workflow to finish successfully."
+            echo "::error::No successful CI run on main exists for tagged commit ${TAG_SHA}. Run the release-candidate workflow on that exact main commit first."
             exit 1
           fi
-          artifact_name="playnitecmdpal-release-candidate-$SOURCE_SHA"
-          artifact_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" | jq -r --arg name "$artifact_name" '[.artifacts[] | select(.name == $name and .expired == false)] | first | .id // empty')"
+          artifact_name="playnitecmdpal-release-candidate-${TAG_SHA}"
+          artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/artifacts" | \
+            jq -r --arg name "$artifact_name" '.artifacts[] | select(.name == $name and .expired == false) | .id' | head -n 1)"
           if [[ -z "$artifact_id" ]]; then
             echo "::error::The exact-commit release-candidate artifact is missing or expired."
             exit 1
@@ -98,207 +92,158 @@ jobs:
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
           echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
 
-      - name: Download and validate release assets
+      - name: Download and validate the companion-plugin release assets
         id: assets
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ steps.candidate.outputs.run_id }}
           ARTIFACT_NAME: ${{ steps.candidate.outputs.artifact_name }}
-          RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir downloaded
-
-          x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
-          arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
-          mapfile -d '' x64_packages < <(find downloaded -type f -name "$x64_name" -print0)
-          mapfile -d '' arm64_packages < <(find downloaded -type f -name "$arm64_name" -print0)
-          if [[ "${#x64_packages[@]}" -ne 1 || "${#arm64_packages[@]}" -ne 1 ]]; then
-            echo "::error::Expected exactly one x64 ($x64_name) and one ARM64 ($arm64_name) MSIX in the candidate artifact; found x64=${#x64_packages[@]}, ARM64=${#arm64_packages[@]}."
-            exit 1
-          fi
-
-          pext="downloaded/playnite-plugin/PlayniteCmdPalBridge.pext"
-          if [[ ! -f "$pext" ]]; then
-            echo "::error::The exact-commit candidate artifact is missing PlayniteCmdPalBridge.pext."
-            exit 1
-          fi
-
-          mkdir release-assets
-          cp -- "$pext" "${x64_packages[0]}" "${arm64_packages[0]}" release-assets/
-          (
-            cd release-assets
-            sha256sum PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" > SHA256SUMS
-          )
-
-          validation="$(python scripts/release/validate_github_release.py --tag "$RELEASE_TAG" --expectations scripts/release/release_expectations.json --artifact-directory release-assets)"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$ARTIFACT_NAME" --dir downloaded
+          validation="$(python scripts/release/validate_github_release.py \
+            --tag "$RELEASE_TAG" \
+            --expectations scripts/release/release_expectations.json \
+            --artifact-directory downloaded/playnite-plugin)"
           printf '%s\n' "$validation"
           candidate_digest="${validation##*: }"
-          echo "asset_manifest_sha256=$candidate_digest" >> "$GITHUB_OUTPUT"
+          echo "pext_sha256=$candidate_digest" >> "$GITHUB_OUTPUT"
 
-      - name: Create or reconcile the draft release assets
+      - name: Prepare or verify the draft release
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ACTION: ${{ inputs.action }}
-          RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
-          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          TAG_SHA: ${{ steps.source.outputs.tag_sha }}
           CI_RUN_ID: ${{ steps.candidate.outputs.run_id }}
+          CANDIDATE_PEXT_SHA256: ${{ steps.assets.outputs.pext_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
-          if ! git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG^{commit}" >/dev/null; then
-            if [[ "$RELEASE_ACTION" != "prepare" ]]; then
-              echo "::error::The release tag $RELEASE_TAG does not exist. Run action=prepare first."
-              exit 1
+          ensure_provenance() {
+            local body
+            body="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""')"
+            if ! grep -Fq "Source commit: $TAG_SHA" <<< "$body" || ! grep -Fq "CI workflow run: https://github.com/$GITHUB_REPOSITORY/actions/runs/" <<< "$body"; then
+              {
+                printf '%s\n\n' "$body"
+                printf '## Build provenance\n\n- Source commit: `%s`\n- CI workflow run: https://github.com/%s/actions/runs/%s\n' "$TAG_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"
+              } > release-notes.md
+              gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
             fi
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$SOURCE_SHA"
-            echo "Created tag $RELEASE_TAG at $SOURCE_SHA."
-          else
-            existing_tag_sha="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
-            if [[ "$existing_tag_sha" != "$SOURCE_SHA" ]]; then
-              echo "::error::Resolved source commit $SOURCE_SHA does not match existing tag target $existing_tag_sha. Refusing to move the tag."
-              exit 1
-            fi
-          fi
-
+          }
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,body)"
+            release_tag="$(jq -r '.tagName' <<< "$release_json")"
             is_draft="$(jq -r '.isDraft' <<< "$release_json")"
+            if [[ "$release_tag" != "$RELEASE_TAG" ]]; then
+              echo "::error::The existing release is associated with a different tag."
+              exit 1
+            fi
             if [[ "$RELEASE_ACTION" == "prepare" && "$is_draft" != "true" ]]; then
-              echo "::error::A published release already exists for $RELEASE_TAG. The workflow will not modify it."
+              echo "::error::A published release already exists. Refusing to modify it."
               exit 1
             fi
-
-            release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag)] | first | .id // empty')"
-            if [[ -z "$release_id" ]]; then
-              echo "::error::Could not resolve the release ID for tag $RELEASE_TAG."
+            mkdir existing-assets
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir existing-assets
+            validation="$(python scripts/release/validate_github_release.py \
+              --tag "$RELEASE_TAG" \
+              --expectations scripts/release/release_expectations.json \
+              --artifact-directory existing-assets)"
+            printf '%s\n' "$validation"
+            existing_digest="${validation##*: }"
+            if [[ "$existing_digest" != "$CANDIDATE_PEXT_SHA256" ]]; then
+              echo "::error::The existing release asset does not match the exact-commit CI candidate."
               exit 1
             fi
-
-            if [[ "$RELEASE_ACTION" == "prepare" ]]; then
-              # Reconcile an existing draft in place: retain its tag and notes, remove
-              # unapproved extra assets, and replace the approved files from this candidate.
-              x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
-              arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
-              while read -r asset_id asset_name; do
-                case "$asset_name" in
-                  PlayniteCmdPalBridge.pext|"$x64_name"|"$arm64_name"|SHA256SUMS) ;;
-                  *) gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" ;;
-                esac
-              done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
-
-              gh release upload "$RELEASE_TAG" release-assets/PlayniteCmdPalBridge.pext release-assets/PlayniteCmdPal_*.msix release-assets/SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
-            fi
-
-            body="$(jq -r '.body // ""' <<< "$release_json")"
-            if [[ "$RELEASE_ACTION" == "prepare" ]]; then
-              if ! grep -Fq "Source commit: $SOURCE_SHA" <<< "$body" || ! grep -Fq "CI workflow run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" <<< "$body"; then
-                { printf '%s\n\n' "$body"; printf '## Build provenance\n\n- Source commit: %s\n- CI workflow run: https://github.com/%s/actions/runs/%s\n' "$SOURCE_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"; } > release-notes.md
-                gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+            if [[ "$RELEASE_ACTION" == "publish" && "$is_draft" != "true" ]]; then
+              if ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_json" || ! grep -Fq "CI workflow run:" <<< "$release_json"; then
+                echo "::error::The published release is missing source/build provenance."
+                exit 1
               fi
-            else
-              if [[ "$is_draft" != "true" ]]; then
-                if ! grep -Fq "Source commit: $SOURCE_SHA" <<< "$body" || ! grep -Fq "CI workflow run:" <<< "$body"; then
-                  echo "::error::The published release is missing source/build provenance."
-                  exit 1
-                fi
-                echo "state=published" >> "$GITHUB_OUTPUT"
-                echo "Published release is already in the requested state; verifying its assets before no-op."
-              else
-                if [[ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]] || ! grep -Fq "Source commit: $SOURCE_SHA" <<< "$body" || ! grep -Fq "CI workflow run:" <<< "$body"; then
-                  echo "::error::The draft must have non-empty notes and source/build provenance. Run prepare and review the draft first."
-                  exit 1
-                fi
-                echo "state=draft" >> "$GITHUB_OUTPUT"
-                echo "Existing draft assets and provenance are ready for publication."
-              fi
+              echo "state=published" >> "$GITHUB_OUTPUT"
+              echo "Release is already published and its assets match; treating this rerun as a verified no-op."
+              exit 0
             fi
+            if [[ "$RELEASE_ACTION" == "prepare" ]]; then
+              ensure_provenance
+            elif ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_json" || ! grep -Fq "CI workflow run:" <<< "$release_json"; then
+              echo "::error::The draft is missing source/build provenance. Run action=prepare before publication."
+              exit 1
+            fi
+            echo "state=draft" >> "$GITHUB_OUTPUT"
+            echo "Verified the existing draft and its exact release assets; no replacement was made."
           else
             if [[ "$RELEASE_ACTION" == "publish" ]]; then
-              echo "::error::No draft release exists. Run action=prepare first."
+              echo "::error::No draft release exists. Run this workflow with action=prepare first."
               exit 1
             fi
-            gh release create "$RELEASE_TAG" release-assets/PlayniteCmdPalBridge.pext release-assets/PlayniteCmdPal_*.msix release-assets/SHA256SUMS --repo "$GITHUB_REPOSITORY" --draft --target "$SOURCE_SHA" --generate-notes --title "PlayniteCmdPal $RELEASE_TAG"
-            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""' > release-notes.md
-            { cat release-notes.md; printf '\n\n## Build provenance\n\n- Source commit: %s\n- CI workflow run: https://github.com/%s/actions/runs/%s\n' "$SOURCE_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"; } > release-notes-with-provenance.md
-            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-provenance.md
+            gh release create "$RELEASE_TAG" \
+              downloaded/playnite-plugin/PlayniteCmdPalBridge.pext \
+              downloaded/playnite-plugin/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" \
+              --draft \
+              --generate-notes \
+              --verify-tag \
+              --title "PlayniteCmdPal $RELEASE_TAG"
+            ensure_provenance
             echo "state=draft" >> "$GITHUB_OUTPUT"
-            echo "Created tag $RELEASE_TAG and an editable draft release with both MSIX architectures, the PEXT, and SHA256SUMS."
+            echo "Created an editable draft release with source/build provenance. Review and edit its generated notes before publication."
           fi
-
-          if [[ -z "${release_id:-}" ]]; then
-            release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag)] | first | .id // empty')"
-          fi
-          if [[ -z "${release_id:-}" ]]; then
-            echo "::error::Could not resolve the created release ID for tag $RELEASE_TAG."
-            exit 1
-          fi
-
-          # Verify the exact remote asset set and GitHub's SHA-256 digest for every
-          # uploaded file. This also works for drafts, which the by-tag release API hides.
-          x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
-          arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
-          remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
-          expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" SHA256SUMS | sort)"
-          actual_names="$(jq -r '.[].name' <<< "$remote_assets" | sort)"
-          if [[ "$actual_names" != "$expected_names" ]]; then
-            echo "::error::The GitHub Release must contain exactly the PEXT, both MSIX packages, and SHA256SUMS. Found: $actual_names"
-            exit 1
-          fi
-
-          for asset_name in PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" SHA256SUMS; do
-            local_digest="sha256:$(sha256sum "release-assets/$asset_name" | awk '{print $1}')"
-            remote_digest="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .digest // empty' <<< "$remote_assets")"
-            asset_state="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .state // empty' <<< "$remote_assets")"
-            if [[ "$asset_state" != "uploaded" || "$remote_digest" != "$local_digest" ]]; then
-              echo "::error::Remote asset $asset_name is not uploaded or its SHA-256 does not match the exact-commit candidate."
-              exit 1
-            fi
-          done
-          echo "Verified all four remote release assets and their SHA-256 digests."
 
       - name: Require configured reviewer protection before publication
-        if: ${{ inputs.action == 'publish' && steps.release.outputs.state == 'draft' }}
+        if: ${{ inputs.action == 'publish' }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          environment_json="$(gh api "repos/$GITHUB_REPOSITORY/environments/github-release-publication")"
+          environment_json="$(gh api "repos/${GITHUB_REPOSITORY}/environments/github-release-publication")"
           if ! jq -e '(.protection_rules // []) | any(.type == "required_reviewers" and ((.reviewers // []) | length > 0))' <<< "$environment_json" >/dev/null; then
-            echo "::error::github-release-publication has no required reviewers configured. Configure the protected environment before publishing."
+            echo "::error::github-release-publication has no required reviewers configured. Configure the protected environment in repository Settings before publishing."
             exit 1
           fi
+          echo "Required reviewer protection is configured."
 
   publish:
     name: Publish reviewed GitHub Release
     needs: validate
-    if: ${{ inputs.action == 'publish' && needs.validate.outputs.release_state == 'draft' }}
+    if: ${{ inputs.action == 'publish' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment:
       name: github-release-publication
-      url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.validate.outputs.release_tag }}
+      url: https://github.com/${{ github.repository }}/releases/tag/${{ inputs.tag }}
     steps:
       - name: Publish only after environment approval
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.validate.outputs.release_tag }}
-          SOURCE_SHA: ${{ needs.validate.outputs.source_sha }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_STATE: ${{ needs.validate.outputs.release_state }}
+          TAG_SHA: ${{ needs.validate.outputs.tag_sha }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$RELEASE_STATE" == "published" ]]; then
+            echo "Release is already published and its assets were verified. No action required."
+            exit 0
+          fi
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,body)"
           if [[ "$(jq -r '.isDraft' <<< "$release_json")" != "true" ]]; then
-            echo "::error::The release is no longer a draft. Refusing an unexpected state transition."
+            echo "::error::The release is no longer a draft; refusing an unexpected state transition."
             exit 1
           fi
           release_body="$(jq -r '.body // ""' <<< "$release_json")"
-          if [[ -z "$(printf '%s' "$release_body" | tr -d '[:space:]')" ]] || ! grep -Fq "Source commit: $SOURCE_SHA" <<< "$release_body" || ! grep -Fq "CI workflow run:" <<< "$release_body"; then
-            echo "::error::The draft is missing reviewed release notes or source/build provenance."
+          if [[ -z "$(printf '%s' "$release_body" | tr -d '[:space:]')" ]]; then
+            echo "::error::Release notes are empty. Edit the draft notes before publication."
+            exit 1
+          fi
+          if ! grep -Fq "Source commit: $TAG_SHA" <<< "$release_body" || ! grep -Fq "CI workflow run:" <<< "$release_body"; then
+            echo "::error::Release notes are missing source/build provenance."
             exit 1
           fi
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
-          echo "Published $RELEASE_TAG after protected-environment approval."
+          echo "Published $RELEASE_TAG after the protected environment approval."

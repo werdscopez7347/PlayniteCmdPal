@@ -52,3 +52,331 @@ jobs:
 
       - name: Run release tooling self-tests
         run: python -m unittest discover -s scripts/release/tests -v
+
+  release-candidate:
+    name: Build and inspect release candidate (Windows)
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev')
+    needs: [build, release-tools]
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Generate the resolved dependency inventory
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nugetPackages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+          New-Item -ItemType Directory -Path $nugetPackages -Force | Out-Null
+          .\scripts\licensing\New-DependencyInventory.ps1 -Configuration Release
+          if ($LASTEXITCODE -ne 0) {
+            throw "Dependency inventory failed with exit code $LASTEXITCODE."
+          }
+          if (-not (Test-Path artifacts\dependency-inventory.json)) {
+            throw 'Dependency inventory output was not created.'
+          }
+          Get-FileHash artifacts\dependency-inventory.json -Algorithm SHA256 |
+            Format-List | Out-String | Write-Host
+
+      - name: Create an ephemeral test-signing certificate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Security.Cryptography.X509Certificates
+          $subject = 'CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70'
+          $password = ([guid]::NewGuid().ToString('N') + 'Aa1!')
+          # GitHub logs step environment values. Mask the generated password before exporting it.
+          Write-Host "::add-mask::$password"
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'PlayniteCmdPal-ci-test.pfx'
+          $cerPath = Join-Path $env:RUNNER_TEMP 'PlayniteCmdPal-ci-test.cer'
+
+          # Use .NET CertificateRequest instead of the Windows PKI cmdlet so certificate
+          # generation is deterministic on hosted Windows images and does not require a
+          # machine/user certificate-template provider.
+          Write-Host 'Generating ephemeral RSA key and code-signing request.'
+          $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+          $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+            $subject,
+            $rsa,
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pkcs1
+          )
+          $keyUsage = [System.Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new(
+            [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature,
+            $false
+          )
+          $request.CertificateExtensions.Add($keyUsage)
+          $oids = [System.Security.Cryptography.OidCollection]::new()
+          [void]$oids.Add([System.Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.3'))
+          $eku = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($oids, $false)
+          $request.CertificateExtensions.Add($eku)
+
+          Write-Host 'Creating self-signed test certificate.'
+          # Keep the public test signer valid beyond the 14-day artifact retention window.
+          $certificate = $request.CreateSelfSigned(
+            [DateTimeOffset]::UtcNow.AddMinutes(-5),
+            [DateTimeOffset]::UtcNow.AddDays(16)
+          )
+          Write-Host 'Exporting test certificate and private key to runner temporary storage.'
+          [System.IO.File]::WriteAllBytes(
+            $pfxPath,
+            $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $password)
+          )
+          [System.IO.File]::WriteAllBytes(
+            $cerPath,
+            $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
+          )
+          $certificate.Dispose()
+          $rsa.Dispose()
+
+          $loadedCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($pfxPath, $password)
+          if ($loadedCertificate.Subject -cne $subject -or -not $loadedCertificate.HasPrivateKey) {
+            throw 'Generated test-signing PFX failed subject/private-key validation.'
+          }
+          $loadedCertificate.Dispose()
+
+          Write-Host 'Trusting the public test certificate for package verification.'
+          $publicCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($cerPath)
+          $rootStore = [System.Security.Cryptography.X509Certificates.X509Store]::new(
+            [System.Security.Cryptography.X509Certificates.StoreName]::Root,
+            [System.Security.Cryptography.X509Certificates.StoreLocation]::LocalMachine
+          )
+          Write-Host 'Opening LocalMachine\Root certificate store.'
+          $rootStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+          Write-Host 'LocalMachine\Root certificate store opened.'
+          try {
+            $rootStore.Add($publicCertificate)
+            Write-Host 'Public test certificate added to LocalMachine\Root.'
+          }
+          finally {
+            $rootStore.Close()
+            $publicCertificate.Dispose()
+          }
+          $artifactCertDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\test-signing'
+          New-Item -ItemType Directory -Path $artifactCertDir -Force | Out-Null
+          Copy-Item -LiteralPath $cerPath -Destination (Join-Path $artifactCertDir 'PlayniteCmdPal-ci-test.cer')
+
+          "PLAYNITECMDPAL_MSIX_PFX_PASSWORD=$password" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RELEASE_TEST_CERT_PATH=$pfxPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host 'Ephemeral test certificate created and validated. It is not a production signing identity.'
+
+      - name: Run release preflight, build and strict package inspection
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python scripts/release/release_tool.py build `
+            --inventory artifacts/dependency-inventory.json `
+            --certificate-pfx "$env:RELEASE_TEST_CERT_PATH"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Release build/inspection failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Create the Microsoft Store upload package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expectations = Get-Content scripts/release/release_expectations.json -Raw | ConvertFrom-Json
+          $version = [string]$expectations.package.version
+          $appxRoot = Join-Path $PWD "artifacts/release/$version/appx"
+          $x64Name = [string]$expectations.architectures.'win-x64'.fileName
+          $arm64Name = [string]$expectations.architectures.'win-arm64'.fileName
+
+          $x64Packages = @(Get-ChildItem -Path $appxRoot -Recurse -File -Filter $x64Name)
+          $arm64Packages = @(Get-ChildItem -Path $appxRoot -Recurse -File -Filter $arm64Name)
+          if ($x64Packages.Count -ne 1 -or $arm64Packages.Count -ne 1) {
+            throw "Expected exactly one x64 package ($x64Name) and one ARM64 package ($arm64Name); found x64=$($x64Packages.Count), ARM64=$($arm64Packages.Count)."
+          }
+
+          $storeUploadDirectory = Join-Path $PWD "artifacts/release/$version/store-upload"
+          $stagingDirectory = Join-Path $storeUploadDirectory 'staging'
+          New-Item -ItemType Directory -Path $stagingDirectory -Force | Out-Null
+          Copy-Item -LiteralPath $x64Packages[0].FullName -Destination (Join-Path $stagingDirectory $x64Name)
+          Copy-Item -LiteralPath $arm64Packages[0].FullName -Destination (Join-Path $stagingDirectory $arm64Name)
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zipPath = Join-Path $storeUploadDirectory "PlayniteCmdPal_$($version)_x64_arm64.zip"
+          $uploadPath = [System.IO.Path]::ChangeExtension($zipPath, '.msixupload')
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            $stagingDirectory,
+            $zipPath,
+            [System.IO.Compression.CompressionLevel]::Optimal,
+            $false
+          )
+          Move-Item -LiteralPath $zipPath -Destination $uploadPath -Force
+
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($uploadPath)
+          try {
+            $entries = @($archive.Entries | ForEach-Object { $_.FullName } | Sort-Object)
+            $expectedEntries = @($x64Name, $arm64Name) | Sort-Object
+            if ($entries.Count -ne 2 -or (Compare-Object $expectedEntries $entries)) {
+              throw "The Store upload package must contain exactly the x64 and ARM64 MSIX files. Found: $($entries -join ', ')."
+            }
+          }
+          finally {
+            $archive.Dispose()
+          }
+
+          Remove-Item -LiteralPath $stagingDirectory -Recurse -Force
+          $uploadHash = Get-FileHash -LiteralPath $uploadPath -Algorithm SHA256
+          "$($uploadHash.Hash.ToLowerInvariant())  $(Split-Path $uploadPath -Leaf)" |
+            Set-Content -Path (Join-Path $storeUploadDirectory 'SHA256SUMS') -Encoding utf8
+
+          @(
+            '## Microsoft Store upload package',
+            "- File: $(Split-Path $uploadPath -Leaf)",
+            "- SHA-256: $($uploadHash.Hash)",
+            "- Included packages: $x64Name; $arm64Name",
+            '- Public symbols (.appxsym) are omitted; Microsoft documents them as optional.',
+            '- This .msixupload is for Partner Center submission only, not direct installation or a GitHub Release asset.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Build and package the Playnite companion plugin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\scripts\package-playnite-plugin.ps1 -Configuration Release
+          $package = 'artifacts/playnite-plugin/PlayniteCmdPalBridge.pext'
+          if (-not (Test-Path $package)) {
+            throw 'The Playnite companion .pext package was not created.'
+          }
+          $hash = (Get-FileHash $package -Algorithm SHA256).Hash
+          $checksumFile = Join-Path (Split-Path $package -Parent) 'SHA256SUMS'
+          "$($hash.ToLowerInvariant())  $(Split-Path $package -Leaf)" |
+            Set-Content -Path $checksumFile -Encoding utf8
+          @(
+            "PlayniteCmdPalBridge.pext SHA-256: $hash",
+            "PEXT checksum file: $checksumFile"
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Add release evidence to the workflow summary
+        if: always()
+        shell: pwsh
+        run: |
+          $expectations = Get-Content scripts/release/release_expectations.json -Raw | ConvertFrom-Json
+          $evidence = "artifacts/release/$($expectations.package.version)/evidence.md"
+          if (Test-Path $evidence) {
+            Get-Content $evidence | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          } else {
+            'No release evidence bundle was produced.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+      - name: Upload inventory, packages and inspection evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playnitecmdpal-release-candidate-${{ github.sha }}
+          path: |
+            artifacts/dependency-inventory.json
+            artifacts/release/**
+            artifacts/playnite-plugin/**
+            artifacts/test-signing/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  arm64-install-smoke:
+    name: Install and verify ARM64 MSIX on ARM64 Windows
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev')
+    needs: [release-candidate]
+    runs-on: windows-11-vs2026-arm
+    timeout-minutes: 20
+
+    steps:
+      - name: Download release-candidate artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: playnitecmdpal-release-candidate-${{ github.sha }}
+          path: downloaded
+
+      - name: Trust the ephemeral CI signing certificate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $certificate = Get-ChildItem downloaded -Recurse -Filter 'PlayniteCmdPal-ci-test.cer' | Select-Object -First 1
+          if (-not $certificate) {
+            throw 'The public test-signing certificate was not found in the release artifact.'
+          }
+          $publicCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certificate.FullName)
+          try {
+            foreach ($storeName in @(
+              [System.Security.Cryptography.X509Certificates.StoreName]::Root,
+              [System.Security.Cryptography.X509Certificates.StoreName]::TrustedPeople
+            )) {
+              $store = [System.Security.Cryptography.X509Certificates.X509Store]::new(
+                $storeName,
+                [System.Security.Cryptography.X509Certificates.StoreLocation]::LocalMachine
+              )
+              Write-Host "Opening LocalMachine\$storeName certificate store."
+              $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+              Write-Host "LocalMachine\$storeName certificate store opened."
+              try {
+                $store.Add($publicCertificate)
+                Write-Host "Public test certificate added to LocalMachine\$storeName."
+              }
+              finally {
+                $store.Close()
+              }
+            }
+          }
+          finally {
+            $publicCertificate.Dispose()
+          }
+          # The hosted ARM64 runner is not elevated. Trust the test signer without
+          # changing machine-wide Appx sideloading policy.
+          Write-Host "Using the runner's existing trusted-sideloading policy; no HKLM changes are made."
+
+      - name: Install, verify architecture and uninstall ARM64 package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(Get-ChildItem downloaded -Recurse -Filter '*arm64*.msix')
+          if ($packages.Count -ne 1) {
+            throw "Expected exactly one ARM64 MSIX package, found $($packages.Count)."
+          }
+
+          Add-AppxPackage -Path $packages[0].FullName -ErrorAction Stop
+          $installed = Get-AppxPackage -Name 'werdscopez7347.PlayniteforCommandPalette'
+          if (-not $installed) {
+            throw 'The ARM64 package did not register after installation.'
+          }
+          if ($installed.Architecture.ToString() -ne 'Arm64') {
+            throw "Expected Arm64 package architecture, found $($installed.Architecture)."
+          }
+          if ($installed.Status.ToString() -ne 'Ok') {
+            throw "Unexpected installed package status: $($installed.Status)."
+          }
+          if ($installed.PackageFamilyName -ne 'werdscopez7347.PlayniteforCommandPalette_h6xahvfhevryj') {
+            throw "Unexpected package family name: $($installed.PackageFamilyName)."
+          }
+          if (-not (Test-Path (Join-Path $installed.InstallLocation 'PlayniteCmdPal.exe'))) {
+            throw 'The installed package does not contain PlayniteCmdPal.exe.'
+          }
+
+          @(
+            '## ARM64 package installation smoke test',
+            "- Package: $($installed.PackageFullName)",
+            "- Architecture: $($installed.Architecture)",
+            "- Status: $($installed.Status)",
+            "- Package family: $($installed.PackageFamilyName)",
+            '- Install and registration: passed'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+          Remove-AppxPackage -Package $installed.PackageFullName
+          if (Get-AppxPackage -Name 'werdscopez7347.PlayniteforCommandPalette') {
+            throw 'The ARM64 package remained registered after uninstall.'
+          }
+          'ARM64 package uninstall and registration cleanup: passed' |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
