@@ -156,6 +156,9 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("gh release upload", self.workflow)
         self.assertIn("--clobber", self.workflow)
         self.assertIn("--artifact-directory release-assets", self.workflow)
+        self.assertIn('releases?per_page=100', self.workflow)
+        self.assertIn('select(.tag_name == $tag and .draft == true)', self.workflow)
+        self.assertNotIn('releases/tags/$RELEASE_TAG', self.workflow)
 
 
 if __name__ == "__main__":
