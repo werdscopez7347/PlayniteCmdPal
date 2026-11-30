@@ -213,7 +213,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 : await _catalog.GetAsync(cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var companionPluginInstalled = catalog.IsAvailable || CompanionPluginInstallationDetector.IsInstalled();
+            var companionPluginInstalled = CompanionPluginInstallationDetector.IsInstalled();
 
             // A normal search/pin refresh reuses validated artwork. Only an explicit
             // catalog refresh should invalidate artwork references and force disk resolution.
@@ -299,9 +299,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         IReadOnlyCollection<string> favoriteIds,
         bool companionPluginInstalled)
     {
-        _companionPluginSetupItem.Subtitle = companionPluginInstalled
-            ? "Download and installation instructions"
-            : "Required plugin not detected — setup needed";
+        _companionPluginSetupItem.Subtitle = "Download and installation instructions";
         if (!catalog.IsAvailable)
         {
             if (!companionPluginInstalled)
@@ -324,10 +322,18 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             var snapshotWarningItem = CreateStatusItem(
                 message + " Keep Playnite running, then select Refresh Playnite catalog to retry.");
             snapshotWarningItem.Icon = new IconInfo("\uE7BA");
-            return ([snapshotWarningItem], Array.Empty<(ListItem Item, GameEntry Game)>());
+            return (
+                [
+                    snapshotWarningItem,
+                    _companionPluginSetupItem,
+                ],
+                Array.Empty<(ListItem Item, GameEntry Game)>());
         }
 
-        var items = CreateViewItems(mode);
+        // Keep setup and troubleshooting instructions reachable even after detection
+        // succeeds or a valid catalog is available.
+        var items = new List<IListItem> { _companionPluginSetupItem };
+        items.AddRange(CreateViewItems(mode));
         if (catalog.IsStale)
         {
             items.Add(CreateStatusItem("The Playnite catalog is over 24 hours old. Open Playnite to refresh it."));
