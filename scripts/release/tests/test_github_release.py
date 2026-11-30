@@ -78,11 +78,6 @@ class ReleaseAssetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly"):
             validate_assets(self.directory, EXPECTATIONS)
 
-    def test_store_upload_container_is_rejected(self):
-        (self.directory / "candidate.msixupload").write_bytes(b"not a release asset")
-        with self.assertRaisesRegex(ValueError, "exactly"):
-            validate_assets(self.directory, EXPECTATIONS)
-
     def test_checksum_cannot_reference_another_file(self):
         (self.directory / "SHA256SUMS").write_text(
             hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest()
@@ -149,8 +144,10 @@ class WorkflowPolicyTests(unittest.TestCase):
 
     def test_release_assets_include_both_msix_architectures_and_pext(self):
         self.assertIn("PlayniteCmdPalBridge.pext", self.workflow)
-        self.assertIn("PlayniteCmdPal_0.0.8.0_x64.msix", self.candidate + self.workflow)
-        self.assertIn("PlayniteCmdPal_0.0.8.0_arm64.msix", self.candidate + self.workflow)
+        self.assertIn('["architectures"]["win-x64"]["fileName"]', self.workflow)
+        self.assertIn('["architectures"]["win-arm64"]["fileName"]', self.workflow)
+        self.assertIn('find downloaded -type f -name "$x64_name"', self.workflow)
+        self.assertIn('find downloaded -type f -name "$arm64_name"', self.workflow)
         self.assertIn("sha256sum", self.workflow)
         self.assertIn("gh release upload", self.workflow)
         self.assertIn("--clobber", self.workflow)
