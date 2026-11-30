@@ -41,7 +41,7 @@ The previous WERD-81 candidate was version 0.0.8.0:
 - Record the new package filenames, versions, source commit, signer subject, tool versions, inspection results, and SHA-256 hashes.
 - Replace the historical hashes in the release record only after the new evidence bundle passes.
 
-PR #50 also adds a CI step to package the x64 and ARM64 MSIX files into a Partner Center `.msixupload` file and write a PEXT-only `SHA256SUMS` file for the eventual GitHub Release. This is automation, not completed evidence: the workflow must pass, and the uploaded artifact must be checked for both architecture packages and its recorded SHA-256 before this Store-package gate is considered satisfied.
+PR #50 adds CI packaging for both architecture-specific MSIX files and the Partner Center `.msixupload`. The GitHub Release asset set is the PEXT, x64 MSIX, ARM64 MSIX, and a `SHA256SUMS` manifest covering all three binaries. The `.msixupload` remains a separate Partner Center submission artifact. Validate the exact candidate files and all three recorded hashes before publication.
 
 ### 2. Repeat lifecycle validation on the final rebuilt package
 
@@ -56,7 +56,7 @@ The refreshed dependency audit reports five review flags, but WERD-78's checked 
 ### 4. Complete the actual distribution sources
 
 - **Microsoft Store:** Reconfirm the package identity in the Partner Center product dashboard, produce the Store submission bundle from the final version, complete package validation and certification, and record the real product ID and Store URL. Store-managed production signing occurs after certification; the local test certificate is not a production signing identity.
-- **GitHub Releases:** Define and validate the direct-download trust/signing approach separately from Store signing. Publish only the newly inspected artifacts after approval.
+- **GitHub Releases:** Publish the inspected x64 and ARM64 MSIX packages, companion PEXT, and three-file checksum manifest after approval. The CI test signature is not a production trust identity; the Store remains the recommended installation route.
 - **WinGet:** Select and verify the actual package identifier, installer URL, architecture declarations, hashes, upgrade/uninstall behavior, and the `windows-commandpalette-extension` discovery tag. No guessed package ID or URL is acceptable.
 - **Command Palette Gallery:** Replace the unlisted template placeholders only after at least one supported install source is live. Validate the final metadata and icon against the current official schema, ensure the source identifier resolves to the actual package, then prepare the separate PR to `microsoft/CmdPal-Extensions`. The Gallery is a catalogue, not a binary host.
 

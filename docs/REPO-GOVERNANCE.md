@@ -95,7 +95,7 @@ The workflows also declare minimal top-level permissions, use `persist-credentia
 - Discussions: **disabled**.
 - Wiki: disabled. Issues and Projects: enabled.
 - The root `LICENSE` is committed and applies the MIT License to PlayniteCmdPal-authored material. Third-party code, assets, SDKs, trademarks, and dependencies retain their own terms; see [Licensing and release readiness](LICENSING-AND-RELEASE.md) and `third-party/THIRD-PARTY-NOTICES.md`. Public visibility alone does not grant permission to reuse third-party material.
-- Version tags and GitHub Releases are created by the manual, approval-gated workflow after a successful exact-commit Release Candidate run; maintainers do not create version tags manually.
+- Version tags and GitHub Releases are created by the manual, approval-gated workflow after a successful exact-commit Release Candidate run; maintainers do not create version tags manually. Each public GitHub Release contains the PEXT, x64 MSIX, ARM64 MSIX, and SHA256SUMS covering all three binaries; the Partner Center .msixupload and CI evidence remain outside the release.
 - Automatic deletion of merged head branches is not recorded here as verified.
 
 ## CI status badges
