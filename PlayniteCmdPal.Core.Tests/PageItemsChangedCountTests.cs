@@ -13,7 +13,7 @@ public sealed class PageItemsChangedCountTests
             preserveItems: true,
             forceRefresh: false,
             refreshInterrupted: true,
-            retainedItemCount,
+            retainedItemCount: retainedItemCount,
             replacementItemCount: 0);
 
         Assert.Equal(retainedItemCount, count);
