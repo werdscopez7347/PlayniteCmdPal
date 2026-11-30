@@ -118,6 +118,12 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("CI workflow run:", self.workflow)
         self.assertIn("CI_RUN_ID:", self.workflow)
 
+    def test_release_assets_are_staged_without_candidate_build_intermediates(self):
+        self.assertIn("mkdir release-assets", self.workflow)
+        self.assertIn("cp -- downloaded/playnite-plugin/PlayniteCmdPalBridge.pext downloaded/playnite-plugin/SHA256SUMS release-assets/", self.workflow)
+        self.assertIn("--artifact-directory release-assets", self.workflow)
+        self.assertIn('gh release create "$RELEASE_TAG" release-assets/PlayniteCmdPalBridge.pext release-assets/SHA256SUMS', self.workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
