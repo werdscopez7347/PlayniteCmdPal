@@ -247,14 +247,15 @@ jobs:
           remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
           x64_test_name="${x64_name%.msix}_test-signed.msix"
           arm64_test_name="${arm64_name%.msix}_test-signed.msix"
-          expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
+          base_expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
+          store_expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
           actual_names="$(jq -r '.[].name' <<< "$remote_assets" | sort)"
-          if [[ "$actual_names" != "$expected_names" ]]; then
-            echo "::error::The GitHub Release must contain exactly the PEXT, both MSIX packages, and SHA256SUMS. Found: $actual_names"
+          if [[ "$actual_names" != "$base_expected_names" && "$actual_names" != "$store_expected_names" ]]; then
+            echo "::error::The GitHub Release must contain either the four validated test-signed assets or the complete six-asset Store-signed set. Found: $actual_names"
             exit 1
           fi
 
-          for asset_name in PlayniteCmdPalBridge.pext "$x64_test_name" "$arm64_test_name" SHA256SUMS; do
+          for asset_name in PlayniteCmdPalBridge.pext "$x64_test_name" "$arm64_test_name"; do
             local_digest="sha256:$(sha256sum "release-assets/$asset_name" | awk '{print $1}')"
             remote_digest="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .digest // empty' <<< "$remote_assets")"
             asset_state="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .state // empty' <<< "$remote_assets")"
@@ -263,7 +264,25 @@ jobs:
               exit 1
             fi
           done
-          echo "Verified all four remote release assets and their SHA-256 digests."
+
+          if [[ "$actual_names" == "$base_expected_names" ]]; then
+            local_digest="sha256:$(sha256sum release-assets/SHA256SUMS | awk '{print $1}')"
+            remote_digest="$(jq -r '[.[] | select(.name == "SHA256SUMS")] | first | .digest // empty' <<< "$remote_assets")"
+            if [[ "$remote_digest" != "$local_digest" ]]; then
+              echo "::error::The initial SHA256SUMS does not match the exact-commit candidate."
+              exit 1
+            fi
+          else
+            for asset_name in "$x64_name" "$arm64_name" SHA256SUMS; do
+              remote_digest="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .digest // empty' <<< "$remote_assets")"
+              asset_state="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .state // empty' <<< "$remote_assets")"
+              if [[ "$asset_state" != "uploaded" || ! "$remote_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                echo "::error::Store-signed asset or final checksum manifest $asset_name is missing or has no verified GitHub digest."
+                exit 1
+              fi
+            done
+          fi
+          echo "Verified the release asset set and GitHub SHA-256 digests."
 
       - name: Require configured reviewer protection before publication
         if: ${{ inputs.action == 'publish' && steps.release.outputs.state == 'draft' }}
