@@ -16,12 +16,14 @@ This assessment concerns a WinGet Community Repository manifest that downloads a
 - The Store promotion workflow downloads packages for Store product ID `9NJHQ2QW93NK`, checks package identity/version/architecture and the presence of the embedded signature, promotes them to the standard filenames, and verifies uploaded asset digests against the local files.
 - Release API SHA-256 digests currently recorded for the standard installers:
 
-| Architecture | Versioned installer URL | SHA-256 |
-|---|---|---|
-| x64 | [PlayniteCmdPal_0.0.9.0_x64.msix](https://github.com/werdscopez7347/PlayniteCmdPal/releases/download/v0.0.9/PlayniteCmdPal_0.0.9.0_x64.msix) | `f28ac2ce9a7fe05d4bdc76d62d8403bf0dfeacb5aea56aa37325d5eecf6a1478` |
-| ARM64 | [PlayniteCmdPal_0.0.9.0_arm64.msix](https://github.com/werdscopez7347/PlayniteCmdPal/releases/download/v0.0.9/PlayniteCmdPal_0.0.9.0_arm64.msix) | `4753284b7c43432519b5c26c88dc3897d9b1680c6b470acb86e8676c8a812ac4` |
+| Architecture | Installer SHA-256 | Embedded `AppxSignature.p7x` SHA-256 | Windows signature verification |
+|---|---|---|---|
+| x64 | `f28ac2ce9a7fe05d4bdc76d62d8403bf0dfeacb5aea56aa37325d5eecf6a1478` | `17bab54e8d2d58557c642052d540382bce819b6036327a41ae596c9edcfbc76b` | Passed with Windows SDK `signtool verify /pa /all /v` |
+| ARM64 | `4753284b7c43432519b5c26c88dc3897d9b1680c6b470acb86e8676c8a812ac4` | `dc004e2021e84c332f4ead5be4cb8e0183c84ab8b73b267573d7a7161a828571` | Passed with Windows SDK `signtool verify /pa /all /v` |
 
-These values are release metadata evidence. Before manifest submission, independently download both files, recompute the installer hashes, verify the MSIX signature chain on Windows, and calculate each embedded `AppxSignature.p7x` hash for the manifest's `SignatureSha256` field.
+**Verification record (2026-12-01):** Both standard release assets were downloaded to the maintainer's Windows 11 x64 laptop. Locally recomputed installer hashes exactly match the GitHub Release API digests above. Both MSIX files passed `signtool verify /pa /all /v` with zero warnings and zero errors, without importing the CI test certificate. Both signature chains terminate at Microsoft Root Certificate Authority 2011 through Microsoft Marketplace CA; both signatures carry verified timestamps. Package inspection confirmed identity `werdscopez7347.PlayniteforCommandPalette`, publisher `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, version `0.0.9.0`, and the expected x64/arm64 architecture.
+
+The hashes above are now independently verified and are the values used by the draft WinGet installer manifest. This host-level signature verification does not substitute for clean-VM WinGet lifecycle testing.
 
 ## Package and installation model
 
