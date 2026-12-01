@@ -192,4 +192,17 @@ jobs:
               exit 1
             fi
           done
+          release_body="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""')"
+          if ! grep -Fq "The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed" <<< "$release_body"; then
+            {
+              printf '%s\n\n' "$release_body"
+              cat <<'NOTES'
+          ## Package signatures and downloads
+
+          The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed packages and are the recommended direct downloads. The separate `_test-signed.msix` files are CI test-signed alternatives retained for diagnostics and fallback testing; Windows does not trust their ephemeral CI signer by default. `SHA256SUMS` covers the companion PEXT and all four MSIX packages.
+          NOTES
+            } > release-notes-with-store-assets.md
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-store-assets.md
+          fi
+
           echo "Promoted Store-signed MSIX packages to the default filenames; retained both CI test-signed alternatives."
