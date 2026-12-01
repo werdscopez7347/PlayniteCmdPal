@@ -115,7 +115,7 @@ The current audit in [Licensing and release readiness](LICENSING-AND-RELEASE.md)
 
 7. **Clean-machine and integration acceptance:** WERD-82 records x64 clean-VM install/first launch, upgrade/state retention, uninstall/preservation, forward recovery and local downgrade on Windows 11 Pro 26H2 build 26300.9974 with PowerToys 0.102.3101 and Playnite 10.65. This does not validate ARM64 runtime activation, Store certification, or WinGet rollback. WERD-69's independent Windows 11 automated build/test run passed, but the latest issue comment still lists installed-host deployment/discovery, bridge install/catalog refresh, and real-library search/launch checks as remaining. Reconcile the WERD-69/WERD-82 Linear acceptance checklists against their evidence.
 
-A successful CI build does not clear the separate public-release obligations above. Do not publish a binary or submit a Gallery listing until the release checklist is satisfied.
+A successful CI build does not clear the separate release obligations above. Do not publish a new binary or submit a Gallery listing until its channel-specific checklist is satisfied and the maintainer has approved that exact external publication.
 
 ### Windows SDK projection-package update — 2026-11-08
 
@@ -173,7 +173,8 @@ Before the first public release, the maintainer must confirm:
 - [ ] A fresh current-tree x64 and ARM64 build passes strict inspection and new hashes are recorded; the 2026-11-19 hashes below are historical and superseded after PR #43.
 - [ ] Repeat WERD-69/82 integration and lifecycle validation in the existing disposable Windows 11 x64 VM against the exact current candidate; record Command Palette discovery, PEXT bridge installation/catalog refresh, 47-game search/launch, upgrade/state retention, uninstall/data preservation, recovery and genuine screenshots. Prior package hashes are historical. ARM64 package installation is covered by CI, but ARM64 Command Palette host activation remains untested.
 - [ ] Release notes, the [support matrix](SUPPORT-MATRIX.md), support/troubleshooting instructions, version, hashes, and notices are complete.
-- [ ] The Gallery metadata uses the real Store product ID, validates against the current schema, and has a matching icon; submit only after the Store listing is live.
+- [x] The Gallery staging metadata uses the confirmed live Store product ID `9NJHQ2QW93NK`; its fields have been checked against the current Gallery schema and the source icon is a 256×256 PNG (5,484 bytes). The metadata remains `listed: false`.
+- [ ] Do not open the Gallery PR until WinGet community PR [#493772](https://github.com/microsoft/winget-pkgs/pull/493772) is merged; then re-check the current guide/schema and obtain the maintainer's go-ahead. Keep the Gallery install source Store-only unless separately approved.
 - [ ] The maintainer approves the public release and the separate Gallery contribution; any required Microsoft CLA is completed.
 
 Until every required item is checked, the project remains **prepared for review, not ready to publish**.
