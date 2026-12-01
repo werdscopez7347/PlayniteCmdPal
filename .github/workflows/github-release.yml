@@ -284,6 +284,9 @@ jobs:
     if: ${{ inputs.action == 'publish' && needs.validate.outputs.release_state == 'draft' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
     environment:
       name: github-release-publication
       url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.validate.outputs.release_tag }}
@@ -308,3 +311,20 @@ jobs:
           fi
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
           echo "Published $RELEASE_TAG after protected-environment approval."
+
+      - name: Dispatch Store asset promotion when Store distribution is enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORE_RELEASES_ENABLED: ${{ vars.STORE_RELEASES_ENABLED }}
+          RELEASE_TAG: ${{ needs.validate.outputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${STORE_RELEASES_ENABLED:-false}" == "true" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/store-msix-release.yml/dispatches" \
+              -f ref=main \
+              -f "inputs[release_tag]=$RELEASE_TAG"
+            echo "Dispatched Microsoft Store-signed MSIX promotion for $RELEASE_TAG."
+          else
+            echo "Store asset promotion was not dispatched. Set repository variable STORE_RELEASES_ENABLED=true after the matching Store package is public."
+          fi
