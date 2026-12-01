@@ -66,22 +66,28 @@ jobs:
 
           x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
           arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
-          x64_store_name="${x64_name%.msix}_store-signed.msix"
-          arm64_store_name="${arm64_name%.msix}_store-signed.msix"
+          x64_store_prefix="${x64_name%.msix}_store-signed"
+          arm64_store_prefix="${arm64_name%.msix}_store-signed"
           x64_test_name="${x64_name%.msix}_test-signed.msix"
           arm64_test_name="${arm64_name%.msix}_test-signed.msix"
 
           mkdir release-assets
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets
 
-          # Do not touch the published release unless the action has downloaded both
-          # Store architectures for the exact package version represented by the tag.
-          for name in PlayniteCmdPalBridge.pext "$x64_store_name" "$arm64_store_name"; do
-            if [[ ! -s "release-assets/$name" ]]; then
-              echo "::error::Required asset $name is missing. The Store's latest package may not match $RELEASE_TAG, or Store distribution may not be live yet. Existing release assets were left unchanged."
-              exit 1
-            fi
-          done
+          # The Marketplace action preserves the extension casing from Store's CDN
+          # (commonly .Msix), so resolve the two temporary assets case-insensitively.
+          mapfile -t x64_store_matches < <(find release-assets -maxdepth 1 -type f -iname "$x64_store_prefix.msix" -printf '%f')
+          mapfile -t arm64_store_matches < <(find release-assets -maxdepth 1 -type f -iname "$arm64_store_prefix.msix" -printf '%f')
+          if [[ "${#x64_store_matches[@]}" -ne 1 || "${#arm64_store_matches[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one Store-signed x64 and ARM64 package for $RELEASE_TAG. The Store's latest package may not match the requested tag, or Store distribution may not be live. Existing release assets were left unchanged."
+            exit 1
+          fi
+          x64_store_name="${x64_store_matches[0]}"
+          arm64_store_name="${arm64_store_matches[0]}"
+          if [[ ! -s "release-assets/PlayniteCmdPalBridge.pext" ]]; then
+            echo "::error::The published release is missing its companion PEXT."
+            exit 1
+          fi
 
           # Backward compatibility for releases created before CI assets were explicitly
           # labelled. On the first successful Store upload, preserve those original
