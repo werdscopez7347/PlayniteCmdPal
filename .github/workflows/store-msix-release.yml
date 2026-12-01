@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag and .draft == false)] | first | .id // empty')"
+          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag and .draft == false)] | first | .id // empty')"
           if [[ -z "$release_id" ]]; then
             echo "::error::No published GitHub Release exists for $RELEASE_TAG."
             exit 1
