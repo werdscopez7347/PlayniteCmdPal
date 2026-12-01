@@ -8,9 +8,30 @@
 [![Windows CI](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/codeql.yml)
 
+[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_readme)
+
 Search and launch games from a Playnite library through Microsoft PowerToys Command Palette.
 
-> **Status (2026-11-29):** The unified Playnite page, search/launch flow, catalog bridge, and companion Playnite plugin are implemented. Independent Windows 11 automated build/test validation is recorded in WERD-69; its remaining installed-host integration checks are still being reconciled. WERD-82 records clean-VM install, first launch, upgrade/state retention, uninstall/preservation, and forward-recovery/downgrade validation on x64 with PowerToys 0.102.3101 and Playnite 10.65. The prior 0.0.8.0 x64/ARM64 MSIX hashes are historical only: PR #43 changed shipped third-party notices, so a fresh current-tree build and strict inspection are required. Store identity values are configured, but the Partner Center product ID, Store bundle/submission/certification, direct-download signing model, and public install source are not complete. The Gallery metadata remains unlisted and is being prepared for a Store-only install source; WinGet is deferred until its installer and trust model are validated for this packaged COM extension. No public release has been published. See [release packaging](docs/RELEASE-PACKAGING.md), the [support matrix](docs/SUPPORT-MATRIX.md), the [0.0.8 release-notes draft](docs/RELEASE-NOTES-0.0.8.md), the [privacy notice](PRIVACY.md), and the [current go/no-go review](docs/RELEASE-GO-NO-GO.md).
+> **Status (2026-12-01):** The initial release is published on the [Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) (Product ID: `9NJHQ2QW93NK`). Install the app from the Store; the [Windows Store deep link](ms-windows-store://pdp/?productid=9NJHQ2QW93NK) is also available. The required Playnite companion plugin is distributed separately as [PlayniteCmdPalBridge.pext](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext) through [GitHub Releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases). GitHub Release MSIX attachments are CI test-signed and are not the recommended installation route; use the Microsoft Store package. WinGet remains deferred, and a Command Palette Extension Gallery listing is a separate follow-up. See [release packaging](docs/RELEASE-PACKAGING.md), the [support matrix](docs/SUPPORT-MATRIX.md), the [privacy notice](PRIVACY.md), and the [post-release go/no-go record](docs/RELEASE-GO-NO-GO.md).
+
+## Install
+
+[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_readme)
+
+Install the app from the [Microsoft Store web listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK), or open it in the Microsoft Store app with `ms-windows-store://pdp/?productid=9NJHQ2QW93NK`.
+
+The app requires:
+- Windows with Microsoft PowerToys installed and Command Palette enabled.
+- Playnite Desktop.
+- The separate **PlayniteCmdPalBridge** companion plugin.
+
+Install the companion plugin before using the library:
+1. [Download PlayniteCmdPalBridge.pext](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext).
+2. Drag the downloaded `.pext` file onto the Playnite Desktop window and confirm the installation prompt.
+3. Restart Playnite.
+4. Install/open Playnite for Command Palette from the Microsoft Store, open PowerToys Command Palette, and search for **Playnite**.
+
+The companion plugin exports the local Playnite catalog used by the app. It is a separate dependency and is not included in the Store MSIX.
 
 ## Goal
 

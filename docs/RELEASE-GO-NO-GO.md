@@ -1,3 +1,5 @@
+> **Current status (2026-12-01):** This document preserves the historical 2026-11-29 NO-GO review; that decision is superseded for the initial Microsoft Store launch. The Store submission for Product ID `9NJHQ2QW93NK` has since been certified and published at https://apps.microsoft.com/detail/9NJHQ2QW93NK. The companion PEXT and release artifacts are published in [GitHub Release v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9). This addendum does not rewrite the evidence or decisions recorded below. Post-publication installation/integration checks remain, and WinGet plus the Command Palette Extension Gallery are separate follow-up work.
+
 # Public release go/no-go review
 
 **Review date:** 2026-11-29  
