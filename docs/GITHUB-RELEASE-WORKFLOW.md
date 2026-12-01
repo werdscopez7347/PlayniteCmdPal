@@ -6,12 +6,12 @@
 
 After the Store-package promotion workflow succeeds, every GitHub Release contains exactly these six assets:
 
-- `PlayniteCmdPalBridge.pext` — companion plugin installed separately in Playnite.
-- `PlayniteCmdPal_0.0.9.0_x64.msix` — **default x64 download; Microsoft Store-signed**.
-- `PlayniteCmdPal_0.0.9.0_arm64.msix` — **default ARM64 download; Microsoft Store-signed**.
-- `PlayniteCmdPal_0.0.9.0_x64_test-signed.msix` — optional CI test-signed x64 package.
-- `PlayniteCmdPal_0.0.9.0_arm64_test-signed.msix` — optional CI test-signed ARM64 package.
-- `SHA256SUMS` — SHA-256 checksums for the PEXT and all four MSIX packages.
+- `PlayniteCmdPalBridge.pext` ΓÇö companion plugin installed separately in Playnite.
+- `PlayniteCmdPal_0.0.9.0_x64.msix` ΓÇö **default x64 download; Microsoft Store-signed**.
+- `PlayniteCmdPal_0.0.9.0_arm64.msix` ΓÇö **default ARM64 download; Microsoft Store-signed**.
+- `PlayniteCmdPal_0.0.9.0_x64_test-signed.msix` ΓÇö optional CI test-signed x64 package.
+- `PlayniteCmdPal_0.0.9.0_arm64_test-signed.msix` ΓÇö optional CI test-signed ARM64 package.
+- `SHA256SUMS` ΓÇö SHA-256 checksums for the PEXT and all four MSIX packages.
 
 The filenames are derived from `scripts/release/release_expectations.json`; the examples above reflect version 0.0.9. The test-signed packages are signed with an ephemeral CI certificate and are not trusted by a normal Windows installation by default. They are retained for diagnostics and fallback testing, not presented as the recommended install.
 
@@ -22,14 +22,14 @@ Before Store promotion completes, a newly prepared draft contains the PEXT, both
 1. Merge the intended release into `main`. Do not create a tag manually.
 2. The Release Candidate workflow starts automatically on the main push. It builds and inspects both MSIX architectures, creates the Store upload container, packages the companion PEXT, uploads the exact-commit artifact, and runs the ARM64 install/uninstall smoke test.
 3. Wait for the complete Release Candidate workflow to succeed. Its artifact is named `playnitecmdpal-release-candidate-<main-commit-sha>`.
-4. Open Actions → Create GitHub Release → Run workflow. Select branch `main` and action `prepare`. There is no tag input.
+4. Open Actions ΓåÆ Create GitHub Release ΓåÆ Run workflow. Select branch `main` and action `prepare`. There is no tag input.
 5. The workflow reads `package.semverVersion` and both architecture filenames from `scripts/release/release_expectations.json`, then finds a successful Release Candidate run and artifact for the exact tagged source commit.
 6. The workflow stages the PEXT and both CI test-signed MSIX packages under the explicit `_test-signed` filenames, generates `SHA256SUMS`, and validates the exact four-file draft asset set.
 7. The workflow creates the version tag when needed and creates an editable draft with generated notes and those four assets. It records the source commit and candidate workflow run URL in the notes.
 8. Review the draft title, notes, and four initial assets. The two MSIX files are explicitly labelled CI test-signed alternatives. Retain the source commit and CI workflow-run provenance in the release description.
 9. Run Create GitHub Release again from `main`, this time with action `publish`. The workflow verifies the tag, exact-commit candidate artifact, allowed asset set, checksums/provenance and remote asset digests.
 10. GitHub pauses the publication job for approval in the protected `github-release-publication` environment. Once approved, the workflow publishes the draft.
-11. Once the matching package version is publicly available from Microsoft Store, run Actions → Upload Microsoft Store-signed MSIX packages → Run workflow on `main`, with the matching release tag (for example, `v0.0.9`). If repository variable `STORE_RELEASES_ENABLED=true` is configured for that exact release, the publish workflow dispatches this step automatically. The Store workflow uses Product ID `9NJHQ2QW93NK` and the pinned Marketplace action revision. It downloads the Store packages, checks package identity/version/architecture and the presence of embedded MSIX signatures, promotes them to the standard filenames, preserves the CI packages with `_test-signed` suffixes, and regenerates `SHA256SUMS` for all five binaries.
+11. Once the matching package version is publicly available from Microsoft Store, run Actions ΓåÆ Upload Microsoft Store-signed MSIX packages ΓåÆ Run workflow on `main`, with the matching release tag (for example, `v0.0.9`). If repository variable `STORE_RELEASES_ENABLED=true` is configured for that exact release, the publish workflow dispatches this step automatically. The Store workflow uses Product ID `9NJHQ2QW93NK` and the pinned Marketplace action revision. It downloads the Store packages, checks package identity/version/architecture and the presence of embedded MSIX signatures, promotes them to the standard filenames, preserves the CI packages with `_test-signed` suffixes, and regenerates `SHA256SUMS` for all five binaries.
 
 ## Store upload automation
 
@@ -58,11 +58,11 @@ The Store upload workflow is deliberately gated because the Marketplace action d
 
 ## One-time environment configuration
 
-In repository Settings → Environments, configure the environment named `github-release-publication` with at least one required reviewer authorized to approve public releases. The workflow checks the environment API and fails closed if a non-empty required-reviewer rule is absent. The environment approval is the actual publication gate; the preparation action does not use this environment.
+In repository Settings ΓåÆ Environments, configure the environment named `github-release-publication` with at least one required reviewer authorized to approve public releases. The workflow checks the environment API and fails closed if a non-empty required-reviewer rule is absent. The environment approval is the actual publication gate; the preparation action does not use this environment.
 
 ## Troubleshooting
 
-- Release Candidate does not appear: open Actions → Release Candidate and inspect the run triggered by the main push. The workflow is a separate, visible Actions workflow.
+- Release Candidate does not appear: open Actions ΓåÆ Release Candidate and inspect the run triggered by the main push. The workflow is a separate, visible Actions workflow.
 - Candidate is still running or failed: wait for it to finish or inspect the failing job. Do not start release preparation until the entire workflow, including ARM64 smoke test, succeeds.
 - Store upload workflow cannot find a matching release: confirm that the latest publicly available Store package version matches the release tag's first three version components.
 - Store package validation fails: do not replace the existing release assets. Inspect the Store package version, identity, architecture and embedded signature before retrying.

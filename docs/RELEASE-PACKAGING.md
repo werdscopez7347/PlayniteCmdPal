@@ -1,6 +1,6 @@
 # Release packaging and Command Palette Gallery readiness
 
-**Status (2026-12-01): Initial Microsoft Store release published.** The Store listing for Product ID `9NJHQ2QW93NK` is live at https://apps.microsoft.com/detail/9NJHQ2QW93NK. The Store is the primary install channel. GitHub Release [v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) publishes the separate Playnite companion PEXT, checksum manifest, and architecture-specific CI test-signed MSIX artifacts. The PEXT remains a required separate install; use the Store listing for the app itself. WinGet remains deferred, and a Command Palette Extension Gallery listing remains a separate follow-up. The earlier WERD-83 GO decision authorized release promotion; the Store publication is now complete.
+**Status (2026-12-01): Initial Microsoft Store release published.** The live Store listing is [Playnite for Command Palette](https://apps.microsoft.com/detail/9NJHQ2QW93NK). GitHub Release [v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) contains the companion PEXT, checksums, standard Microsoft Store-signed x64/ARM64 MSIX downloads, and separately labelled CI test-signed alternatives. Microsoft Store remains primary. WERD-92 tracks the WinGet manifest and lifecycle validation using only the standard Store-signed assets; WinGet is not yet submitted.
 
 This document is the release checklist for PlayniteCmdPal. It supersedes the generic examples in the publish-extension skill where those examples conflict with this repository's actual package, manifest, or licensing review.
 
@@ -10,7 +10,7 @@ This repository produces two different Windows artifacts:
 
 | Artifact | Project / script | Purpose | Distribution status |
 |---|---|---|---|
-| Command Palette extension | `PlayniteCmdPal/PlayniteCmdPal.csproj`, `PlayniteCmdPal/Package.appxmanifest` | The MSIX-packaged out-of-process Command Palette extension | Published through the Microsoft Store; primary installation channel |
+| Command Palette extension | `PlayniteCmdPal/PlayniteCmdPal.csproj`, `PlayniteCmdPal/Package.appxmanifest` | The MSIX-packaged out-of-process Command Palette extension | Published through Microsoft Store; standard Store-signed x64/ARM64 GitHub Release downloads are available |
 | Playnite companion plugin | `PlayniteCmdPal.PlaynitePlugin/`, `scripts/package-playnite-plugin.ps1` | Exports the Playnite catalog snapshot consumed by the CmdPal extension; produces a Playnite `.pext` | Separate companion artifact published in the GitHub Release alongside both architecture-specific MSIX packages; users install it separately in Playnite; **not** a Gallery install source |
 
 Do not upload `PlayniteCmdPalBridge.pext` to the Store or list it as the Command Palette extension's Gallery install source. The Gallery installs the CmdPal extension, not its companion Playnite bridge.
@@ -21,11 +21,11 @@ The CmdPal project is an MSIX/packaged extension. Its project targets `net10.0-w
 
 Microsoft's current guidance says the Extension Gallery is a curated catalogue, not a hosting service. Each listing must point to an extension already published through one of the supported install sources: Microsoft Store or WinGet. Microsoft currently recommends the Store; WinGet is also supported when its manifest uses the `windows-commandpalette-extension` tag.
 
-**Initial distribution decision: Microsoft Store is the primary install channel.** The release workflow packages the x64 and ARM64 architecture-specific MSIX files into one `.msixupload` container for Partner Center. This is a Store-submission container, not an installable MSIX bundle; the Store selects the package best suited to each device. GitHub Releases publish the Microsoft Store-signed x64 and ARM64 MSIX packages under the standard architecture filenames when the matching Store version is available, plus explicitly labelled `_test-signed.msix` CI alternatives, the companion Playnite `.pext`, and a `SHA256SUMS` manifest covering all five binaries. Until Store promotion completes, the release contains only the CI test-signed packages and the standard filenames are not used for them. The Store-signed files are the default direct-download choice; CI test-signed packages are not trusted by Windows by default. WinGet is deferred until an installer and registration approach is validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing will expose the Store source only. Do not create an Inno Setup EXE based on the generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
+**Initial distribution decision: Microsoft Store is the primary install channel.** The release workflow packages the x64 and ARM64 architecture-specific MSIX files into one `.msixupload` container for Partner Center. This is a Store-submission container, not an installable MSIX bundle; the Store selects the package best suited to each device. GitHub Releases publish the x64 MSIX, ARM64 MSIX, companion Playnite `.pext`, and a `SHA256SUMS` manifest covering all three binaries. The standard x64 and ARM64 GitHub Release MSIX filenames are Microsoft Store-signed packages fetched from the live Store listing by the promotion workflow. Separate `_test-signed.msix` assets retain the CI test-signed alternatives; Windows does not trust those alternatives by default. `SHA256SUMS` covers the companion PEXT and all four MSIX files. The Microsoft Store remains the recommended installation route after certification. WinGet implementation is proceeding under WERD-92 using the Store-signed standard MSIX assets. Manifest validation and clean-environment install, upgrade, uninstall, and Command Palette registration tests remain required. The first Command Palette Gallery listing will expose the Store source only. Do not create an Inno Setup EXE based on the generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
 
-Microsoft Store handles production signing for Store-distributed MSIX packages after certification. No publisher-managed production certificate is required for this path. GitHub-hosted packages and WinGet downloads do not inherit Store signing or Store installation reputation; treat their signing/trust requirements separately. For future releases, no package should be published until the maintainer approves the completed release review.
+Microsoft Store handles production signing for Store-distributed MSIX packages after certification. The standard GitHub Release v0.0.9 x64 and ARM64 MSIX files are the Store-signed package files themselves; their Microsoft Marketplace signature chains and timestamps were independently verified on Windows. The separate `_test-signed.msix` alternatives remain untrusted by default and are not WinGet installers. WinGet uses only the standard Store-signed assets. No package should be published until the maintainer approves the completed release review.
 
-The WERD-92 assessment records why WinGet is deferred for the first release, confirms that MSIX is supported in principle, and defines the evidence required before reconsideration: [WinGet distribution assessment](WINGET-DISTRIBUTION-ASSESSMENT.md).
+The WERD-92 assessment records the 2026-12-01 reassessment, the Store-signed v0.0.9 GitHub Release assets, and the manifest/signature/lifecycle validation required to implement WinGet: [WinGet implementation and validation](WINGET-DISTRIBUTION-ASSESSMENT.md).
 
 ## 3. Release version and package identity
 
@@ -46,7 +46,7 @@ The MSIX-specific exports are in `PlayniteCmdPal-Brand-Assets/icons/png/msix/`. 
 
 ### Microsoft Store listing draft
 
-The product name, short/long description, requirements, privacy URL, support URL, and screenshot plan are in [docs/STORE-LISTING.md](STORE-LISTING.md). The Partner Center product ID remains unknown. The listing must explain that the PlayniteCmdPalBridge PEXT is a separate required install; the Store MSIX does not install that Playnite plugin. Capture genuine screenshots from the final release candidate and remove personal paths/usernames before upload.
+The product name, short/long description, requirements, privacy URL, support URL, and screenshot plan are in [docs/STORE-LISTING.md](STORE-LISTING.md). The Partner Center product ID is `9NJHQ2QW93NK` and the Store listing is live at https://apps.microsoft.com/detail/9NJHQ2QW93NK. The PlayniteCmdPalBridge PEXT remains a separate required Playnite installation; the Store MSIX does not install that plugin.
 
 ### Gallery listing draft
 
@@ -63,13 +63,13 @@ The current official Gallery contribution guide and schema require:
 
 The Gallery PR is a separate contribution to Microsoft's repository. It is not this repository's own gallery-metadata change, which targets this project's `dev` branch.
 
-### Gallery listing remains a separate follow-up
+### Do not create a live listing yet
 
-The Microsoft Store install source is now live. A Command Palette Extension Gallery entry is a separate contribution to Microsoft's repository, not part of Store publication. Before opening that contribution, re-check the current Gallery schema, the exact Store `installSources` value, icon and screenshot requirements, and any required Contributor License Agreement. Do not add a guessed WinGet package identifier.
+The schema requires a real `installSources` entry. Do not insert a guessed WinGet package identifier or Store product ID just to make the JSON look complete. The draft remains unlisted until a real source exists and the release has passed its approval gates.
 
 ### Privacy statement
 
-The repository privacy notice is [PRIVACY.md](../PRIVACY.md). It describes the local Playnite catalog snapshot, artwork cache, favorites, filters, and local diagnostic logging. The published Store listing uses the public repository copy as its privacy statement. Keep the notice synchronized with the shipped release source and dependencies; do not make privacy claims that have not been reviewed against the package.
+The repository privacy notice is [PRIVACY.md](../PRIVACY.md). It describes the local Playnite catalog snapshot, artwork cache, favorites, filters, and local diagnostic logging. Before Store submission, set the Partner Center privacy statement URL to the public repository copy after this document has merged to the default branch, and re-check that the notice matches the exact release source and dependencies. Do not publish a privacy claim that has not been reviewed against the final package.
 
 ## 5. Build and package evidence
 
@@ -109,7 +109,7 @@ The current audit in [Licensing and release readiness](LICENSING-AND-RELEASE.md)
 
 4. **Dependency inventory and publish-payload verification — Windows evidence recorded.** The corrected Windows PowerShell 5.1 inventory run of 2026-11-05 reported 4 shipped-runtime, 4 shipped-build, 13 test-only, 0 developer-tool and 0 unclassified packages; its JSON SHA-256 is `A32B318636DC6AC98974524DBD014F5C915C80E967281FC50C5A5C86F51F174C`. The `0.0.8.0` release run regenerated the inventory for the upgraded package graph (`Microsoft.Windows.CsWinRT` 2.3.1, `Shmuelie.WinRTServer` 2.2.1, `Microsoft.CommandPalette.Extensions` 0.12.260812002, `Microsoft.Windows.SDK.BuildTools.MSIX` 1.7.261102100); that JSON's SHA-256 is `037F3AD90E51D062C4C50BEB6310862542AA6FB1722440CC11EEB4FFA13CC853`, and its classification summary and remaining review flags are recorded with the release evidence. At that time, five review flags remained (four in shipped classifications); this is historical inventory evidence, superseded by the fresh 2026-11-29 inventory record in section 10. The inspected publish outputs did not contain the searched BuildTools, ReferenceAssemblies, xUnit or test-platform files. The earlier package-inspection record reports both architecture MSIX archives contained the required notices and `Microsoft.CommandPalette.Extensions.winmd`; that historical result is not an archive-content check of the .87 evaluation build. Disabling WinMD registration harvesting removed APPX1707 while retaining the WinMD payload. The `.pext` archive contains `LICENSE` and `THIRD-PARTY-NOTICES.md`; `System.Text.Json.dll` and `PlayniteSDK.dll` are absent.
 
-5. **Store identity and signing.** Partner Center identity values have been supplied and applied to the manifest. Confirm them against the Partner Center product dashboard, then complete the Store packaging, validation, and certification workflow. No publisher-managed signing certificate is required for Store distribution. Direct GitHub/WinGet downloads need a separately evaluated trust model.
+5. **Store identity and signing.** Partner Center identity values have been supplied and applied to the manifest. Confirm them against the Partner Center product dashboard, then complete the Store packaging, validation, and certification workflow. No publisher-managed signing certificate is required for Store distribution. The v0.0.9 standard GitHub MSIX assets have verified Microsoft Marketplace signatures; WinGet lifecycle validation and upstream acceptance remain outstanding.
 
 6. **Windows SDK targeting pack — .87 was evaluated; the release pin is .84.** The stable migration selected `Microsoft.Windows.SDK.NET.Ref 10.0.26100.87` and validated restore, Release solution build, tests, Visual Studio x64 deployment/activation and x64/ARM64 publishing on Windows 11 build 26200 with .NET SDK 10.0.403 and MSBuild 18.9.15. The distribution decision requires the `.84` package because its `lib/net8.0` projection assets are the group enumerated by the REDIST list; `.87` ships a `lib/net9.0` asset group that the REDIST review did not clear. The release build therefore pins `10.0.26100.84` and keeps the trimming/ReadyToRun restrictions that preserve the two shipped projection DLLs. The migration validation history remains recorded below; it validates the stable targeting-pack migration, not redistribution of `.87`. The release build for both architectures has since run and its hashes are in [the release candidate record](#release-candidate-record).
 
@@ -133,7 +133,7 @@ For contributor testing, follow [Developer Setup](DEVELOPER-SETUP.md): enable De
 The public instructions depend on the selected live install source:
 
 - **Microsoft Store:** install from the Store product page or the Gallery's Store action after the Store listing is live. Do not publish a Store URL or product ID before Partner Center provides it.
-- **WinGet:** deferred. Do not document `winget install` or add a WinGet Gallery source until the installer/registration model for this packaged out-of-process COM extension and the direct-download trust model are validated.
+- **WinGet:** implementation is in progress under WERD-92. The v0.0.9 signed MSIX manifest is staged and locally validated; do not claim WinGet is supported or submit it upstream until clean-environment install/upgrade/uninstall/registration testing passes.
 
 ### Update
 
@@ -143,7 +143,7 @@ The public instructions depend on the selected live install source:
 ### Uninstall
 
 - **Store/MSIX:** use Windows **Settings → Apps → Installed apps → PlayniteCmdPal → Uninstall**. Verify the package is removed and that no stale extension entry remains after reloading Command Palette.
-- **WinGet:** use `winget uninstall --id <verified-package-id> --exact` only if a WinGet package is eventually selected. Verify that the installer removes only the files and registration it owns.
+- **WinGet:** the candidate package ID is `Werdscopez7347.PlayniteCmdPal`. After upstream acceptance, verify `winget uninstall --id Werdscopez7347.PlayniteCmdPal --exact` removes only the package files and registration it owns.
 
 ### Rollback
 
@@ -169,7 +169,7 @@ Before the first public release, the maintainer must confirm:
 - [ ] **Windows SDK projection scope:** confirm the `10.0.26100.84` package's `lib/net8.0` assets and exact x64/ARM64 SDK DLL payloads remain within Microsoft's published REDIST scope and unmodified; this evidence does not validate the `10.0.26100.87` evaluation. Complete the documented downstream-terms, copyright, indemnification, and distribution-channel review before public release.
 - [ ] The dependency inventory has been regenerated against the current tree and every review flag has a verified package-level resolution or explicit hold; resolve any new or stale flags.
 - [ ] Runtime notices are present in both architecture outputs.
-- [ ] Partner Center identity is confirmed against the product dashboard; x64 and ARM64 MSIX packages pass validation and Store certification. Direct GitHub/WinGet distribution has a separately documented trust model.
+- [x] Partner Center identity, Store publication, and x64/ARM64 Store package certification are complete. The standard direct-download MSIX signature chains and hashes are verified; WinGet lifecycle testing and upstream acceptance remain outstanding.
 - [ ] A fresh current-tree x64 and ARM64 build passes strict inspection and new hashes are recorded; the 2026-11-19 hashes below are historical and superseded after PR #43.
 - [ ] Repeat WERD-69/82 integration and lifecycle validation in the existing disposable Windows 11 x64 VM against the exact current candidate; record Command Palette discovery, PEXT bridge installation/catalog refresh, 47-game search/launch, upgrade/state retention, uninstall/data preservation, recovery and genuine screenshots. Prior package hashes are historical. ARM64 package installation is covered by CI, but ARM64 Command Palette host activation remains untested.
 - [ ] Release notes, the [support matrix](SUPPORT-MATRIX.md), support/troubleshooting instructions, version, hashes, and notices are complete.

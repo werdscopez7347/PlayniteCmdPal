@@ -8,11 +8,9 @@
 [![Windows CI](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/codeql.yml)
 
-[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_readme)
-
 Search and launch games from a Playnite library through Microsoft PowerToys Command Palette.
 
-> **Status (2026-12-01):** The initial release is published on the [Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) (Product ID: `9NJHQ2QW93NK`). Install the app from the Store; the [Windows Store deep link](ms-windows-store://pdp/?productid=9NJHQ2QW93NK) is also available. The required Playnite companion plugin is distributed separately as [PlayniteCmdPalBridge.pext](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext) through [GitHub Releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases). GitHub Release MSIX attachments are CI test-signed and are not the recommended installation route; use the Microsoft Store package. WinGet remains deferred, and a Command Palette Extension Gallery listing is a separate follow-up. See [release packaging](docs/RELEASE-PACKAGING.md), the [support matrix](docs/SUPPORT-MATRIX.md), the [privacy notice](PRIVACY.md), and the [post-release go/no-go record](docs/RELEASE-GO-NO-GO.md).
+> **Status (2026-12-01):** The Microsoft Store listing is live and GitHub Release [v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) publishes Store-signed x64 and ARM64 MSIX packages as the standard downloads, separate CI test-signed alternatives, the companion Playnite PEXT, and checksums. The Store remains the primary installation channel. WERD-92 now tracks WinGet manifest implementation and clean-environment install/upgrade/uninstall/registration validation using the Store-signed release assets; WinGet is not yet submitted. The PEXT remains a separate required Playnite plugin installation. See [release packaging](docs/RELEASE-PACKAGING.md), the [WinGet implementation and validation record](docs/WINGET-DISTRIBUTION-ASSESSMENT.md), the [support matrix](docs/SUPPORT-MATRIX.md), the [privacy notice](PRIVACY.md), and the [current go/no-go review](docs/RELEASE-GO-NO-GO.md).
 
 ## Install
 
@@ -78,7 +76,7 @@ Uninstalled or installation-unknown games are excluded from this global direct-l
 - [Developer setup](docs/DEVELOPER-SETUP.md): clean Windows setup, Visual Studio/`.NET 10` prerequisites, deploy/reload/debug loop, and troubleshooting.
 - [Testing](docs/TESTING.md): what the automated suites cover, which checks run in CI versus requiring a local Playnite/PowerToys install, and how to run one project or one test.
 - [Release packaging](docs/RELEASE-PACKAGING.md): project-specific MSIX distribution decision, Gallery metadata draft, installation/update/uninstall guidance, release blockers, and the release MSIX build/inspection pipeline.
-- [WinGet distribution assessment](docs/WINGET-DISTRIBUTION-ASSESSMENT.md): first-release defer decision, MSIX compatibility findings, signing/trust gap, and conditions for reconsideration.
+- [WinGet implementation and validation](docs/WINGET-DISTRIBUTION-ASSESSMENT.md): current Store-signed release assets, manifest requirements, and WERD-92 lifecycle validation.
 - [Release candidate record](docs/RELEASE-PACKAGING.md#release-candidate-record): what the release pipeline verifies, what ran on Windows, and the package hashes to compare a build against.
 - [Release notes template](docs/RELEASE-NOTES-TEMPLATE.md): checklist-backed template for a future public release.
 - Run the same Windows restore/build/test checks as CI with `.\scripts\ci.ps1` from PowerShell on Windows with the .NET 10 SDK; the script is the single source of truth for the automated steps.

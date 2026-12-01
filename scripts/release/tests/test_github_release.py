@@ -1,4 +1,4 @@
-"""Tests for the approval-gated GitHub Release validation helper and workflows."""
+﻿"""Tests for the approval-gated GitHub Release validation helper and workflows."""
 
 import hashlib
 import tempfile

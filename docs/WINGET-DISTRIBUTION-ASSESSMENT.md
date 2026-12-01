@@ -1,71 +1,103 @@
 # WinGet distribution assessment
 
-**Decision (2026-11-29): Defer WinGet as a first-release distribution channel.** Keep Microsoft Store as the primary Command Palette extension install source. Do not create or submit a WinGet community manifest for the first public release. Reassess WinGet after a publisher-controlled, independently installable MSIX distribution path has been established and validated.
+**Decision (2026-12-01): Proceed with WinGet implementation and lifecycle validation under WERD-92.** Microsoft Store remains the primary installation channel. The original 2026-11-29 deferral is superseded because the published v0.0.9 GitHub Release now provides versioned x64 and ARM64 MSIX downloads that the release workflow obtains from Microsoft Store and promotes as the standard assets.
 
-This is a distribution decision, not a finding that WinGet or MSIX is inherently incompatible with PlayniteCmdPal.
+This is a distribution decision, not a finding that WinGet or MSIX is inherently incompatible with PlayniteCmdPal. The maintainer approved doing the implementation and validation in WERD-92; no separate follow-up issue is required.
 
 ## Scope
 
-This assessment concerns a separate WinGet Community Repository manifest that downloads and installs PlayniteCmdPal. It does not assess using the WinGet `msstore` source to discover/install an application already published in Microsoft Store; that is a different distribution route and does not require this project's own community manifest.
+This assessment concerns a WinGet Community Repository manifest that downloads and installs the Command Palette MSIX. It does not assess using the WinGet `msstore` source to discover/install an application already published in Microsoft Store; that is a different distribution route.
 
-## Current package facts
+## Current release evidence
+
+- Microsoft Store product ID `9NJHQ2QW93NK` is live: [Playnite for Command Palette](https://apps.microsoft.com/detail/9NJHQ2QW93NK).
+- GitHub Release [v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) publishes the x64 and ARM64 MSIX packages under the standard architecture filenames, separate `_test-signed.msix` CI alternatives, the Playnite companion `.pext`, and `SHA256SUMS`.
+- The release notes identify the standard x64 and ARM64 assets as Microsoft Store-signed and recommend them for direct downloads. The `_test-signed.msix` alternatives are explicitly not trusted by Windows by default and must not be used in a WinGet manifest.
+- The Store promotion workflow downloads packages for Store product ID `9NJHQ2QW93NK`, checks package identity/version/architecture and the presence of the embedded signature, promotes them to the standard filenames, and verifies uploaded asset digests against the local files.
+- Release API SHA-256 digests currently recorded for the standard installers:
+
+| Architecture | Installer SHA-256 | Embedded `AppxSignature.p7x` SHA-256 | Windows signature verification |
+|---|---|---|---|
+| x64 | `f28ac2ce9a7fe05d4bdc76d62d8403bf0dfeacb5aea56aa37325d5eecf6a1478` | `17bab54e8d2d58557c642052d540382bce819b6036327a41ae596c9edcfbc76b` | Passed with Windows SDK `signtool verify /pa /all /v` |
+| ARM64 | `4753284b7c43432519b5c26c88dc3897d9b1680c6b470acb86e8676c8a812ac4` | `dc004e2021e84c332f4ead5be4cb8e0183c84ab8b73b267573d7a7161a828571` | Passed with Windows SDK `signtool verify /pa /all /v` |
+
+**Verification record (2026-12-01):** Both standard release assets were downloaded to the maintainer's Windows 11 x64 laptop. Locally recomputed installer hashes exactly match the GitHub Release API digests above. Both MSIX files passed `signtool verify /pa /all /v` with zero warnings and zero errors, without importing the CI test certificate. Both signature chains terminate at Microsoft Root Certificate Authority 2011 through Microsoft Marketplace CA; both signatures carry verified timestamps. Package inspection confirmed identity `werdscopez7347.PlayniteforCommandPalette`, publisher `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, version `0.0.9.0`, and the expected x64/arm64 architecture.
+
+The hashes above are now independently verified and are the values used by the draft WinGet installer manifest. WinGet v1.29.380 `winget hash --msix` independently reproduced both `InstallerSha256` and `SignatureSha256` values exactly. This host-level verification does not substitute for clean-VM WinGet lifecycle testing.
+
+## Package and installation model
 
 - The Command Palette extension is an MSIX-packaged, out-of-process COM server declared with `com:ExeServer`; it is not an unpackaged Win32 app and does not use `InprocServer32`.
-- The package declares x64 and ARM64 architectures and currently has development package version `0.0.9.0`.
-- The release workflow's `.msixupload` is a Partner Center submission container assembled from the architecture-specific MSIX packages. It is not an installable MSIX package and must not be used as a WinGet `InstallerUrl`.
-- Microsoft Store production-signs the Store-distributed package after certification. That Store signature and Store installation reputation do not transfer to a separate copy hosted on GitHub or another direct-download endpoint.
-- The CI/release candidate's ephemeral or local test signature is engineering evidence only. It is not a production publisher trust solution for public direct downloads.
-- The Playnite companion `.pext` is a separate Playnite plugin. It is not the Command Palette extension installer and must not be submitted as the WinGet package.
+- The package identity is `werdscopez7347.PlayniteforCommandPalette`, publisher `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, package version `0.0.9.0`, and supported architectures x64 and ARM64.
+- The release `.msixupload` is a Partner Center submission container, not an installable package. Never use it as a WinGet `InstallerUrl`.
+- The Playnite companion `.pext` is a separate Playnite plugin and is not part of the MSIX. WinGet installation of the MSIX alone will not install the companion; documentation must state that users still need to install the PEXT separately.
+- The app registers a packaged out-of-process COM server and Command Palette app extension. WinGet's ability to install MSIX does not by itself prove that installation, upgrade, uninstall, and extension discovery behave correctly.
 
-See [Release packaging](RELEASE-PACKAGING.md), [MSIX signing](MSIX-SIGNING.md), and [Licensing and release readiness](LICENSING-AND-RELEASE.md).
+## WinGet requirements
 
-## WinGet requirements checked
+Current Microsoft community repository policy and schema guidance establish that:
 
-The current Microsoft documentation and community repository guidance establish that:
-
-1. WinGet community manifests support MSIX as an installer type. Therefore, the package format alone does not disqualify this project.
-2. A community submission needs a manifest describing the package, including a unique package identifier, version, publisher/name/locale/license/description, installer type, architecture, HTTPS installer URL, and SHA-256 for each installer.
-3. Current community submissions use the multi-file manifest layout (version, default-locale, and installer manifests) and are validated with `winget validate`.
-4. Community repository policy expects installers to install without requiring user interaction. The installer must also be obtainable from a publisher-controlled source and must install/uninstall correctly for administrator and non-administrator users.
-5. A submitted PR is subject to automated manifest and installer validation and subsequent repository review. A syntactically valid manifest is not proof that the package's trust, registration, upgrade, or uninstall behavior is correct.
+1. MSIX is a supported community installer type.
+2. Community MSIX submissions must be signed. `SignatureSha256` is recommended for MSIX and represents the SHA-256 of the embedded `AppxSignature.p7x`; the installer itself also requires its own `InstallerSha256`.
+3. Community submissions use the multi-file manifest format: version, default-locale, and installer manifests. The manifest must use a unique package identifier and exact versioned HTTPS installer URLs.
+4. Community installers must complete without requiring user interaction. A syntactically valid manifest does not prove the real install behavior meets this policy.
+5. The manifest must pass the current `winget validate` tooling and the upstream repository's automated installer and policy validation.
 
 References:
+- [WinGet community repository policies](https://github.com/microsoft/winget-pkgs/blob/master/doc/Policies.md)
+- [WinGet MSIX installer schema](https://github.com/microsoft/winget-pkgs/blob/master/doc/manifest/schema/1.28.0/installer.md)
+- [WinGet community repository validation](https://github.com/microsoft/winget-pkgs/blob/master/doc/Validation.md)
 - [Create your package manifest](https://learn.microsoft.com/en-us/windows/package-manager/package/manifest)
 - [Submit your manifest to the repository](https://learn.microsoft.com/en-us/windows/package-manager/package/repository)
-- [WinGet community repository policies](https://github.com/microsoft/winget-pkgs/blob/master/doc/Policies.md)
-- [WinGet community repository authoring guide](https://github.com/microsoft/winget-pkgs/blob/master/doc/Authoring.md)
 
 ## Compatibility assessment
 
 | Requirement | Current evidence | Result |
 |---|---|---|
-| MSIX installer type supported by WinGet | Official manifest documentation lists `msix` as a supported installer type | Compatible in principle |
-| Actual installable artifact | The current release pipeline produces architecture-specific MSIX files plus a Partner Center `.msixupload`; the upload container is not installable | Not ready |
-| Public installer URL | GitHub Releases are the selected public host for the versioned x64 and ARM64 MSIX assets; their ephemeral CI test signature is not a production trust model | Hosting selected; trust not ready |
-| Production signing/trust | Store signing applies only to Store distribution; current test signatures are not a public trust model | Not ready |
-| Architecture declarations and hashes | x64/ARM64 are known package architectures, but current-tree release artifacts and their hashes must be rebuilt and inspected before any manifest can reference them | Not ready |
-| Silent install and registration | No WinGet-specific install/upgrade/uninstall validation exists for the packaged out-of-process COM extension | Not validated |
-| Package identity/version | Existing MSIX identity is known, but a WinGet package identifier and final public version have not been approved | Not ready |
+| MSIX installer type | Official community policy lists MSIX as supported | Compatible |
+| Versioned public URLs | GitHub Release v0.0.9 provides separate x64 and ARM64 MSIX assets | Available |
+| Installer hashes | Both files were downloaded and their hashes independently recomputed on Windows; values match GitHub Release API digests | Verified |
+| Production signature | Both standard assets passed `signtool verify /pa /all /v` with Microsoft Marketplace chains and verified timestamps, without importing the CI test certificate | Verified |
+| Embedded signature hash | SHA-256 of each embedded `AppxSignature.p7x` extracted and recorded in the staged installer manifest | Verified |
+| Architecture metadata | Package supports x64 and ARM64 | Known |
+| Silent/noninteractive install | No WinGet lifecycle test has yet established this for the packaged COM extension | Outstanding |
+| Upgrade/uninstall/registration | No WinGet-specific clean-environment evidence yet | Outstanding |
+| Companion PEXT | Separate required Playnite plugin | Must be documented as a separate install |
+| Package identifier | Candidate `Werdscopez7347.PlayniteCmdPal`; no existing entry found in local WinGet source search or GitHub code search | Selected; upstream uniqueness check remains authoritative |
 
-## Decision and rationale
+## Draft manifest
 
-**Defer WinGet for the first release.**
+A project-side multi-file manifest is staged at [packaging/winget](../packaging/winget/README.md):
 
-A WinGet manifest could describe an MSIX installer, but creating one now would require pointing users to a direct-download package whose signing/trust model has not been approved or validated. The available `.msixupload` cannot be installed by WinGet, and Store signing cannot be assumed for a GitHub-hosted copy. Guessing an installer URL, package identifier, or hashes would create a misleading manifest and an unreliable installation path.
+`packaging/winget/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.9.0/`
 
-Do not work around this by wrapping the app in Inno Setup or another generic EXE installer. That would change the current packaged extension architecture and COM registration model; it is not a manifest-only distribution change.
+The candidate identifier is `Werdscopez7347.PlayniteCmdPal`. A GitHub code search and local `winget search` against the default community source found no existing entry for this package; the upstream repository's package/identifier checks remain authoritative.
 
-This deferral does not block the Microsoft Store first-release route and does not change the Store-first decision or the Store-only initial Command Palette Gallery source.
+The three manifests use schema 1.28.0 and include:
+- version `0.0.9.0`, matching the MSIX identity version;
+- en-US publisher and package metadata, including the `windows-commandpalette-extension` tag;
+- architecture-specific x64 and ARM64 MSIX URLs;
+- independently verified `InstallerSha256` and embedded `SignatureSha256` values;
+- explicit disclosure that the Playnite companion PEXT is a separate installation.
 
-## Reconsideration gate
+**Local validation:** Windows Package Manager v1.29.380 ran `winget validate --manifest <manifest-directory> --disable-interactivity` against the three-file draft. Result: `Manifest validation succeeded.` No warnings were reported after adding the required schema headers. This validates schema and local manifest structure only; it does not prove installation behavior or upstream acceptance.
 
-Reopen WinGet distribution only when all of the following are true:
+## Implementation plan and validation gates
 
-- A publisher-controlled HTTPS location serves the exact, versioned, installable x64 and ARM64 MSIX packages (not the `.msixupload` container).
-- A production signing and Windows trust approach for those direct-download packages is documented and verified independently of Store signing.
-- The package identifier, publisher metadata, version, installer URLs, architecture declarations, and SHA-256 hashes are derived from the actual approved release artifacts.
-- Install, upgrade, uninstall, and recovery behavior are tested on clean Windows environments for both architectures where supported, including the packaged out-of-process COM registration and Command Palette discovery.
-- The manifest passes the current `winget validate` command and a reviewable manifest PR is prepared.
-- A maintainer explicitly approves submitting that PR. No submission is authorized by this assessment.
+WERD-92 now owns the complete implementation and validation work:
 
-Until these gates are met, keep WinGet deferred and keep the initial Gallery listing Store-only.
+1. [x] Select candidate package identifier and finalize publisher, package name, license, descriptions, homepage, support URL, and release notes metadata. The identifier search is preliminary until upstream validation.
+2. [x] Download the standard Store-signed x64 and ARM64 MSIX files from v0.0.9. Recompute both installer hashes, verify signatures with Windows SDK `signtool` without importing the CI test certificate, and calculate each embedded signature hash.
+3. [x] Author the multi-file manifest with `InstallerType: msix`, architecture-specific URLs and hashes, and the `windows-commandpalette-extension` tag.
+4. [x] Run `winget validate` with WinGet v1.29.380 and schema 1.28.0; local validation succeeded without warnings.
+5. [ ] On clean Windows x64 and ARM64 environments where available, test install, upgrade from the prior release, uninstall, reinstall/recovery, and Command Palette extension discovery. Record exact OS, WinGet, PowerToys, architecture, commands, and outcomes. Do not claim ARM64 coverage without an ARM64 environment.
+6. [x] Document that the companion PEXT remains a separate prerequisite and that WinGet installs only the MSIX extension.
+7. [ ] Prepare and submit the validated manifest PR to `microsoft/winget-pkgs` after lifecycle testing; record its URL and automated/review outcomes in WERD-92.
+
+Do not submit an unvalidated manifest or describe the extension as fully installed when the companion PEXT is absent.
+
+## Distribution decision
+
+**Proceed with WinGet implementation under WERD-92; keep Microsoft Store as the primary installation channel.** The original signing/trust rationale for deferral is superseded. The v0.0.9 standard x64 and ARM64 packages have verified Microsoft Marketplace signatures and hashes, and the three-file manifest passes local validation. The remaining gates are clean-environment WinGet lifecycle/registration tests and upstream repository validation/review.
+
+Do not work around the packaged out-of-process COM architecture by wrapping it in Inno Setup or another unrelated EXE installer. The community manifest should target the actual MSIX packages.
