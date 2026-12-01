@@ -1,4 +1,4 @@
-"""Tests for the approval-gated GitHub Release validation helper and workflows."""
+﻿"""Tests for the approval-gated GitHub Release validation helper and workflows."""
 
 import hashlib
 import tempfile
@@ -43,8 +43,8 @@ class ReleaseAssetTests(unittest.TestCase):
         self.directory = Path(self.temp.name)
         self.files = {
             "PlayniteCmdPalBridge.pext": b"synthetic companion plugin archive",
-            "PlayniteCmdPal_0.0.9.0_x64.msix": b"synthetic x64 package",
-            "PlayniteCmdPal_0.0.9.0_arm64.msix": b"synthetic ARM64 package",
+            "PlayniteCmdPal_0.0.9.0_x64_test-signed.msix": b"synthetic x64 package",
+            "PlayniteCmdPal_0.0.9.0_arm64_test-signed.msix": b"synthetic ARM64 package",
         }
         for name, payload in self.files.items():
             (self.directory / name).write_bytes(payload)
@@ -69,7 +69,7 @@ class ReleaseAssetTests(unittest.TestCase):
         self.assertEqual(expected_digest, validate_assets(self.directory, EXPECTATIONS))
 
     def test_modified_msix_is_rejected(self):
-        (self.directory / "PlayniteCmdPal_0.0.9.0_x64.msix").write_bytes(b"modified")
+        (self.directory / "PlayniteCmdPal_0.0.9.0_x64_test-signed.msix").write_bytes(b"modified")
         with self.assertRaisesRegex(ValueError, "does not match"):
             validate_assets(self.directory, EXPECTATIONS)
 
@@ -94,17 +94,17 @@ class ReleaseAssetTests(unittest.TestCase):
             validate_assets(self.directory, EXPECTATIONS)
 
     def test_missing_architecture_package_is_rejected(self):
-        (self.directory / "PlayniteCmdPal_0.0.9.0_arm64.msix").unlink()
+        (self.directory / "PlayniteCmdPal_0.0.9.0_arm64_test-signed.msix").unlink()
         with self.assertRaisesRegex(ValueError, "exactly"):
             validate_assets(self.directory, EXPECTATIONS)
 
     def test_duplicate_checksum_entry_is_rejected(self):
         checksum = hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest()
-        x64_checksum = hashlib.sha256(self.files["PlayniteCmdPal_0.0.9.0_x64.msix"]).hexdigest()
+        x64_checksum = hashlib.sha256(self.files["PlayniteCmdPal_0.0.9.0_x64_test-signed.msix"]).hexdigest()
         (self.directory / "SHA256SUMS").write_text(
             checksum + "  PlayniteCmdPalBridge.pext\n"
             + checksum + "  PlayniteCmdPalBridge.pext\n"
-            + x64_checksum + "  PlayniteCmdPal_0.0.9.0_x64.msix\n",
+            + x64_checksum + "  PlayniteCmdPal_0.0.9.0_x64_test-signed.msix\n",
             encoding="utf-8",
         )
         with self.assertRaisesRegex(ValueError, "unexpected or duplicate"):
@@ -118,6 +118,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         workflows = cls.repo_root / ".github" / "workflows"
         cls.workflow = (workflows / "github-release.yml").read_text(encoding="utf-8")
         cls.candidate = (workflows / "release-candidate.yml").read_text(encoding="utf-8")
+        cls.store_workflow = (workflows / "store-msix-release.yml").read_text(encoding="utf-8")
 
     def test_release_is_manual_and_runs_from_main_only(self):
         self.assertIn("workflow_dispatch:", self.workflow)
@@ -141,6 +142,16 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("required_reviewers", self.workflow)
         self.assertIn("--draft=false", self.workflow)
 
+    def test_store_signed_packages_are_promoted_as_default_assets(self):
+        self.assertIn("9NJHQ2QW93NK", self.store_workflow)
+        self.assertIn("@80b980b3065f16557b6c450e9efe2144344b589f", self.store_workflow)
+        self.assertIn("_store-signed", self.store_workflow)
+        self.assertIn("_test-signed", self.store_workflow)
+        self.assertIn("AppxSignature.p7x", self.store_workflow)
+        self.assertIn("SHA256SUMS", self.store_workflow)
+        self.assertIn("recommended direct downloads", self.store_workflow)
+        self.assertIn("STORE_RELEASES_ENABLED", self.workflow)
+
     def test_release_notes_record_source_and_build_provenance(self):
         self.assertIn("Source commit:", self.workflow)
         self.assertIn("CI workflow run:", self.workflow)
@@ -152,6 +163,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn('["architectures"]["win-arm64"]["fileName"]', self.workflow)
         self.assertIn('find downloaded -type f -name "$x64_name"', self.workflow)
         self.assertIn('find downloaded -type f -name "$arm64_name"', self.workflow)
+        self.assertIn("_test-signed.msix", self.workflow)
         self.assertIn("sha256sum", self.workflow)
         self.assertIn("gh release upload", self.workflow)
         self.assertIn("--clobber", self.workflow)

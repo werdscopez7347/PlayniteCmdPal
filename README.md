@@ -12,6 +12,25 @@ Search and launch games from a Playnite library through Microsoft PowerToys Comm
 
 > **Status (2026-12-01):** The Microsoft Store listing is live and GitHub Release [v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) publishes Store-signed x64 and ARM64 MSIX packages as the standard downloads, separate CI test-signed alternatives, the companion Playnite PEXT, and checksums. The Store remains the primary installation channel. WERD-92 now tracks WinGet manifest implementation and clean-environment install/upgrade/uninstall/registration validation using the Store-signed release assets; WinGet is not yet submitted. The PEXT remains a separate required Playnite plugin installation. See [release packaging](docs/RELEASE-PACKAGING.md), the [WinGet implementation and validation record](docs/WINGET-DISTRIBUTION-ASSESSMENT.md), the [support matrix](docs/SUPPORT-MATRIX.md), the [privacy notice](PRIVACY.md), and the [current go/no-go review](docs/RELEASE-GO-NO-GO.md).
 
+## Install
+
+[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_readme)
+
+Install the app from the [Microsoft Store web listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK), or open it in the Microsoft Store app with `ms-windows-store://pdp/?productid=9NJHQ2QW93NK`.
+
+The app requires:
+- Windows with Microsoft PowerToys installed and Command Palette enabled.
+- Playnite Desktop.
+- The separate **PlayniteCmdPalBridge** companion plugin.
+
+Install the companion plugin before using the library:
+1. [Download PlayniteCmdPalBridge.pext](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext).
+2. Drag the downloaded `.pext` file onto the Playnite Desktop window and confirm the installation prompt.
+3. Restart Playnite.
+4. Install/open Playnite for Command Palette from the Microsoft Store, open PowerToys Command Palette, and search for **Playnite**.
+
+The companion plugin exports the local Playnite catalog used by the app. It is a separate dependency and is not included in the Store MSIX.
+
 ## Goal
 
 Provide a keyboard-first route to a user's unified Playnite library: open Command Palette, type a game name, press Enter, and let Playnite handle launch configuration.

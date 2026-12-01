@@ -33,12 +33,18 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def test_signed_name(file_name):
+    if not file_name.endswith(".msix"):
+        raise ValueError("reviewed architecture package filename must end in .msix")
+    return file_name[:-5] + "_test-signed.msix"
+
+
 def expected_release_files(expectations):
     architectures = expectations["architectures"]
     return {
         "PlayniteCmdPalBridge.pext",
-        architectures["win-x64"]["fileName"],
-        architectures["win-arm64"]["fileName"],
+        test_signed_name(architectures["win-x64"]["fileName"]),
+        test_signed_name(architectures["win-arm64"]["fileName"]),
     }
 
 

@@ -126,10 +126,14 @@ jobs:
           fi
 
           mkdir release-assets
-          cp -- "$pext" "${x64_packages[0]}" "${arm64_packages[0]}" release-assets/
+          x64_test_name="${x64_name%.msix}_test-signed.msix"
+          arm64_test_name="${arm64_name%.msix}_test-signed.msix"
+          cp -- "$pext" release-assets/PlayniteCmdPalBridge.pext
+          cp -- "${x64_packages[0]}" "release-assets/$x64_test_name"
+          cp -- "${arm64_packages[0]}" "release-assets/$arm64_test_name"
           (
             cd release-assets
-            sha256sum PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" > SHA256SUMS
+            sha256sum PlayniteCmdPalBridge.pext "$x64_test_name" "$arm64_test_name" > SHA256SUMS
           )
 
           validation="$(python scripts/release/validate_github_release.py --tag "$RELEASE_TAG" --expectations scripts/release/release_expectations.json --artifact-directory release-assets)"
@@ -184,7 +188,7 @@ jobs:
               arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
               while read -r asset_id asset_name; do
                 case "$asset_name" in
-                  PlayniteCmdPalBridge.pext|"$x64_name"|"$arm64_name"|SHA256SUMS) ;;
+                  PlayniteCmdPalBridge.pext|"${x64_name%.msix}_test-signed.msix"|"${arm64_name%.msix}_test-signed.msix"|SHA256SUMS) ;;
                   *) gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" ;;
                 esac
               done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
@@ -225,7 +229,7 @@ jobs:
             { cat release-notes.md; printf '\n\n## Build provenance\n\n- Source commit: %s\n- CI workflow run: https://github.com/%s/actions/runs/%s\n' "$SOURCE_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"; } > release-notes-with-provenance.md
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-provenance.md
             echo "state=draft" >> "$GITHUB_OUTPUT"
-            echo "Created tag $RELEASE_TAG and an editable draft release with both MSIX architectures, the PEXT, and SHA256SUMS."
+            echo "Created tag $RELEASE_TAG and an editable draft release with both test-signed MSIX architectures, the PEXT, and SHA256SUMS."
           fi
 
           if [[ -z "${release_id:-}" ]]; then
@@ -241,14 +245,17 @@ jobs:
           x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
           arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
           remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
-          expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" SHA256SUMS | sort)"
+          x64_test_name="${x64_name%.msix}_test-signed.msix"
+          arm64_test_name="${arm64_name%.msix}_test-signed.msix"
+          base_expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
+          store_expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
           actual_names="$(jq -r '.[].name' <<< "$remote_assets" | sort)"
-          if [[ "$actual_names" != "$expected_names" ]]; then
-            echo "::error::The GitHub Release must contain exactly the PEXT, both MSIX packages, and SHA256SUMS. Found: $actual_names"
+          if [[ "$actual_names" != "$base_expected_names" && "$actual_names" != "$store_expected_names" ]]; then
+            echo "::error::The GitHub Release must contain either the four validated test-signed assets or the complete six-asset Store-signed set. Found: $actual_names"
             exit 1
           fi
 
-          for asset_name in PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" SHA256SUMS; do
+          for asset_name in PlayniteCmdPalBridge.pext "$x64_test_name" "$arm64_test_name"; do
             local_digest="sha256:$(sha256sum "release-assets/$asset_name" | awk '{print $1}')"
             remote_digest="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .digest // empty' <<< "$remote_assets")"
             asset_state="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .state // empty' <<< "$remote_assets")"
@@ -257,7 +264,25 @@ jobs:
               exit 1
             fi
           done
-          echo "Verified all four remote release assets and their SHA-256 digests."
+
+          if [[ "$actual_names" == "$base_expected_names" ]]; then
+            local_digest="sha256:$(sha256sum release-assets/SHA256SUMS | awk '{print $1}')"
+            remote_digest="$(jq -r '[.[] | select(.name == "SHA256SUMS")] | first | .digest // empty' <<< "$remote_assets")"
+            if [[ "$remote_digest" != "$local_digest" ]]; then
+              echo "::error::The initial SHA256SUMS does not match the exact-commit candidate."
+              exit 1
+            fi
+          else
+            for asset_name in "$x64_name" "$arm64_name" SHA256SUMS; do
+              remote_digest="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .digest // empty' <<< "$remote_assets")"
+              asset_state="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .state // empty' <<< "$remote_assets")"
+              if [[ "$asset_state" != "uploaded" || ! "$remote_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                echo "::error::Store-signed asset or final checksum manifest $asset_name is missing or has no verified GitHub digest."
+                exit 1
+              fi
+            done
+          fi
+          echo "Verified the release asset set and GitHub SHA-256 digests."
 
       - name: Require configured reviewer protection before publication
         if: ${{ inputs.action == 'publish' && steps.release.outputs.state == 'draft' }}
@@ -278,6 +303,9 @@ jobs:
     if: ${{ inputs.action == 'publish' && needs.validate.outputs.release_state == 'draft' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
     environment:
       name: github-release-publication
       url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.validate.outputs.release_tag }}
@@ -302,3 +330,20 @@ jobs:
           fi
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
           echo "Published $RELEASE_TAG after protected-environment approval."
+
+      - name: Dispatch Store asset promotion when Store distribution is enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORE_RELEASES_ENABLED: ${{ vars.STORE_RELEASES_ENABLED }}
+          RELEASE_TAG: ${{ needs.validate.outputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${STORE_RELEASES_ENABLED:-false}" == "true" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/store-msix-release.yml/dispatches" \
+              -f ref=main \
+              -f "inputs[release_tag]=$RELEASE_TAG"
+            echo "Dispatched Microsoft Store-signed MSIX promotion for $RELEASE_TAG."
+          else
+            echo "Store asset promotion was not dispatched. Set repository variable STORE_RELEASES_ENABLED=true after the matching Store package is public."
+          fi
