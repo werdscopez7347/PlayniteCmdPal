@@ -16,7 +16,7 @@ This directory holds the project-side source material for the eventual contribut
 - `extension.json.template` contains the final Store product ID, confirmed author metadata, package-family detection hint, descriptions, categories, and tags.
 - Gallery ID: `werdscopez7347.playnitecmdpal`.
 - Destination path in the Microsoft repository: `extensions/werdscopez7347/playnitecmdpal/`.
-- Icon source: `PlayniteCmdPal-Brand-Assets/icons/png/app-icon-256.png`. Before copying it into the Gallery fork, verify the checked-out file is PNG, 256×256, and below the 100 KB limit.
+- Icon source: `PlayniteCmdPal-Brand-Assets/icons/png/app-icon-256.png`. Verified from `main`: PNG, 256×256, 5,484 bytes (below the 100 KB limit); source blob `18dc9b64174c6d83a2ad2e7513096c929ba4dc70`.
 - The Playnite companion `PlayniteCmdPalBridge.pext` remains a separate required install; it is not a Gallery install source and is not included in the MSIX.
 
 ## Release-time checklist
