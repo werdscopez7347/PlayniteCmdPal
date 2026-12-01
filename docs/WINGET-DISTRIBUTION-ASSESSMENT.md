@@ -56,14 +56,14 @@ References:
 |---|---|---|
 | MSIX installer type | Official community policy lists MSIX as supported | Compatible |
 | Versioned public URLs | GitHub Release v0.0.9 provides separate x64 and ARM64 MSIX assets | Available |
-| Installer hashes | GitHub Release API publishes SHA-256 digests for both standard assets | Available; recompute before submission |
-| Production signature | Release workflow obtains standard packages from Microsoft Store; release notes label them Store-signed | Promising; independent Windows chain verification outstanding |
-| Embedded signature hash | Not yet independently extracted from both packages | Outstanding |
+| Installer hashes | Both files were downloaded and their hashes independently recomputed on Windows; values match GitHub Release API digests | Verified |
+| Production signature | Both standard assets passed `signtool verify /pa /all /v` with Microsoft Marketplace chains and verified timestamps, without importing the CI test certificate | Verified |
+| Embedded signature hash | SHA-256 of each embedded `AppxSignature.p7x` extracted and recorded in the staged installer manifest | Verified |
 | Architecture metadata | Package supports x64 and ARM64 | Known |
 | Silent/noninteractive install | No WinGet lifecycle test has yet established this for the packaged COM extension | Outstanding |
 | Upgrade/uninstall/registration | No WinGet-specific clean-environment evidence yet | Outstanding |
 | Companion PEXT | Separate required Playnite plugin | Must be documented as a separate install |
-| Package identifier | No existing PlayniteCmdPal package found in a local WinGet source search or GitHub code search | Choose and verify final identifier before submission |
+| Package identifier | Candidate `Werdscopez7347.PlayniteCmdPal`; no existing entry found in local WinGet source search or GitHub code search | Selected; upstream uniqueness check remains authoritative |
 
 ## Draft manifest
 
@@ -86,18 +86,18 @@ The three manifests use schema 1.28.0 and include:
 
 WERD-92 now owns the complete implementation and validation work:
 
-1. Confirm a unique package identifier and finalize publisher, package name, license, descriptions, homepage, support URL, and release notes metadata.
-2. Download the standard Store-signed x64 and ARM64 MSIX files from v0.0.9. Recompute both installer hashes, verify signatures with Windows SDK `signtool` without importing the CI test certificate, and calculate each embedded signature hash.
-3. Author the multi-file manifest with `InstallerType: msix`, architecture-specific URLs and hashes, and the supported `windows-commandpalette-extension` tag where applicable.
-4. Run `winget validate` using current tooling and correct all schema/policy failures.
-5. On clean Windows x64 and ARM64 environments where available, test install, upgrade from the prior release, uninstall, reinstall/recovery, and Command Palette extension discovery. Record exact OS, WinGet, PowerToys, architecture, commands, and outcomes. Do not claim ARM64 coverage without an ARM64 environment.
-6. Verify and document that the companion PEXT remains a separate prerequisite and that WinGet installs only the MSIX extension.
-7. Prepare and submit the validated manifest PR to `microsoft/winget-pkgs`; record its URL and automated/review outcomes in WERD-92.
+1. [x] Select candidate package identifier and finalize publisher, package name, license, descriptions, homepage, support URL, and release notes metadata. The identifier search is preliminary until upstream validation.
+2. [x] Download the standard Store-signed x64 and ARM64 MSIX files from v0.0.9. Recompute both installer hashes, verify signatures with Windows SDK `signtool` without importing the CI test certificate, and calculate each embedded signature hash.
+3. [x] Author the multi-file manifest with `InstallerType: msix`, architecture-specific URLs and hashes, and the `windows-commandpalette-extension` tag.
+4. [x] Run `winget validate` with WinGet v1.29.380 and schema 1.28.0; local validation succeeded without warnings.
+5. [ ] On clean Windows x64 and ARM64 environments where available, test install, upgrade from the prior release, uninstall, reinstall/recovery, and Command Palette extension discovery. Record exact OS, WinGet, PowerToys, architecture, commands, and outcomes. Do not claim ARM64 coverage without an ARM64 environment.
+6. [x] Document that the companion PEXT remains a separate prerequisite and that WinGet installs only the MSIX extension.
+7. [ ] Prepare and submit the validated manifest PR to `microsoft/winget-pkgs` after lifecycle testing; record its URL and automated/review outcomes in WERD-92.
 
 Do not submit an unvalidated manifest or describe the extension as fully installed when the companion PEXT is absent.
 
 ## Distribution decision
 
-**Proceed with WinGet implementation under WERD-92; keep Microsoft Store as the primary installation channel.** The original signing/trust rationale for deferral is superseded by the v0.0.9 Store-signed release assets. The remaining gates are independent signature verification, manifest correctness, and real WinGet lifecycle/registration testing.
+**Proceed with WinGet implementation under WERD-92; keep Microsoft Store as the primary installation channel.** The original signing/trust rationale for deferral is superseded. The v0.0.9 standard x64 and ARM64 packages have verified Microsoft Marketplace signatures and hashes, and the three-file manifest passes local validation. The remaining gates are clean-environment WinGet lifecycle/registration tests and upstream repository validation/review.
 
 Do not work around the packaged out-of-process COM architecture by wrapping it in Inno Setup or another unrelated EXE installer. The community manifest should target the actual MSIX packages.
