@@ -118,6 +118,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         workflows = cls.repo_root / ".github" / "workflows"
         cls.workflow = (workflows / "github-release.yml").read_text(encoding="utf-8")
         cls.candidate = (workflows / "release-candidate.yml").read_text(encoding="utf-8")
+        cls.store_workflow = (workflows / "store-msix-release.yml").read_text(encoding="utf-8")
 
     def test_release_is_manual_and_runs_from_main_only(self):
         self.assertIn("workflow_dispatch:", self.workflow)
@@ -140,6 +141,15 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("contents: write\n  actions: read", self.workflow)
         self.assertIn("required_reviewers", self.workflow)
         self.assertIn("--draft=false", self.workflow)
+
+    def test_store_signed_packages_are_promoted_as_default_assets(self):
+        self.assertIn("9NJHQ2QW93NK", self.store_workflow)
+        self.assertIn("@80b980b3065f16557b6c450e9efe2144344b589f", self.store_workflow)
+        self.assertIn("_store-signed", self.store_workflow)
+        self.assertIn("_test-signed", self.store_workflow)
+        self.assertIn("AppxSignature.p7x", self.store_workflow)
+        self.assertIn("SHA256SUMS", self.store_workflow)
+        self.assertIn("STORE_RELEASES_ENABLED", self.workflow)
 
     def test_release_notes_record_source_and_build_provenance(self):
         self.assertIn("Source commit:", self.workflow)
