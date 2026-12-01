@@ -14,8 +14,8 @@ from validate_github_release import validate_assets, validate_tag
 
 EXPECTATIONS = {
     "architectures": {
-        "win-x64": {"fileName": "PlayniteCmdPal_0.0.9.0_x64.msix"},
-        "win-arm64": {"fileName": "PlayniteCmdPal_0.0.9.0_arm64.msix"},
+        "win-x64": {"fileName": "PlayniteCmdPal_0.0.9.0_x64_test-signed.msix"},
+        "win-arm64": {"fileName": "PlayniteCmdPal_0.0.9.0_arm64_test-signed.msix"},
     }
 }
 
@@ -43,8 +43,8 @@ class ReleaseAssetTests(unittest.TestCase):
         self.directory = Path(self.temp.name)
         self.files = {
             "PlayniteCmdPalBridge.pext": b"synthetic companion plugin archive",
-            "PlayniteCmdPal_0.0.9.0_x64.msix": b"synthetic x64 package",
-            "PlayniteCmdPal_0.0.9.0_arm64.msix": b"synthetic ARM64 package",
+            "PlayniteCmdPal_0.0.9.0_x64_test-signed.msix": b"synthetic x64 package",
+            "PlayniteCmdPal_0.0.9.0_arm64_test-signed.msix": b"synthetic ARM64 package",
         }
         for name, payload in self.files.items():
             (self.directory / name).write_bytes(payload)
@@ -69,7 +69,7 @@ class ReleaseAssetTests(unittest.TestCase):
         self.assertEqual(expected_digest, validate_assets(self.directory, EXPECTATIONS))
 
     def test_modified_msix_is_rejected(self):
-        (self.directory / "PlayniteCmdPal_0.0.9.0_x64.msix").write_bytes(b"modified")
+        (self.directory / "PlayniteCmdPal_0.0.9.0_x64_test-signed.msix").write_bytes(b"modified")
         with self.assertRaisesRegex(ValueError, "does not match"):
             validate_assets(self.directory, EXPECTATIONS)
 
@@ -94,17 +94,17 @@ class ReleaseAssetTests(unittest.TestCase):
             validate_assets(self.directory, EXPECTATIONS)
 
     def test_missing_architecture_package_is_rejected(self):
-        (self.directory / "PlayniteCmdPal_0.0.9.0_arm64.msix").unlink()
+        (self.directory / "PlayniteCmdPal_0.0.9.0_arm64_test-signed.msix").unlink()
         with self.assertRaisesRegex(ValueError, "exactly"):
             validate_assets(self.directory, EXPECTATIONS)
 
     def test_duplicate_checksum_entry_is_rejected(self):
         checksum = hashlib.sha256(self.files["PlayniteCmdPalBridge.pext"]).hexdigest()
-        x64_checksum = hashlib.sha256(self.files["PlayniteCmdPal_0.0.9.0_x64.msix"]).hexdigest()
+        x64_checksum = hashlib.sha256(self.files["PlayniteCmdPal_0.0.9.0_x64_test-signed.msix"]).hexdigest()
         (self.directory / "SHA256SUMS").write_text(
             checksum + "  PlayniteCmdPalBridge.pext\n"
             + checksum + "  PlayniteCmdPalBridge.pext\n"
-            + x64_checksum + "  PlayniteCmdPal_0.0.9.0_x64.msix\n",
+            + x64_checksum + "  PlayniteCmdPal_0.0.9.0_x64_test-signed.msix\n",
             encoding="utf-8",
         )
         with self.assertRaisesRegex(ValueError, "unexpected or duplicate"):
@@ -152,6 +152,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn('["architectures"]["win-arm64"]["fileName"]', self.workflow)
         self.assertIn('find downloaded -type f -name "$x64_name"', self.workflow)
         self.assertIn('find downloaded -type f -name "$arm64_name"', self.workflow)
+        self.assertIn("_test-signed.msix", self.workflow)
         self.assertIn("sha256sum", self.workflow)
         self.assertIn("gh release upload", self.workflow)
         self.assertIn("--clobber", self.workflow)
