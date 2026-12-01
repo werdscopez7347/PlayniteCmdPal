@@ -23,7 +23,7 @@ This assessment concerns a WinGet Community Repository manifest that downloads a
 
 **Verification record (2026-12-01):** Both standard release assets were downloaded to the maintainer's Windows 11 x64 laptop. Locally recomputed installer hashes exactly match the GitHub Release API digests above. Both MSIX files passed `signtool verify /pa /all /v` with zero warnings and zero errors, without importing the CI test certificate. Both signature chains terminate at Microsoft Root Certificate Authority 2011 through Microsoft Marketplace CA; both signatures carry verified timestamps. Package inspection confirmed identity `werdscopez7347.PlayniteforCommandPalette`, publisher `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`, version `0.0.9.0`, and the expected x64/arm64 architecture.
 
-The hashes above are now independently verified and are the values used by the draft WinGet installer manifest. This host-level signature verification does not substitute for clean-VM WinGet lifecycle testing.
+The hashes above are now independently verified and are the values used by the draft WinGet installer manifest. WinGet v1.29.380 `winget hash --msix` independently reproduced both `InstallerSha256` and `SignatureSha256` values exactly. This host-level verification does not substitute for clean-VM WinGet lifecycle testing.
 
 ## Package and installation model
 
