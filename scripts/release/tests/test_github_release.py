@@ -22,15 +22,15 @@ EXPECTATIONS = {
 
 class ReleaseTagTests(unittest.TestCase):
     def test_exact_reviewed_semver_tag_is_accepted(self):
-        validate_tag("v0.0.8", "0.0.9")
+        validate_tag("v0.0.9", "0.0.9")
 
     def test_wrong_version_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "exactly match"):
-            validate_tag("v0.0.9", "0.0.9")
+            validate_tag("v0.0.8", "0.0.9")
 
     def test_non_semver_tag_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "exactly match"):
-            validate_tag("release-0.0.8", "0.0.9")
+            validate_tag("release-0.0.9", "0.0.9")
 
     def test_invalid_reviewed_version_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "invalid SemVer"):
