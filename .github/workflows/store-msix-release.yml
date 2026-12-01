@@ -1,0 +1,186 @@
+name: Upload Microsoft Store-signed MSIX packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published GitHub Release tag to enrich (for example, v0.0.9)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: store-msix-release-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Download Store packages and promote them to default assets
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out release metadata
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Validate the requested release tag
+        id: release
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["package"]["semverVersion"])')"
+          if [[ "$RELEASE_TAG" != "v$version" ]]; then
+            echo "::error::Requested tag $RELEASE_TAG does not match the reviewed current release version v$version."
+            exit 1
+          fi
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Download Microsoft Store-signed packages
+        uses: JasonWei512/Upload-Microsoft-Store-MSIX-Package-to-GitHub-Release@80b980b3065f16557b6c450e9efe2144344b589f
+        with:
+          store-id: 9NJHQ2QW93NK
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # Upload to temporary names first. The existing CI packages remain untouched
+          # unless both Store architectures are available for the requested version.
+          asset-name-pattern: PlayniteCmdPal_{version}_{arch}_store-signed
+
+      - name: Promote Store packages and retain CI test-signed packages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag and .draft == false)] | first | .id // empty')"
+          if [[ -z "$release_id" ]]; then
+            echo "::error::No published GitHub Release exists for $RELEASE_TAG."
+            exit 1
+          fi
+
+          x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
+          arm64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-arm64"]["fileName"])')"
+          x64_store_name="${x64_name%.msix}_store-signed.msix"
+          arm64_store_name="${arm64_name%.msix}_store-signed.msix"
+          x64_test_name="${x64_name%.msix}_test-signed.msix"
+          arm64_test_name="${arm64_name%.msix}_test-signed.msix"
+
+          mkdir release-assets
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets
+
+          # Do not touch the published release unless the action has downloaded both
+          # Store architectures for the exact package version represented by the tag.
+          for name in PlayniteCmdPalBridge.pext "$x64_store_name" "$arm64_store_name"; do
+            if [[ ! -s "release-assets/$name" ]]; then
+              echo "::error::Required asset $name is missing. The Store's latest package may not match $RELEASE_TAG, or Store distribution may not be live yet. Existing release assets were left unchanged."
+              exit 1
+            fi
+          done
+
+          # Backward compatibility for releases created before CI assets were explicitly
+          # labelled. On the first successful Store upload, preserve those original
+          # packages under unambiguous test-signed names.
+          if [[ ! -e "release-assets/$x64_test_name" && -s "release-assets/$x64_name" ]]; then
+            mv -- "release-assets/$x64_name" "release-assets/$x64_test_name"
+          fi
+          if [[ ! -e "release-assets/$arm64_test_name" && -s "release-assets/$arm64_name" ]]; then
+            mv -- "release-assets/$arm64_name" "release-assets/$arm64_test_name"
+          fi
+          for name in "$x64_test_name" "$arm64_test_name"; do
+            if [[ ! -s "release-assets/$name" ]]; then
+              echo "::error::The CI test-signed package $name is missing. Refusing to replace the published release assets."
+              exit 1
+            fi
+          done
+
+          mv -f -- "release-assets/$x64_store_name" "release-assets/$x64_name"
+          mv -f -- "release-assets/$arm64_store_name" "release-assets/$arm64_name"
+
+          # Verify package identity, version, architecture, and embedded MSIX signature
+          # before promoting Store downloads to the standard filenames.
+          python - <<'PY'
+          import json
+          import zipfile
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          config = json.loads(Path("scripts/release/release_expectations.json").read_text(encoding="utf-8"))
+          package = config["package"]
+          ns = {"f": "http://schemas.microsoft.com/appx/manifest/foundation/windows10"}
+          expected = {
+              config["architectures"]["win-x64"]["fileName"]: "x64",
+              config["architectures"]["win-arm64"]["fileName"]: "arm64",
+          }
+          for filename, architecture in expected.items():
+              path = Path("release-assets") / filename
+              with zipfile.ZipFile(path) as archive:
+                  names = set(archive.namelist())
+                  manifest_name = next((name for name in names if name.lower() == "appxmanifest.xml"), None)
+                  signature_name = next((name for name in names if name.lower() == "appxsignature.p7x"), None)
+                  if not manifest_name or not signature_name:
+                      raise SystemExit(f"{filename}: missing AppxManifest.xml or AppxSignature.p7x")
+                  root = ET.fromstring(archive.read(manifest_name))
+                  identity = root.find("f:Identity", ns)
+                  if identity is None:
+                      raise SystemExit(f"{filename}: missing package Identity")
+                  actual = {
+                      "Name": identity.attrib.get("Name"),
+                      "Publisher": identity.attrib.get("Publisher"),
+                      "Version": identity.attrib.get("Version"),
+                      "ProcessorArchitecture": identity.attrib.get("ProcessorArchitecture", "").lower(),
+                  }
+                  wanted = {
+                      "Name": package["identityName"],
+                      "Publisher": package["publisher"],
+                      "Version": package["version"],
+                      "ProcessorArchitecture": architecture,
+                  }
+                  if actual != wanted:
+                      raise SystemExit(f"{filename}: package identity mismatch: expected {wanted}, got {actual}")
+          PY
+
+          (
+            cd release-assets
+            sha256sum PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" > SHA256SUMS
+          )
+
+          # Replace the remote package/checksum assets as one promotion after all local
+          # validation has passed. Preserve the separately installed companion plugin.
+          while read -r asset_id asset_name; do
+            if [[ "$asset_name" != "PlayniteCmdPalBridge.pext" ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"
+            fi
+          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
+
+          gh release upload "$RELEASE_TAG" \
+            "release-assets/$x64_name" \
+            "release-assets/$arm64_name" \
+            "release-assets/$x64_test_name" \
+            "release-assets/$arm64_test_name" \
+            release-assets/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY"
+
+          remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
+          expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
+          actual_names="$(jq -r '.[].name' <<< "$remote_assets" | sort)"
+          if [[ "$actual_names" != "$expected_names" ]]; then
+            echo "::error::Final release asset set is incorrect. Found: $actual_names"
+            exit 1
+          fi
+
+          for asset_name in PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS; do
+            local_digest="sha256:$(sha256sum "release-assets/$asset_name" | awk '{print $1}')"
+            remote_digest="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .digest // empty' <<< "$remote_assets")"
+            asset_state="$(jq -r --arg name "$asset_name" '[.[] | select(.name == $name)] | first | .state // empty' <<< "$remote_assets")"
+            if [[ "$asset_state" != "uploaded" || "$remote_digest" != "$local_digest" ]]; then
+              echo "::error::Remote asset $asset_name failed state or SHA-256 verification."
+              exit 1
+            fi
+          done
+          echo "Promoted Store-signed MSIX packages to the default filenames; retained both CI test-signed alternatives."
