@@ -14,7 +14,7 @@ The maintainer supplied the following Partner Center product identity values:
 | Package/Identity/Publisher | `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70` |
 | Package/Properties/PublisherDisplayName | `werdscopez7347` |
 
-The identity and publisher values are applied to `PlayniteCmdPal/Package.appxmanifest` and to the project properties `AppxPackageIdentityName` and `AppxPackagePublisher` in `PlayniteCmdPal/PlayniteCmdPal.csproj`. The project also sets `AppxPackageVersion` to `0.0.8.0`, matching the manifest. The package-level `Properties/DisplayName` must match the reserved Store product name, `Playnite for Command Palette`. The separate `uap:VisualElements` `DisplayName` remains the internal app label `PlayniteCmdPal`; `AppListEntry="none"` keeps that host out of the Start app list. `PublisherDisplayName` remains `werdscopez7347`.
+The identity and publisher values are applied to `PlayniteCmdPal/Package.appxmanifest` and to the project properties `AppxPackageIdentityName` and `AppxPackagePublisher` in `PlayniteCmdPal/PlayniteCmdPal.csproj`. The project also sets `AppxPackageVersion` to `0.0.9.0`, matching the manifest. The package-level `Properties/DisplayName` must match the reserved Store product name, `Playnite for Command Palette`. The separate `uap:VisualElements` `DisplayName` remains the internal app label `PlayniteCmdPal`; `AppListEntry="none"` keeps that host out of the Start app list. `PublisherDisplayName` remains `werdscopez7347`.
 
 Do not replace these identity values with the repository name, a display name, or a development certificate subject. Preserve the package identity across updates. If Partner Center later shows different identity values, stop and reconcile the discrepancy before building or submitting a package.
 
@@ -46,7 +46,7 @@ Follow Microsoft's current Command Palette Store publishing guide for the exact 
 4. Pass the Store packaging and validation checks before upload.
 5. Be uploaded to the reserved Partner Center product and pass certification before being described as available in the Store.
 
-Keep the package manifest version, evaluated package version, SemVer release tag, and release metadata synchronized. The current manifest and project version is `0.0.8.0`; SemVer `0.0.8` maps to MSIX `0.0.8.0`. Do not increment the version merely for applying the identity.
+Keep the package manifest version, evaluated package version, SemVer release tag, and release metadata synchronized. The current manifest and project version is `0.0.9.0`; SemVer `0.0.9` maps to MSIX `0.0.9.0`. Do not increment the version merely for applying the identity.
 
 Record the following evidence when the actual build/submission is performed:
 
