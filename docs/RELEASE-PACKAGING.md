@@ -1,6 +1,6 @@
 # Release packaging and Command Palette Gallery readiness
 
-**Status (2026-11-29): GO for the M8 release-promotion work only; not publication approval.** WERD-83 records the maintainer's GO decision and supersedes the earlier NO-GO status. WERD-82 records x64 clean-VM install, first launch, upgrade, uninstall, and recovery/downgrade evidence; WERD-69 automated Windows 11 build/test validation passed. This decision authorizes the controlled `dev` → `main` release-promotion process; it does not waive remaining distribution work. Store bundle/submission/certification, Partner Center product ID confirmation, channel-specific distribution approval, final release notes, and the downstream SDK/licensing and publication requirements remain separate tasks. The Gallery draft is prepared for a Store-only install source; WinGet is deferred.
+**Status (2026-12-02): Microsoft Store release published; Command Palette Gallery submission authorized and proceeding with the Store source; WinGet is deferred as a separate distribution workstream.** WERD-83 records the maintainer's GO decision and supersedes the earlier NO-GO status. WERD-82 records x64 clean-VM install, first launch, upgrade, uninstall, and recovery/downgrade evidence; WERD-69 automated Windows 11 build/test validation passed. This decision authorizes the controlled `dev` → `main` release-promotion process; it does not waive remaining distribution work. Store bundle/submission/certification, Partner Center product ID confirmation, channel-specific distribution approval, final release notes, and the downstream SDK/licensing and publication requirements remain separate tasks. The Gallery submission uses the already-published Store-only install source. WinGet is deferred separately and is not a prerequisite.
 
 This document is the release checklist for PlayniteCmdPal. It supersedes the generic examples in the publish-extension skill where those examples conflict with this repository's actual package, manifest, or licensing review.
 
@@ -21,7 +21,7 @@ The CmdPal project is an MSIX/packaged extension. Its project targets `net10.0-w
 
 Microsoft's current guidance says the Extension Gallery is a curated catalogue, not a hosting service. Each listing must point to an extension already published through one of the supported install sources: Microsoft Store or WinGet. Microsoft currently recommends the Store; WinGet is also supported when its manifest uses the `windows-commandpalette-extension` tag.
 
-**Initial distribution decision: Microsoft Store is the primary install channel.** The release workflow packages the x64 and ARM64 architecture-specific MSIX files into one `.msixupload` container for Partner Center. This is a Store-submission container, not an installable MSIX bundle; the Store selects the package best suited to each device. GitHub Releases publish the x64 MSIX, ARM64 MSIX, companion Playnite `.pext`, and a `SHA256SUMS` manifest covering all three binaries. The GitHub-hosted MSIX files retain an ephemeral CI test signature: they are provided as versioned release downloads, but are not Store-signed and are not trusted by Windows by default. The Microsoft Store remains the recommended installation route after certification. WinGet is deferred until an installer and registration approach is validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing will expose the Store source only. Do not create an Inno Setup EXE based on the generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
+**Initial distribution decision: Microsoft Store is the primary install channel.** The release workflow packages the x64 and ARM64 architecture-specific MSIX files into one `.msixupload` container for Partner Center. This is a Store-submission container, not an installable MSIX bundle; the Store selects the package best suited to each device. GitHub Releases publish the x64 MSIX, ARM64 MSIX, companion Playnite `.pext`, and a `SHA256SUMS` manifest covering all three binaries. The standard GitHub Release MSIX files are the Store-signed packages promoted from the live Store listing; separately labelled CI test-signed alternatives are not intended for distribution. The Microsoft Store remains the recommended installation route. WinGet is deferred to WERD-92 while its installer and registration approach is validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing exposes the Store source only. Do not create an Inno Setup EXE based on the generic example: it changes the project to unpackaged mode and uses an InprocServer32 registration, which does not match this project's packaged out-of-process COM server.
 
 Microsoft Store handles production signing for Store-distributed MSIX packages after certification. No publisher-managed production certificate is required for this path. GitHub-hosted packages and WinGet downloads do not inherit Store signing or Store installation reputation; treat their signing/trust requirements separately. No package should be published until the maintainer approves the completed release review.
 
@@ -50,7 +50,7 @@ The product name, short/long description, requirements, privacy URL, support URL
 
 ### Gallery listing draft
 
-A schema-shaped, deliberately unlisted template is in [`docs/gallery/extension.json.template`](docs/gallery/extension.json.template). The confirmed author slug, display name, profile URL, and package-family detection value are now populated. The Microsoft Store product ID remains a placeholder and `listed` is `false`; do not submit until the Store product ID and live install source are confirmed.
+The submission-ready metadata is in [`docs/gallery/extension.json`](docs/gallery/extension.json). It uses the confirmed live Microsoft Store product ID `9NJHQ2QW93NK`, the confirmed author metadata, package-family detection value, and `listed: true`. The non-public `extension.json.template` remains as a reusable staging template.
 
 The current official Gallery contribution guide and schema require:
 
@@ -63,9 +63,9 @@ The current official Gallery contribution guide and schema require:
 
 The Gallery PR is a separate contribution to Microsoft's repository. It is not this repository's own gallery-metadata change, which targets this project's `dev` branch.
 
-### Do not create a live listing yet
+### Submission scope and authorization
 
-The schema requires a real `installSources` entry. Do not insert a guessed WinGet package identifier or Store product ID just to make the JSON look complete. The draft remains unlisted until a real source exists and the release has passed its approval gates.
+The Store install source is real and verified: product ID `9NJHQ2QW93NK` resolves to the published [Playnite for Command Palette listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK). The maintainer explicitly authorized the Store-only Gallery contribution on 2026-12-02. WinGet PR [#493772](https://github.com/microsoft/winget-pkgs/pull/493772) remains open and is deferred as a separate workstream; it is not a dependency for this Store-backed listing. Do not add WinGet as a Gallery install source.
 
 ### Privacy statement
 
@@ -115,7 +115,7 @@ The current audit in [Licensing and release readiness](LICENSING-AND-RELEASE.md)
 
 7. **Clean-machine and integration acceptance:** WERD-82 records x64 clean-VM install/first launch, upgrade/state retention, uninstall/preservation, forward recovery and local downgrade on Windows 11 Pro 26H2 build 26300.9974 with PowerToys 0.102.3101 and Playnite 10.65. This does not validate ARM64 runtime activation, Store certification, or WinGet rollback. WERD-69's independent Windows 11 automated build/test run passed, but the latest issue comment still lists installed-host deployment/discovery, bridge install/catalog refresh, and real-library search/launch checks as remaining. Reconcile the WERD-69/WERD-82 Linear acceptance checklists against their evidence.
 
-A successful CI build does not clear the separate public-release obligations above. Do not publish a binary or submit a Gallery listing until the release checklist is satisfied.
+A successful CI build does not clear the separate public-release obligations above. The Store-backed Gallery submission is authorized independently; WinGet remains deferred.
 
 ### Windows SDK projection-package update — 2026-11-08
 
