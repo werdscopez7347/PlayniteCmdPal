@@ -149,6 +149,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("_test-signed", self.store_workflow)
         self.assertIn("AppxSignature.p7x", self.store_workflow)
         self.assertIn("SHA256SUMS", self.store_workflow)
+        self.assertIn("recommended direct downloads", self.store_workflow)
         self.assertIn("STORE_RELEASES_ENABLED", self.workflow)
 
     def test_release_notes_record_source_and_build_provenance(self):
