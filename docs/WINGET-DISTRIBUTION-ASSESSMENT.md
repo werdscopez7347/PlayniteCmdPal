@@ -65,6 +65,23 @@ References:
 | Companion PEXT | Separate required Playnite plugin | Must be documented as a separate install |
 | Package identifier | No existing PlayniteCmdPal package found in a local WinGet source search or GitHub code search | Choose and verify final identifier before submission |
 
+## Draft manifest
+
+A project-side multi-file manifest is staged at [packaging/winget](../packaging/winget/README.md):
+
+`packaging/winget/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.9.0/`
+
+The candidate identifier is `Werdscopez7347.PlayniteCmdPal`. A GitHub code search and local `winget search` against the default community source found no existing entry for this package; the upstream repository's package/identifier checks remain authoritative.
+
+The three manifests use schema 1.28.0 and include:
+- version `0.0.9.0`, matching the MSIX identity version;
+- en-US publisher and package metadata, including the `windows-commandpalette-extension` tag;
+- architecture-specific x64 and ARM64 MSIX URLs;
+- independently verified `InstallerSha256` and embedded `SignatureSha256` values;
+- explicit disclosure that the Playnite companion PEXT is a separate installation.
+
+**Local validation:** Windows Package Manager v1.29.380 ran `winget validate --manifest <manifest-directory> --disable-interactivity` against the three-file draft. Result: `Manifest validation succeeded.` No warnings were reported after adding the required schema headers. This validates schema and local manifest structure only; it does not prove installation behavior or upstream acceptance.
+
 ## Implementation plan and validation gates
 
 WERD-92 now owns the complete implementation and validation work:
