@@ -7,11 +7,11 @@
 Every GitHub Release must contain exactly these four files:
 
 - `PlayniteCmdPalBridge.pext` — companion plugin installed separately in Playnite.
-- `PlayniteCmdPal_0.0.8.0_x64.msix` — x64 Command Palette app package.
-- `PlayniteCmdPal_0.0.8.0_arm64.msix` — ARM64 Command Palette app package.
+- `PlayniteCmdPal_0.0.9.0_x64.msix` — x64 Command Palette app package.
+- `PlayniteCmdPal_0.0.9.0_arm64.msix` — ARM64 Command Palette app package.
 - `SHA256SUMS` — SHA-256 checksums for the PEXT and both MSIX packages.
 
-The MSIX filenames are read from `scripts/release/release_expectations.json`; the examples above reflect version 0.0.8. Do not attach the `.msixupload`, test-signing certificate, private keys, or CI evidence. The `.msixupload` contains both architecture packages for Partner Center submission and is not an installable package.
+The MSIX filenames are read from `scripts/release/release_expectations.json`; the examples above reflect version 0.0.9. Do not attach the `.msixupload`, test-signing certificate, private keys, or CI evidence. The `.msixupload` contains both architecture packages for Partner Center submission and is not an installable package.
 
 **Signing limitation:** Release Candidate MSIX files are signed with an ephemeral CI test certificate to verify package identity and integrity. They are not Store-signed and are not trusted by a normal Windows installation by default. The Microsoft Store remains the recommended installation route after certification. Publishing the MSIX files as GitHub assets does not claim that their CI test signature is a production trust identity.
 
