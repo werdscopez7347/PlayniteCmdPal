@@ -14,8 +14,8 @@ from validate_github_release import validate_assets, validate_tag
 
 EXPECTATIONS = {
     "architectures": {
-        "win-x64": {"fileName": "PlayniteCmdPal_0.0.9.0_x64_test-signed.msix"},
-        "win-arm64": {"fileName": "PlayniteCmdPal_0.0.9.0_arm64_test-signed.msix"},
+        "win-x64": {"fileName": "PlayniteCmdPal_0.0.9.0_x64.msix"},
+        "win-arm64": {"fileName": "PlayniteCmdPal_0.0.9.0_arm64.msix"},
     }
 }
 
