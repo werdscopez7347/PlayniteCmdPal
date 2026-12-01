@@ -156,21 +156,24 @@ jobs:
             sha256sum PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" > SHA256SUMS
           )
 
-          # Replace the remote package/checksum assets as one promotion after all local
-          # validation has passed. Preserve the separately installed companion plugin.
-          while read -r asset_id asset_name; do
-            if [[ "$asset_name" != "PlayniteCmdPalBridge.pext" ]]; then
-              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"
-            fi
-          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
-
+          # Publish the preserved CI alternatives and Store packages before removing
+          # temporary Store uploads. This avoids deleting the existing downloads up front.
           gh release upload "$RELEASE_TAG" \
-            "release-assets/$x64_name" \
-            "release-assets/$arm64_name" \
             "release-assets/$x64_test_name" \
             "release-assets/$arm64_test_name" \
+            "release-assets/$x64_name" \
+            "release-assets/$arm64_name" \
             release-assets/SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY"
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+
+          # Remove only the temporary Store-upload names after the standard assets and
+          # refreshed checksum manifest have been uploaded successfully.
+          while read -r asset_id asset_name; do
+            case "${asset_name,,}" in
+              *_store-signed.msix) gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" ;;
+            esac
+          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
 
           remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
           expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
