@@ -1,29 +1,37 @@
-# Command Palette Gallery preparation
+# Command Palette Gallery submission staging
 
-This folder contains a **draft only** for a future listing in Microsoft's separate [CmdPal-Extensions](https://github.com/microsoft/CmdPal-Extensions) repository.
+This directory holds the project-side source material for the eventual contribution to [microsoft/CmdPal-Extensions](https://github.com/microsoft/CmdPal-Extensions). It is not itself a Gallery submission.
 
-## Current state
+## Current hold
 
-- `extension.json.template` is shaped against the official Gallery extension schema.
-- `listed` is deliberately `false`.
-- The author slug, display name, profile URL, and package-family detection value are now populated from the confirmed Partner Center publisher identity and the WERD-82 installed-package evidence. The Microsoft Store product ID remains a placeholder.
-- No install source has been published or approved, so this is **not ready to copy into a public Gallery submission**.
+- Microsoft Store listing is live: [Playnite for Command Palette](https://apps.microsoft.com/detail/9NJHQ2QW93NK).
+- Store product ID: `9NJHQ2QW93NK`.
+- WinGet community manifest PR [#493772](https://github.com/microsoft/winget-pkgs/pull/493772) is open and unmerged.
+- **Do not open a PR against microsoft/CmdPal-Extensions until WinGet PR #493772 is merged.** This is the maintainer's explicit sequencing requirement.
+- Keep the Gallery metadata Store-only. WERD-92 says the Gallery Store source remains unchanged unless separately approved; a merged WinGet manifest does not automatically authorize adding a second Gallery install source.
+- The JSON template keeps `listed: false` as a staging safeguard. Remove or change that only when preparing the actual Gallery contribution after the hold is lifted.
 
-The Gallery is a catalogue, not a binary host. A submission must point to an already-published Microsoft Store or WinGet install source. The project is currently evaluating a Store-first path because the CmdPal extension is packaged as MSIX. WinGet is not selected until an installer and registration approach are validated for this packaged out-of-process COM extension.
+## Prepared metadata
 
-## Completing the draft after release approval
+- `extension.json.template` contains the final Store product ID, confirmed author metadata, package-family detection hint, descriptions, categories, and tags.
+- Gallery ID: `werdscopez7347.playnitecmdpal`.
+- Destination path in the Microsoft repository: `extensions/werdscopez7347/playnitecmdpal/`.
+- Icon source: `PlayniteCmdPal-Brand-Assets/icons/png/app-icon-256.png`. Before copying it into the Gallery fork, verify the checked-out file is PNG, 256×256, and below the 100 KB limit.
+- The Playnite companion `PlayniteCmdPalBridge.pext` remains a separate required install; it is not a Gallery install source and is not included in the MSIX.
 
-1. Use the confirmed author slug `werdscopez7347` and metadata ID `werdscopez7347.playnitecmdpal`; the destination folder is `extensions/werdscopez7347/playnitecmdpal/`.
-2. Replace the placeholder Store product ID with the real Partner Center product ID. Keep WinGet out of the install sources until its installer and trust model are validated for this packaged out-of-process COM extension.
-3. Copy `PlayniteCmdPal-Brand-Assets/icons/png/app-icon-256.png` to the Gallery folder as `icon.png`. Before submission, verify the actual file is a 256×256 PNG under 100 KB and inspect its appearance at small sizes.
-4. Set `listed` to `true` only when the Store install source is live and the maintainer has approved the listing.
-5. Copy the completed folder to `extensions/werdscopez7347/playnitecmdpal/` in a fork of `microsoft/CmdPal-Extensions`, then open a PR against that repository's `main` branch.
-6. Complete Microsoft's CLA process if prompted and wait for Gallery maintainers and CI.
+## Release-time checklist
 
-The Gallery schema is strict: it rejects unknown properties and requires an `installSources` array with at least one valid source. Do not use a fake ID to make a submission appear complete.
+1. Confirm [WinGet PR #493772](https://github.com/microsoft/winget-pkgs/pull/493772) is merged and the package is discoverable from the official WinGet community source. Record the merged commit and published package version in WERD-92.
+2. Re-read the live [Gallery contribution guide](https://github.com/microsoft/CmdPal-Extensions/blob/main/docs/CONTRIBUTING.md), [extension schema](https://github.com/microsoft/CmdPal-Extensions/blob/main/.github/schemas/extension.schema.json), and sample extension.
+3. Validate the staged JSON against the current schema; verify the destination folder matches the Gallery ID and check the icon's actual format, dimensions, and size.
+4. Confirm the Store product ID and live listing still resolve. Keep `installSources` Store-only unless the maintainer separately authorizes adding WinGet.
+5. Change `listed` to the intended public value, copy only `extension.json` and the approved icon into the Gallery fork, and review the exact diff.
+6. Only after the hold is lifted, open the PR against `microsoft/CmdPal-Extensions:main`. Do not open it before step 1.
+7. Record Gallery CI, CLA status, maintainer review, merge, catalog regeneration, and actual appearance in Command Palette. A merged contribution alone does not prove the generated gallery feed has been updated.
 
 ## Official references
 
-- [Contribution guide](https://github.com/microsoft/CmdPal-Extensions/blob/main/docs/CONTRIBUTING.md)
-- [Extension schema](https://github.com/microsoft/CmdPal-Extensions/blob/main/.github/schemas/extension.schema.json)
-- [Sample extension](https://github.com/microsoft/CmdPal-Extensions/tree/main/extensions/microsoft/sample-extension)
+- [Microsoft: Extension Gallery](https://learn.microsoft.com/en-us/windows/powertoys/command-palette/extension-gallery)
+- [Gallery contribution guide](https://github.com/microsoft/CmdPal-Extensions/blob/main/docs/CONTRIBUTING.md)
+- [Gallery extension schema](https://github.com/microsoft/CmdPal-Extensions/blob/main/.github/schemas/extension.schema.json)
+- [Gallery sample extension](https://github.com/microsoft/CmdPal-Extensions/tree/main/extensions/microsoft/sample-extension)
