@@ -1,6 +1,6 @@
-# Microsoft Store listing draft
+# Microsoft Store listing and publication record
 
-**Status (2026-11-29): Prepared for Partner Center submission; not submitted.** WERD-83 records the maintainer's GO for M8 execution, the Partner Center package identity is confirmed in WERD-79, and the previous `main` release-candidate workflow produced an x64/ARM64 Store upload package, but Partner Center rejected it because its package-level display name was not reserved. The Partner Center Product ID is confirmed as `9NJHQ2QW93NK`; the public Store URL is unavailable until publication. Genuine final-candidate listing screenshots and a corrected package build remain outstanding. Do not submit until the maintainer explicitly approves the completed Partner Center submission.
+**Status (2026-12-01): Certified and published.** The initial Microsoft Store listing for **Playnite for Command Palette** is live. The Partner Center Product ID is `9NJHQ2QW93NK`; use the [public Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) or the Windows deep link `ms-windows-store://pdp/?productid=9NJHQ2QW93NK`. The Store is the primary installation channel. The separate Playnite companion plugin is distributed through [GitHub Release v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9), with a stable [latest PEXT download](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext).
 
 ## Product identity
 
@@ -14,7 +14,9 @@
 | Support URL | https://github.com/werdscopez7347/PlayniteCmdPal/issues |
 | Privacy statement | https://github.com/werdscopez7347/PlayniteCmdPal/blob/main/PRIVACY.md (valid after PRIVACY.md is merged to main) |
 | Product ID / Store ID | `9NJHQ2QW93NK` |
-| Public Store URL | Not available until the product is live |
+| Public Store URL | https://apps.microsoft.com/detail/9NJHQ2QW93NK |
+| Windows Store deep link | `ms-windows-store://pdp/?productid=9NJHQ2QW93NK` |
+| Companion PEXT | https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext |
 
 The package identity values above were supplied and cross-checked by the maintainer in WERD-79. The Store ID `9NJHQ2QW93NK` was subsequently confirmed directly from Partner Center. Do not substitute the package identity name for the Store Product ID; they are different identifiers.
 
@@ -69,21 +71,30 @@ The run produced artifact `playnitecmdpal-release-candidate-4bb0934aee1f8e8a87c3
 
 The workflow signs the candidate packages with an ephemeral test certificate whose subject matches the confirmed package Publisher. This is a validation signature, not a production signing credential. Microsoft Store re-signs MSIX packages after certification; do not distribute these test-signed packages directly. The `.msixupload` is for Partner Center submission only. Its SHA-256 was verified locally against `release/0.0.8.0/store-upload/SHA256SUMS` and matched exactly. Partner Center rejected this upload because `Package/Properties/DisplayName` was `PlayniteCmdPal`, not the reserved Store product name `Playnite for Command Palette`. The artifact remains useful as evidence but is not the corrected submission package; rebuild after the manifest correction.
 
-## Listing checklist
+## Publication record
+
+- **Partner Center Product ID:** `9NJHQ2QW93NK`
+- **Public listing:** https://apps.microsoft.com/detail/9NJHQ2QW93NK
+- **Windows Store deep link:** `ms-windows-store://pdp/?productid=9NJHQ2QW93NK`
+- **Publication status:** Certified and published on 2026-12-01.
+- **Companion plugin:** [PlayniteCmdPalBridge.pext](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext)
+- **GitHub release:** [v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9)
+
+## Submission checklist
 
 - [x] Confirm package identity name, Publisher, and PublisherDisplayName against WERD-79.
-- [x] Record maintainer GO for M8 execution from WERD-83; this is not approval to publish without the WERD-90 submission review.
-- [x] Build x64 and ARM64 packages from the current `main` commit; strict package inspection passed.
-- [x] Create the previous `.msixupload` container containing exactly the x64 and ARM64 MSIX files.
-- [ ] Correct `Package/Properties/DisplayName` to the reserved Store name and pass Partner Center package validation with the rebuilt artifact.
-- [x] Download and retain the previous workflow artifact; verify the `.msixupload` file against its `SHA256SUMS` entry locally.
-- [ ] Rebuild the corrected package and verify its new `.msixupload` hash.
 - [x] Confirm the Partner Center Store Product ID: `9NJHQ2QW93NK`.
-- [ ] Record the public Store URL after publication.
-- [ ] Capture and review genuine screenshots from the final release candidate; remove personal usernames, local paths, private game metadata, and unrelated desktop content.
-- [ ] Verify the final 256×256 PNG icon and all listing media meet Partner Center's current format, dimensions, and size limits.
-- [ ] Review pricing, availability, age rating, support contact, privacy URL, and every Partner Center listing field.
-- [ ] Confirm the long description states that the companion PEXT plugin is a separate required install.
-- [ ] Obtain explicit maintainer approval before submitting the package for certification.
-- [ ] Record Partner Center validation and certification results; remediate any failures.
-- [ ] After publication, record the public Store listing URL and verify a fresh Store install.
+- [x] Build and submit the corrected x64 and ARM64 Store packages.
+- [x] Complete the Store listing, screenshots, icons, pricing, availability, age rating, support details, and privacy URL.
+- [x] State clearly that the companion PEXT is a separate required dependency.
+- [x] Pass Partner Center validation and certification.
+- [x] Publish the certified Store submission.
+- [x] Record the public Store URL and Windows deep link.
+
+## Post-publication validation
+
+- [ ] Verify the public listing and Store installation on a clean Windows environment.
+- [ ] Verify the Store-delivered package on x64 and ARM64 devices.
+- [ ] Install the PEXT from GitHub Releases and verify catalog export, refresh, and game launching.
+- [ ] Confirm the README and user-facing documentation point to the Store listing and stable PEXT download.
+- [ ] Monitor Partner Center crash reports, acquisition data, and customer reviews.
