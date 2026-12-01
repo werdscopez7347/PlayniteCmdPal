@@ -25,7 +25,6 @@ public partial class PlayniteCmdPalCommandsProvider
             {
                 Title = "Playnite",
                 Subtitle = "Search through your Playnite library",
-                MoreCommands = [page.CreateRefreshContextItem()],
             },
         ];
     }

@@ -11,7 +11,7 @@ This assessment concerns a separate WinGet Community Repository manifest that do
 ## Current package facts
 
 - The Command Palette extension is an MSIX-packaged, out-of-process COM server declared with `com:ExeServer`; it is not an unpackaged Win32 app and does not use `InprocServer32`.
-- The package declares x64 and ARM64 architectures and currently has development package version `0.0.8.0`.
+- The package declares x64 and ARM64 architectures and currently has development package version `0.0.9.0`.
 - The release workflow's `.msixupload` is a Partner Center submission container assembled from the architecture-specific MSIX packages. It is not an installable MSIX package and must not be used as a WinGet `InstallerUrl`.
 - Microsoft Store production-signs the Store-distributed package after certification. That Store signature and Store installation reputation do not transfer to a separate copy hosted on GitHub or another direct-download endpoint.
 - The CI/release candidate's ephemeral or local test signature is engineering evidence only. It is not a production publisher trust solution for public direct downloads.
