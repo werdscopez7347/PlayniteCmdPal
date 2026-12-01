@@ -12,7 +12,7 @@
 | Publisher certificate subject | CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70 |
 | Website | https://github.com/werdscopez7347/PlayniteCmdPal |
 | Support URL | https://github.com/werdscopez7347/PlayniteCmdPal/issues |
-| Privacy statement | https://github.com/werdscopez7347/PlayniteCmdPal/blob/main/PRIVACY.md (valid after PRIVACY.md is merged to main) |
+| Privacy statement | https://github.com/werdscopez7347/PlayniteCmdPal/blob/main/PRIVACY.md |
 | Product ID / Store ID | `9NJHQ2QW93NK` |
 | Public Store URL | https://apps.microsoft.com/detail/9NJHQ2QW93NK |
 | Windows Store deep link | `ms-windows-store://pdp/?productid=9NJHQ2QW93NK` |
@@ -63,7 +63,9 @@ Use genuine screenshots from the final release candidate. Do not use mockups or 
 
 Before upload, ensure no personal usernames, local paths, private game metadata, or unrelated desktop content are visible.
 
-## Current release-package evidence
+## Historical release-package evidence (pre-correction)
+
+The following record documents the rejected pre-correction candidate and is retained for audit history. It is not the package that was ultimately certified and published.
 
 The previous `main` release candidate was built from immutable commit `4bb0934aee1f8e8a87c3e4d4af4fa0da516f631b` by [Windows CI run 46270734017](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46270734017) on 2026-11-29. All four jobs passed: release-tool self-tests, Windows restore/build/test, x64/ARM64 release build and strict inspection plus Store upload-container creation, and ARM64 install/verify/uninstall smoke testing.
 
