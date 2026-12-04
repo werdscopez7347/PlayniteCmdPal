@@ -1,11 +1,11 @@
 {
   "$schema": "../../../.github/schemas/extension.schema.json",
   "id": "werdscopez7347.playnitecmdpal",
-  "title": "PlayniteCmdPal",
+  "title": "Playnite",
   "shortDescription": "Search your Playnite game library and launch games directly from Command Palette.",
   "description": "PlayniteCmdPal brings your Playnite library into Microsoft PowerToys Command Palette. Search your Playnite game library, review matching results, and launch a selected game through Playnite so your existing launch configuration remains in control. Requires Playnite, PowerToys with Command Palette enabled, and the PlayniteCmdPalBridge companion plugin. Install the .pext companion plugin from the project's GitHub Releases and restart Playnite.",
   "author": {
-    "name": "werdscopez7347",
+    "name": "Werdscopez",
     "url": "https://github.com/werdscopez7347"
   },
   "icon": "icon.png",
@@ -21,7 +21,6 @@
     "entertainment",
     "utilities-and-tools"
   ],
-  "listed": false,
   "detection": {
     "packageFamilyName": "werdscopez7347.PlayniteforCommandPalette_h6xahvfhevryj"
   },

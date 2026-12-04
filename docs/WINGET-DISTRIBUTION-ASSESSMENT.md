@@ -1,8 +1,8 @@
-# WinGet distribution assessment
+# WinGet distribution assessment (deferred)
 
-**Decision (2026-12-01): Proceed with WinGet implementation and lifecycle validation under WERD-92.** Microsoft Store remains the primary installation channel. The original 2026-11-29 deferral is superseded because the published v0.0.9 GitHub Release now provides versioned x64 and ARM64 MSIX downloads that the release workflow obtains from Microsoft Store and promotes as the standard assets.
+**Current decision (2026-12-02): Defer further WinGet work for now.** Microsoft Store remains the primary installation channel. The community manifest PR [#493772](https://github.com/microsoft/winget-pkgs/pull/493772) is already open and remains under upstream review; its review timeline does not block the independently submitted Store-only Gallery contribution [#247](https://github.com/microsoft/CmdPal-Extensions/pull/247).
 
-This is a distribution decision, not a finding that WinGet or MSIX is inherently incompatible with PlayniteCmdPal. The maintainer approved doing the implementation and validation in WERD-92; no separate follow-up issue is required.
+This is a scheduling decision, not a finding that WinGet or MSIX is incompatible with PlayniteCmdPal. The manifest and signature-verification evidence below remains valid, but clean-environment lifecycle/registration validation is still outstanding. Do not describe WinGet as published or fully validated. Resume WERD-92 when the maintainer chooses to continue that distribution channel.
 
 ## Scope
 
@@ -90,14 +90,14 @@ WERD-92 now owns the complete implementation and validation work:
 2. [x] Download the standard Store-signed x64 and ARM64 MSIX files from v0.0.9. Recompute both installer hashes, verify signatures with Windows SDK `signtool` without importing the CI test certificate, and calculate each embedded signature hash.
 3. [x] Author the multi-file manifest with `InstallerType: msix`, architecture-specific URLs and hashes, and the `windows-commandpalette-extension` tag.
 4. [x] Run `winget validate` with WinGet v1.29.380 and schema 1.28.0; local validation succeeded without warnings.
-5. [ ] On clean Windows x64 and ARM64 environments where available, test install, upgrade from the prior release, uninstall, reinstall/recovery, and Command Palette extension discovery. Record exact OS, WinGet, PowerToys, architecture, commands, and outcomes. Do not claim ARM64 coverage without an ARM64 environment.
+5. [ ] (Deferred) On clean Windows x64 and ARM64 environments where available, test install, upgrade from the prior release, uninstall, reinstall/recovery, and Command Palette extension discovery. Record exact OS, WinGet, PowerToys, architecture, commands, and outcomes. Do not claim ARM64 coverage without an ARM64 environment.
 6. [x] Document that the companion PEXT remains a separate prerequisite and that WinGet installs only the MSIX extension.
-7. [ ] Prepare and submit the validated manifest PR to `microsoft/winget-pkgs` after lifecycle testing; record its URL and automated/review outcomes in WERD-92.
+7. [x] Submit the locally validated manifest to `microsoft/winget-pkgs` in [PR #493772](https://github.com/microsoft/winget-pkgs/pull/493772). Upstream validation/review is pending; this does not replace the deferred clean-environment lifecycle tests.
 
 Do not submit an unvalidated manifest or describe the extension as fully installed when the companion PEXT is absent.
 
 ## Distribution decision
 
-**Proceed with WinGet implementation under WERD-92; keep Microsoft Store as the primary installation channel.** The original signing/trust rationale for deferral is superseded. The v0.0.9 standard x64 and ARM64 packages have verified Microsoft Marketplace signatures and hashes, and the three-file manifest passes local validation. The remaining gates are clean-environment WinGet lifecycle/registration tests and upstream repository validation/review.
+**Defer further WinGet implementation and lifecycle work under WERD-92; keep Microsoft Store as the primary installation channel.** The v0.0.9 standard x64 and ARM64 packages have verified Microsoft Marketplace signatures and hashes, and the three-file manifest passes local validation. Upstream PR #493772 remains open. Clean-environment WinGet lifecycle/registration tests and upstream repository review remain outstanding; resume this work separately when scheduled.
 
 Do not work around the packaged out-of-process COM architecture by wrapping it in Inno Setup or another unrelated EXE installer. The community manifest should target the actual MSIX packages.
