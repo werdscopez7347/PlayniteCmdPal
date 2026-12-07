@@ -10,8 +10,8 @@
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261119100" />
     <PackageVersion Include="PlayniteSDK" Version="6.19.0" />
     <PackageVersion Include="Shmuelie.WinRTServer" Version="2.2.1" />
-    <PackageVersion Include="System.Management" Version="10.0.0" />
+    <PackageVersion Include="System.Management" Version="10.0.15" />
     <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 </Project>
