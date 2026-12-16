@@ -1,5 +1,7 @@
 # Contributing
 
+For a first contribution, start with the [quick start and repository map](../CONTRIBUTING.md). This document retains detailed engineering and maintainer release-promotion policy.
+
 Contributions to PlayniteCmdPal are accepted under the repository's MIT License. By submitting a contribution, you agree that it may be distributed under those MIT terms. You must have the right to submit the contribution and must identify and preserve any third-party code, assets, notices or restrictions included with it. The project license does not relicense third-party material.
 
 ## Before starting
