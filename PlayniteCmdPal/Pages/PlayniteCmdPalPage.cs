@@ -262,7 +262,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 var failureMessage = mode == PlayniteLibraryViewMode.Favorites
                     ? "Couldn't load Favorites. Check the local preferences file and Playnite catalog."
                     : "Couldn't read the Playnite catalog. Check the companion plugin and snapshot permissions.";
-                var failureItem = CreateStatusItem(failureMessage + " Select Refresh Playnite catalog to retry.");
+                var failureItem = CreateStatusItem(failureMessage + " Press Ctrl+K and choose Refresh Playnite catalog to retry.");
                 failureItem.Icon = new IconInfo("\uE7BA");
                 AddRefreshCommand(failureItem);
                 _items = [failureItem];
