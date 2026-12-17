@@ -195,6 +195,26 @@ The Windows release-candidate job creates a disposable test-signing PFX under th
 | `scripts/release/release_tool.py` | `preflight`, `inspect` and `build` commands. Standard-library Python 3 only. |
 | `scripts/release/tests/` | Self-tests with synthetic MSIX archives and stub build tools. |
 
+### Runtime-notice baseline refresh — 2026-12-17 (.NET 10.0.16)
+
+The 2026-12-17 CI candidate run [50050272195](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/50050272195)
+used .NET SDK 10.0.405, which includes the .NET 10.0.16 runtime. The SDK/runtime pairing is confirmed by
+the official [.NET 10.0.16 release notes](https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.16/10.0.16.md).
+The run's uploaded artifact (ID `17115941340`) was inspected directly: both x64 and ARM64 MSIX archives
+contain the same 83,209-byte `dotnet-runtime-THIRD-PARTY-NOTICES.txt`, SHA-256
+`30223B42688D7BD349B4DCF0008EE14B4F2364A6A7FC504EE2E4276F873C7E20`.
+
+The project MSBuild target copies this file directly from the selected
+`Microsoft.NETCore.App.Runtime.<RID>` package directory; it does not rewrite the notice. The previous
+reviewed hash (`6D15E10A101C6BFFF2AB4429ED061BF76C456FC4B23AD6B03E0D0F8377148A21`) belonged to the earlier
+runtime-pack baseline and is superseded. The new hash is recorded for both RIDs in
+`scripts/release/release_expectations.json`. Keep the current patched runtime rather than pinning an older
+runtime solely to preserve the previous notice hash. A future runtime-pack update that changes the notice
+must receive the same artifact/content review before its expected hash is changed.
+
+This baseline refresh does not itself constitute a successful candidate build. The follow-up PR must pass
+strict x64/ARM64 inspection and the ARM64 install smoke test before the CI failure is considered resolved.
+
 ### Latest accepted release candidate — 2026-11-29 (PR #50)
 
 The selected candidate is from manual workflow-dispatch run [46244048482](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244048482), built from PR branch head `fdfadacf8a8a5f499de823064f1d5897dbbe0286`. The branch-head Windows CI run [46244039799](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244039799) and CodeQL run [46244039761](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/46244039761) also passed. All four jobs in the manual candidate run passed: Windows CI, cross-platform release-tool tests, release-candidate build/inspection, and ARM64 Windows install/verify/uninstall.
