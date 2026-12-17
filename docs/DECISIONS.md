@@ -1,149 +1,61 @@
-# Architecture Decision Log
+# Current architecture decisions
 
 ## ADR-001: Playnite remains the source of truth
-**Status:** Accepted  
-Use Playnite's unified library and configured launch behavior rather than integrating each storefront independently.
+
+Use Playnite's unified library, stable game GUIDs, and configured launch behavior rather than integrating individual storefronts. Titles are for display and search, not identity.
 
 ## ADR-002: C# and official CmdPal template
-**Status:** Accepted; generated-template validation completed  
-Use the generated C# template and its current package versions. The checked-in target framework is `net10.0-windows10.0.26100.0`; the central package version for `Microsoft.CommandPalette.Extensions` was `0.9.260303001` when this decision was accepted (it is `0.12.260812002` as of 2026-11-19). The template build/deployment validation is complete. This validates the extension scaffold and local development baseline, not the finished Playnite catalog/search/launch integration or release packaging.
+
+Use the generated C# extension pattern, official SDK, and packaged COM/MSIX hosting. [Technical design](TECHNICAL-DESIGN.md#build-baseline) lists the current build pins. Keep the template structure unless official guidance requires a change.
 
 ## ADR-003: No direct database writes or UI automation
-**Status:** Accepted  
-Never write to Playnite data. Do not use UI automation as the production integration.
+
+Do not write to Playnite's database, parse its private storage as the supported integration, or automate its UI. Do not add an IPC protocol or network listener without evidence that the local snapshot is insufficient. The extension does not execute paths or shell commands from catalog data.
 
 ## ADR-004: Use Playnite's documented launch interface
-**Status:** Direction accepted; running- and closed-instance real-game smoke tests passed (user-reported)
 
-Playnite documents `playnite://playnite/start/<gameId>` and `--start <gameId>`: https://api.playnite.link/docs/manual/advanced/cmdlineArguments.html. Prefer the URI as the primary launch request; use the CLI form only as a fallback if URI dispatch fails in the supported setup. Validate the selected stable ID as a GUID and format it as canonical D form before constructing the URI. Dispatching a URI is not proof the game actually started. The user reports that the URI launched an intended Steam-installed game with a normal installation of Playnite 10.63 already running on 2026-10-29. The user also reports that, with Playnite fully closed, including its system-tray process, the same URI reopened Playnite and then launched the selected game. CLI fallback remains untested. See [the smoke test](TECHNICAL-DESIGN.md#manual-uri-smoke-test).
+Validate the selected ID as a GUID and dispatch `playnite://playnite/start/{id:D}`. [Playnite also documents `--start <gameId>`](https://api.playnite.link/docs/manual/advanced/cmdlineArguments.html), but the extension uses the URI and does not implement a CLI fallback. Dispatch acceptance is not proof that the game started. See the [manual URI smoke test](TECHNICAL-DESIGN.md#manual-uri-smoke-test).
 
 ## ADR-005: Companion-plugin JSON snapshot for catalog access
-**Status:** Accepted; implementation present; Windows CI, CodeQL, and the .NET Framework snapshot smoke test passed; maintainer-reported real-library verification is documented.
 
-The reviewed official Playnite SDK documentation exposes `IPlayniteAPI.Database` and demonstrates `PlayniteApi.Database.Games` enumeration in an in-process plugin, but does not document a general external-process catalog endpoint. This conclusion is limited to the reviewed documented API; it is not a claim that no third-party or undocumented interface exists.
+A Playnite plugin enumerates `PlayniteApi.Database.Games` through the [SDK](https://api.playnite.link/docs/api/Playnite.SDK.IPlayniteAPI.html) and writes an allowlisted JSON snapshot. The out-of-process Command Palette adapter opens it read-only. The reviewed [database reference](https://api.playnite.link/docs/api/Playnite.SDK.IGameDatabase.html) and [library tutorial](https://api.playnite.link/docs/tutorials/extensions/library.html) do not document a general external catalog endpoint. A snapshot avoids coupling the adapter to private database storage or a live Playnite connection, at the cost of a companion plugin and potentially stale data.
 
-Use a small companion Playnite plugin to export an allowlisted, normalized JSON snapshot. The out-of-process CmdPal extension reads those files only. Keep `catalog-v1.json` as the frozen legacy contract for older readers and `catalog-v2.json` as the canonical enriched contract. V2 carries optional `lastActivity`, `coverArtworkId`, and `iconArtworkId`; the current plugin publishes v2, while the reader accepts a valid v1 snapshot as a legacy fallback when v2 is absent. Keep snapshots in the current user's Local AppData with inherited per-user permissions; neither component needs elevation, and the reader opens files read-only. Do not export full SDK models, executable paths, configured actions, or private library data into the repository.
+Use per-user Local AppData with inherited permissions. The producer writes `catalog-v2.json`; v1 remains an immutable compatibility contract. Keep the stable ID, name, installation state, and optional source/platform metadata. V2 adds optional last activity and opaque artwork identifiers. Never export the full SDK model, executable paths, configured actions, or source artwork paths. Keep snapshots and personal library data out of Git.
 
-Schema v1 remains frozen and contains `schemaVersion`, `generatedAtUtc`, and `games`; each game has Playnite's stable GUID `id` in canonical D format, required non-empty `name`, required Boolean `isInstalled`, and optional string `source` and `platform`. Schema v2 adds optional `lastActivity`, `coverArtworkId`, and `iconArtworkId`. The current reader accepts both and chooses the valid snapshot with the newest `generatedAtUtc` (preferring v2 on a tie), so legacy-only installations remain readable. Safe producer rollback must follow ADR-009: stop the producer, verify the legacy v1 snapshot, and explicitly retire stale v2 before relying on v1 fallback. The GUID is the identity key; title is display/search data only.
-
-Refresh on plugin initialization and `OnLibraryUpdated`, plus debounced game collection-change/update events. Relevant game updates include `LastActivity` and artwork-reference changes; artwork bytes are also periodically revalidated. Serialize writes and re-enumerate the database for each export. Write a complete temporary file in the same directory, flush and close it, then atomically replace the canonical file (or move it into place on first creation). A failed export must leave the prior snapshot intact.
-
-The reader rejects snapshots larger than 32 MiB or containing more than 100,000 game records. It rejects malformed top-level JSON, missing/invalid required envelope fields, and unsupported schema versions; skips invalid individual records while reporting them; and never replaces last-known-good in-memory data with invalid input. If the file is missing and no cached snapshot exists, report integration unavailable rather than an empty library. An empty `games` array is a valid empty library. If a prior valid snapshot is cached, retain it when a later read is missing or invalid and surface the integration error. A valid snapshot older than 24 hours remains usable but must be marked stale. This ADR is the canonical contract; [Technical Design](TECHNICAL-DESIGN.md) links to it and [Catalog Bridge](CATALOG-BRIDGE.md) documents the implemented API, cache policy, packaging, and manual verification checklist.
-
-Implementation cache policy: the reader revalidates on first use and at most once per 30 seconds; `RefreshAsync` bypasses that interval and concurrent reads coalesce. A valid empty array replaces the previous library. Missing/invalid later files retain last-known-good data and surface an issue; with no prior valid snapshot the result is unavailable. Staleness is recomputed from `generatedAtUtc` on every result, including cached results, and begins at exactly 24 hours. The parser accepts v1 and v2 with separate strict allowlists, rejects duplicate JSON properties, unknown fields, non-UTC timestamps, and JSON deeper than 16 levels. The writer debounces requests by 750 ms, serializes exports, and coalesces changes during an export into one follow-up export.
-
-**Trade-offs:** A documented external catalog API would avoid a companion plugin, but none was found in the official API reviewed. A snapshot keeps the reader independent of Playnite's internal storage and works without a live connection, at the cost of installing a plugin and potentially stale data. Direct database parsing couples consumers to undocumented storage; UI automation is fragile; IPC adds lifecycle and security complexity without demonstrated need. Revisit the decision if an official external interface or evidence of insufficient snapshot freshness emerges.
-
-Do not write Playnite's database, parse its internal files as the supported contract, automate its UI, start a network listener, or add named-pipe IPC without new evidence that the snapshot is insufficient.
-
-Evidence:
-- [Playnite command-line and URI arguments](https://api.playnite.link/docs/manual/advanced/cmdlineArguments.html)
-- [IPlayniteAPI](https://api.playnite.link/docs/api/Playnite.SDK.IPlayniteAPI.html)
-- [IGameDatabase](https://api.playnite.link/docs/api/Playnite.SDK.IGameDatabase.html)
-- [Playnite library extension tutorial](https://api.playnite.link/docs/tutorials/extensions/library.html)
-- [Playnite URI routing source](https://github.com/JosefNemec/Playnite/blob/master/source/Playnite/App/PlayniteApplication.cs)
+Re-enumerate on export, serialize writes, and atomically publish a flushed same-directory temporary file. Keep the last-known-good catalog on bad input, surface errors, distinguish an unavailable catalog from a valid empty library, and mark snapshots stale at 24 hours. [Catalog Bridge](CATALOG-BRIDGE.md) defines field validation, limits, refresh triggers, cache intervals, and v1/v2 selection. [Artwork transport](ARTWORK-TRANSPORT.md#snapshot-schema-migration) defines the rollback procedure.
 
 ## ADR-006: Clock/timer extension is separate
-**Status:** Accepted  
-Clock and timer functionality is out of scope for this repository and MVP.
+
+Clock and timer features are out of scope for this repository.
 
 ## ADR-007: Project license and release policy
-**Status:** MIT license and initial release policy accepted; dependency and redistribution audit completed; distribution verification pending  
-PlayniteCmdPal-authored material is licensed under the MIT License in the repository root `LICENSE`. Microsoft PowerToys template source retains its separate MIT notice in `third-party/Microsoft-PowerToys-LICENSE.txt`; third-party dependencies and other materials retain their own terms. Contributions are intended under the project MIT terms, subject to third-party rights and notice preservation.
 
-Use Semantic Versioning; before 1.0.0, use `0.y.z` and increment the minor version for incompatible changes. Publish version-tagged releases through GitHub Releases. Use the release description as the release notes; defer a separate `CHANGELOG.md` until release volume justifies it. Mark preview versions as prereleases using SemVer prerelease identifiers. Third-party notices travel inside the artifacts rather than only in the repository: `third-party/THIRD-PARTY-NOTICES.md` and `third-party/Microsoft-PowerToys-LICENSE.txt` are copied to the extension build/publish output by `PlayniteCmdPal/PlayniteCmdPal.csproj`, the notice file is copied to the bridge plugin publish output by `PlayniteCmdPal.PlaynitePlugin/PlayniteCmdPal.PlaynitePlugin.csproj`, and `scripts/package-playnite-plugin.ps1` refuses to package a `.pext` without it. The dependency and redistribution audit is recorded in [Licensing and release readiness](LICENSING-AND-RELEASE.md); its reproducible inventory generator is `scripts/licensing/New-DependencyInventory.ps1`. Before public distribution, close that document's open review items (Windows SDK projection redistributability, the preview Windows SDK targeting pack, .NET runtime notice shipping, unused central package versions), verify the original project artwork, and validate the MSIX identity and signing certificate.
+Project-authored material is MIT-licensed. Microsoft PowerToys template code retains its separate MIT notice; other third-party material retains its own terms. Ship the required notices inside the artifacts, not just in the repository. The plugin packaging script refuses to package a `.pext` without its notice file. See [Licensing and release readiness](LICENSING-AND-RELEASE.md) and `scripts/licensing/New-DependencyInventory.ps1`.
 
+Use Semantic Versioning and version-tagged GitHub Releases. Use release descriptions for release notes. For `0.y.z`, bump the minor version for incompatible changes. Use SemVer prerelease identifiers and mark preview builds as prereleases. See the [release workflow](GITHUB-RELEASE-WORKFLOW.md) and [release gates](RELEASE-PACKAGING.md#9-ownership-and-gono-go-checklist) for current distribution checks.
 
 ## ADR-008: Local favorites preferences
 
-**Status:** Accepted
-
-Pinned game IDs belong to the Command Palette extension, not to Playnite's library. Store them in `%LOCALAPPDATA%\PlayniteCmdPal\favorites-v1.json`, scoped to the current Windows user and independent of Playnite's standard or portable install path. The file contains only a schema version and stable Playnite game IDs; it contains no game metadata and is never synchronized to a cloud service.
-
-Write a complete versioned document to a uniquely named temporary file in the same directory, flush it, then replace the destination. A malformed JSON document is treated as an empty preference set and is repaired on the next pin/unpin mutation. An unsupported future schema is not overwritten, to avoid destroying data written by a newer extension version. Missing game IDs remain saved but are omitted from the visible Favorites page until they reappear in the Playnite catalog. The store is SDK-independent and uses an injected file path in tests.
-
-This feature must not read or write Playnite database files, alter the catalog snapshot, or change the companion plugin.
-
----
+Store pinned GUIDs in `%LOCALAPPDATA%\PlayniteCmdPal\favorites-v1.json`, scoped to the Windows user and independent of Playnite's install mode. Store only the version and saved IDs, without game metadata or cloud sync. Flush and atomically replace the file. Treat malformed JSON as empty and repair it on the next mutation; do not overwrite unknown future schemas. Keep missing game IDs saved but omit them from Favorites until present again. Pinning does not change Playnite's database, the snapshot, or the companion plugin.
 
 ## ADR-009: Bridge-owned artwork cache and schema v2
 
-**Status:** Accepted; implementation and verification in review
-
-Use a bridge-owned local cache populated only from canonical, game-owned Playnite database file references resolved through the documented SDK. Export only content-derived opaque SHA-256 identifiers; never export original image references, URLs, or filesystem paths. Schema v1 remains immutable and readable; schema v2 adds optional `coverArtworkId` and `iconArtworkId` fields. Malformed optional artwork identifiers are nulled independently without dropping otherwise valid game metadata.
-
-The cache is bounded per generation, and a single producer owns publication. A producer-side periodic revalidation export is required because bytes can change while a database reference remains unchanged. Cache publication is coordinated with the atomic v2 snapshot; cleanup failure must retain transaction state and block a subsequent generation until recovery succeeds. The reader's returned local path is a short-lived locator, not a lease: consumers accept missing artwork after generation replacement and must re-resolve against the current snapshot.
-
-The threat model excludes a malicious process running as the same Windows user. Reparse-point and normalized-path checks are defense-in-depth, not a claim of race-proof containment against same-user path replacement. Transport signature checks do not prove successful decoding; decoding and image fallback are the consumer's job. A surviving v2 snapshot remains authoritative after producer downgrade; safe rollback requires the owner to stop the producer, verify the v1 snapshot, and explicitly retire the stale v2 snapshot before v1 fallback can occur.
-
-The complete trust boundary, limits, migration, refresh, cleanup, and failure contract is recorded in [Artwork transport](ARTWORK-TRANSPORT.md).
-
+Cache only approved game-owned Playnite database files resolved by the SDK. Export opaque SHA-256 IDs, never original references, paths, or URLs. Malformed optional IDs are nulled independently. A single producer owns bounded cache generation publication and recovery. Revalidate bytes periodically even when the Playnite reference is unchanged. Do not discard recovery state when cleanup fails. Returned paths are short-lived locators, not leases. Reparse-point and normalized-path checks are defense in depth, not proof against malicious same-user path replacement. Signature checks are not full decoding checks. See [Artwork transport](ARTWORK-TRANSPORT.md) for limits, rollback, and failure behavior.
 
 ## ADR-010: Recently Played presentation and refresh
-**Status:** Accepted
 
-Recently Played is a read-only view over Playnite's authoritative LastActivity value. Sort by UTC instant, treating DateTimeKind.Unspecified as local machine time because that is the documented .NET conversion policy used by this implementation. Display only a relative-age badge; do not display or expose an absolute timestamp, timezone, UTC offset, or hover tooltip. Relative units are truncated to whole minutes (<1 hour), hours (<1 day), days (<7 days), weeks (<30 days), months (<365 days), then years; values under one minute read just now, and future values use in ... wording.
+Use Playnite `LastActivity`, not `Modified`. Sort by UTC instant, treating `DateTimeKind.Unspecified` as local machine time. Display only relative age, not an absolute timestamp, timezone, offset, or tooltip. Truncate to whole minutes (<1 hour), hours (<1 day), days (<7 days), weeks (<30 days), months (<365 days), then years. Values under a minute read **just now**; future values use **in …**.
 
-Keep one Refresh Playnite catalog action in the top-level Recently Played command's More commands menu (Ctrl+K). Do not attach duplicate refresh actions to individual game rows or status rows. While the page is open, poll the adapter cache every 10 seconds so relative labels can age; the adapter's normal GetAsync policy limits disk revalidation to once per 30 seconds. An explicit refresh bypasses that interval. The companion plugin periodically re-exports every 30 seconds because Playnite may not emit a reliable LastActivity update event when a game exits.
-
-## ADR-011: One conservative direct-launch fallback, not a ranked global provider
-
-**Status:** Superseded by [ADR-012](#adr-012-catalog-backed-top-level-game-commands), following the maintainer's correction on 2026-11-12.
-
-The initial spike used an exact-title fallback and later documented the host's fallback-promotion preference. That supported fallback path was the wrong presentation choice for the requested direct top-level results. A lack of a general per-query ranking API does not prevent ordinary per-game root registration. The previous prohibition on individual top-level game commands is withdrawn. The [historical investigation](https://github.com/werdscopez7347/PlayniteCmdPal/blob/35136e9fbbb6ca8712dbacc7e3ec831f6de9fdba/docs/CMDPAL-GLOBAL-SEARCH.md) retains the earlier evidence; the fallback implementation and its tests are replaced, not kept as a second result source.
-
-## ADR-012: Catalog-backed top-level game commands
-
-**Status:** Superseded by [ADR-013](#adr-013-installed-game-fallback-result), after the maintainer selected the fallback-results UX on 2026-11-12. The startup duplicate-row fix remains in history but is no longer the current game-result path.
-
-Use the documented `ICommandProvider.TopLevelCommands()` registration model for individual Playnite games. Microsoft's [top-level guide](https://learn.microsoft.com/en-us/windows/powertoys/command-palette/add-top-level-commands-to-your-extension) explicitly supports multiple cached `CommandItem`s and dynamic replacement followed by `CommandProvider.RaiseItemsChanged()`. Keep the generated COM/provider structure and pinned SDK. The navigation-construction partial is separate from the provider's catalog logic so synthetic tests exercise the actual SDK provider without starting real pages or reading user preferences.
-
-Return Search games, Favorites, Recently played games, and one command per eligible canonical Playnite ID. Set `Frozen = false`; cache the array; prepare replacements before notifying the host outside the getter lock. `FallbackCommands()` returns no items. No fallback-promotion setting, host-internal dependency, or modification of another provider is needed. CmdPal owns global matching and rank, including partial/fuzzy search; registering root commands does not grant adjacency/first-place control. Games may appear in the unfiltered/home catalog too. This is an accepted consequence of the requested root registration, not a claim of query-only injection.
-
-Keep eligibility conservative: healthy, available, non-stale, complete snapshots only; identical-ID records deduplicate, conflicting/invalid records fail closed, and equal-title games with different IDs remain explicit root choices. Show source/platform/install metadata and the full stable ID for case-insensitively equal-title groups, including identical metadata or GUID-prefix collisions; do not silently omit those games. Installation state, source, page filters, and input order do not select a winner. Construct candidates in one scan plus deterministic sorting rather than rescanning the catalog per game.
-
-Prepare the initial catalog/command snapshot during provider construction, before exposing the provider to the host; await catalog/row preparation only, never image decoding. The duplicate-row follow-up on 2026-11-12 replaces fire-and-forget startup publication: the first host response must not race a delayed initial `ItemsChanged` event. Start polling only after that preparation. Subsequent refreshes run asynchronously every 10 seconds, respecting the adapter's 30-second normal disk cache. Coalesce timer reads and version-guard explicit refreshes. Expose **Refresh game commands** in the Search games command's More commands menu. Withdraw unsafe root games on read failure/staleness while keeping navigation/recovery pages available; unchanged command presentation should not churn the host catalog.
-
-Each command captures its displayed title, stable ID, and publication generation. Before invocation, force a snapshot reread and require the selected ID and its displayed title/source/platform/install state on a healthy snapshot, then reuse `LaunchGameCommand`. Retained/obsolete commands cannot retarget. A new same-title ID does not invalidate an explicit choice; optional artwork/LastActivity changes do not change identity. Failed validation supersedes older pending reads before updating/withdrawing root commands. Guard concurrent invocations, but allow later sequential reuse of valid root commands. Root replacement/disposal invalidates in-flight dispatch. Snapshot refresh is not a live database check, and accepted URI dispatch is not proof of game start.
-
-Reuse the saved-icon-only artwork transport/loader. Publish commands immediately with the neutral symbol, decode asynchronously with bounded concurrency/cache, and notify via the public `CommandItem.Icon` property event rather than rebuilding the root list per image. Commit state under the lock but raise synchronous SDK events outside it to allow cross-thread COM re-entry. Missing/corrupt icons never prevent launch; covers/executable/store/launcher images are not substitutes. Cancel/version-guard obsolete artwork, retry optional failures, and invalidate resolution on explicit refresh. Disposal stops polling and pending publication. See [the current global-search design and host matrix](CMDPAL-GLOBAL-SEARCH.md) for evidence, tests, and remaining desktop checks.
+The shared Playnite page exposes one **Refresh Playnite catalog** action as its first row. No result or status row duplicates it. While Recently played is visible, poll the adapter cache every 10 seconds. Normal disk revalidation is capped at once per 30 seconds; explicit refresh bypasses that interval. The companion requests an export every 30 seconds to account for `LastActivity` changes without a reliable game-update notification.
 
 ## ADR-013: Installed-game fallback result
 
-**Status:** Accepted on 2026-11-12; implementation is complete on this branch, with current-head CI/CodeQL and installed-host retest pending.
-
-The maintainer selected the supported fallback-results model after the direct per-game root rows caused unwanted query flooding. Keep only Search games, Favorites, and Recently played games in `TopLevelCommands()`. Return a single cached `FallbackCommandItem` from `FallbackCommands()`; update its title/action/icon for the current query rather than registering a root or fallback item per game. No provider-level query-interception API, host-internal dependency, global-results promotion setting, or other-provider modification is used.
-
-Expose a row only when the trimmed query exactly matches one installed game's title, case-insensitively, and that title is unique among installed games. Uninstalled/unknown-installation entries do not appear and do not make an installed same-title entry ambiguous. Multiple installed IDs with the same matching title produce no direct-launch row. The visible row is the game title, subtitle **Open with Playnite**, and the saved Playnite game icon (neutral symbol while loading/unavailable); do not append platform/source/install labels. Partial, unknown, empty, unhealthy, stale, invalid, or conflicting catalog inputs produce no row. The broader in-extension library pages keep their existing behavior.
-
-Capture the stable canonical Playnite ID in the result command and force-revalidate the same unique installed exact-title match before dispatching the existing `playnite://playnite/start/{id}` path. Query changes, invocation, or disposal invalidate retained commands and cancel old icon work. Saved-icon loading remains asynchronous and icon-only; an icon failure never prevents a valid launch. Normal host ranking/placement remains host-owned: fallbacks are shown in the Fallbacks section by default, and a built-in Apps result can remain in regular Results above it.
+Expose one top-level **Playnite** page with in-page view selectors and one reusable `FallbackCommandItem`. Do not register individual games as top-level commands. Show the saved title, subtitle **Open with Playnite**, and saved icon or neutral symbol only for a unique exact installed-title match. Before dispatch, force-refresh the snapshot and require that the same canonical ID remains the unique match. The host owns ranking and placement. See [Global search](CMDPAL-GLOBAL-SEARCH.md) for the full contract and desktop verification checklist.
 
 ## ADR-014: Executable release evidence with a reviewed expectations gate
 
-**Status:** Accepted on 2026-11-17; tooling implemented and self-tested, and the Windows run completed on 2026-11-19 from `f2c2854` with both packages signed and inspected (see the [release candidate record](RELEASE-PACKAGING.md#release-candidate-record)).
+Use `scripts/release/release_tool.py` (Python standard library) to build, sign, and inspect local Release MSIX candidates for `win-x64` and `win-arm64`. Keep release JSON, Markdown, extracted manifests, and SHA-256 sums under the ignored `artifacts/release/<version>/` directory. The tool does not publish or upload artifacts.
 
-The release-candidate MSIX build is a checked-in tool (`scripts/release/release_tool.py`, Python standard library
-only) rather than a prose runbook or a Visual Studio session. It builds the Release configuration for `win-x64` and
-`win-arm64`, signs each package with the validated publisher identity, inspects the archive, and writes a
-self-contained evidence bundle (JSON, Markdown, extracted manifests, SHA-256 sums) to the git-ignored
-`artifacts/release/<version>/` tree. Nothing is uploaded or published.
+Review gates in `scripts/release/release_expectations.json` cover package identity, version, architectures, COM and app extension registration, capabilities, minimum OS, required files, notice copies and runtime notice hashes, dependencies, and forbidden payloads. Strict mode rejects unattributed files. Failure exits nonzero; an unevaluated check is reported as a warning or skip with a reason, not a pass. Preflight enforces the approved targeting pack, trimming, ReadyToRun, publish profile, manifest, notices, and version settings.
 
-All release gates live in one reviewed file, `scripts/release/release_expectations.json`: identity, version,
-architecture, executable COM server registration, Command Palette app extension, capabilities, minimum OS, required
-payload files, byte-for-byte notice copies, reviewed dependency assemblies, forbidden build/test content, and the
-RID-specific .NET runtime notice hashes. A failing check exits non-zero; a check that cannot be evaluated is a
-warning or skip with the reason, never a pass. A payload file that cannot be attributed to the application, the
-reviewed dependency inventory or the .NET runtime fails the gate in strict mode, so shipping new content requires
-an explicit expectations change.
-
-The Windows SDK pin stays at `Microsoft.Windows.SDK.NET.Ref 10.0.26100.84` because only that package's `lib/net8.0`
-projection assets are enumerated by Microsoft's Windows SDK REDIST list. The stable `10.0.26100.87`
-migration remains recorded as evaluation evidence, but it is not a distribution pin: its
-`lib/net9.0` asset group was not cleared by that review. `preflight` fails if the pin, trimming, ReadyToRun,
-publish-profile, manifest, notice or version declarations drift from the reviewed expectations.
-
-Signing is split by channel: the Store submission path relies on Microsoft's post-certification signing and keeps no
-publisher certificate in the repository; a local release candidate is signed with a test certificate whose subject
-equals the manifest Publisher, verified with `signtool verify /pa /all /v`, and checked by the tool for a subject
-match. Package installation, activation and update behaviour remain separate runtime work and are not claimed by
-archive inspection.
+For local candidates, use a test certificate matching the manifest Publisher and verify it with `signtool verify /pa /all /v`. The Store path uses Microsoft's post-certification signing and does not store a publisher certificate in the repository. Archive inspection is not installation, activation, or update validation. See [Release packaging](RELEASE-PACKAGING.md) and [MSIX signing](MSIX-SIGNING.md).

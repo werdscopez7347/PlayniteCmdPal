@@ -1,6 +1,6 @@
 # Product Requirements Document
 
-Status: Draft v0.1 — overall product scope remains subject to ongoing validation. Artwork requirements reviewed: 2026-11-11; fallback-results requirements updated: 2026-11-12.
+Product requirements remain subject to validation. See [Testing](TESTING.md) for what the automated suites cover and which checks require an installed desktop host.
 
 ## Summary
 A PowerToys Command Palette extension that searches a user's Playnite library and launches a selected game without switching to the Playnite window.
@@ -27,7 +27,7 @@ Playnite users who prefer keyboard workflows, especially users with libraries ac
 5. Run core search tests without a Playnite installation.
 
 ## MVP scope
-Included: read-only metadata, case-insensitive title search, deterministic ranking, launch by stable ID, local cache with defined refresh behavior, diagnostic logs without personal-data collection, setup/troubleshooting docs, automated tests.
+Included: read-only metadata, case-insensitive title search, deterministic ranking, launch by stable ID, one Playnite page with Search games, Recently played, Favorites, and shared filters, local cache with defined refresh behavior, diagnostic logs without personal-data collection, setup and troubleshooting docs, and automated tests.
 
 Excluded: storefront-specific integrations, install/uninstall, library editing, remote control, network server, cloud sync/accounts/analytics, clock/timer features, dashboards, recommendations, achievements, and playtime analytics.
 
@@ -46,7 +46,7 @@ Excluded: storefront-specific integrations, install/uninstall, library editing, 
 - Update results according to current CmdPal lifecycle.
 - Dispatch launch by stable game ID, never display name.
 - Distinguish accepted, failed, and unknown launch outcomes.
-- Define cache refresh after the integration spike.
+- Follow the [Catalog Bridge](CATALOG-BRIDGE.md) cache and refresh policy. Distinguish healthy, empty, stale, and unavailable snapshots; keep recovery actions available.
 - Document supported standard, portable, and custom install scenarios.
 
 ## Non-functional requirements
@@ -62,17 +62,19 @@ Excluded: storefront-specific integrations, install/uninstall, library editing, 
 A developer can set up from a clean environment; a real Playnite library returns correct results and Enter launches the intended game through Playnite; search/adapter logic has automated tests; missing integration and launch errors are handled; packaging and gallery submission are documented.
 
 ## Risks
-- Unsupported external Playnite API: prove feasibility first; use companion plugin only if needed.
+- Playnite integration changes: use the companion plugin and Playnite-supported launch mechanism. Do not read or write Playnite's database directly.
 - CmdPal API changes: official template/toolkit, pinned versions, isolate CmdPal types.
 - Large libraries: cache and benchmark.
 - Duplicate titles: show metadata and use stable IDs.
-- Install friction: aim for one package; otherwise document component health.
+- Install friction: make the two required installations clear, explain missing or unavailable integration, and keep the companion setup and catalog refresh actions accessible.
 
-## Release plan
-Alpha: local search and launch. Beta: packaging, custom paths, failure states, feedback. v1: stable release, WinGet package, gallery listing. Later features only when requested and supported.
+## Distribution
+
+[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. [GitHub Release v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) provides signed MSIX downloads and the required companion PEXT. Users install the PEXT separately in Playnite and restart Playnite. The [Store-only Gallery submission](gallery/README.md) and the [WinGet community manifest](WINGET-DISTRIBUTION-ASSESSMENT.md) remain pending and are independent. Future packages follow the [release packaging gates](RELEASE-PACKAGING.md).
 
 ## Acceptance tests
 Exact title ranks first; prefix/substring results are deterministic; duplicate titles are distinguishable; launch uses stable ID; missing integration/empty library/stale cache/errors are handled; tests pass in CI; no Playnite data writes.
+
 ## Game artwork in Command Palette results
 
 **Decision:** Search results display the saved per-game icon managed by Playnite. If that icon is absent, unreadable, unsupported, or invalid, the result displays the existing neutral game symbol. A cover image, background image, promotional image, storefront image, or launcher/application icon is never substituted.
@@ -95,7 +97,7 @@ Exact title ranks first; prefix/substring results are deterministic; duplicate t
 - Missing, malformed, unsupported, inaccessible, oversized, or undecodable artwork is an optional-field failure, not a catalog or launch failure.
 - The cache and source-file limits documented in [Artwork Transport](ARTWORK-TRANSPORT.md) remain in force.
 
-**Verification status (2026-11-11):** The maintainer confirmed one installed Steam library entry with a saved ICO-backed Playnite icon now displays its icon in Command Palette. Diagnostics showed the Playnite path resolved, ICO conversion succeeded, the converted PNG was published to the content-addressed cache, and the matching icon digest appeared in the v2 snapshot. This verifies one real-library ICO case; it does not establish all formats, uninstalled-game behavior, or high-DPI behavior. See [Testing](TESTING.md) for the manual verification log and remaining checks.
+**Verification requirement:** Exercise saved icons, missing or invalid icons, supported formats, installed and uninstalled entries, and high-DPI behavior in the installed host. See the [manual artwork checks](TESTING.md#command-palette-artwork).
 
 ## Installed-game fallback result
 

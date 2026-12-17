@@ -46,6 +46,6 @@ Verified product screenshots, an animated workflow, and a short video are still 
 
 ## Documentation and license
 
-The [documentation index](docs/README.md) separates user help, contributor guides, and maintainer records. Historical engineering and release evidence remains available, including the [previous README](docs/history/README-before-WERD-95.md).
+The [documentation index](docs/README.md) organizes current user help, contributor guides, and release operations. Published release notes are available in [GitHub Releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases).
 
 PlayniteCmdPal-authored material is [MIT licensed](LICENSE). Third-party material retains its own terms; see [third-party notices](third-party/THIRD-PARTY-NOTICES.md). Read the [privacy notice](PRIVACY.md), [security policy](SECURITY.md), and [code of conduct](CODE_OF_CONDUCT.md).

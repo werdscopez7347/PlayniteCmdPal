@@ -1,6 +1,6 @@
 # Command Palette extension metadata: what is displayed, and why
 
-**Investigated:** 2026-10-31.
+Use the source references below to distinguish package metadata from host-visible UI. Recheck behavior against the installed host before changing metadata.
 **Scope:** why Command Palette shows the PlayniteCmdPal extension's logo but not the extension's manifest `Description`, and which metadata each Command Palette surface actually renders.
 
 This document records evidence, not preference. Where a conclusion depends on PowerToys source, the file is named. Nothing here changes the manifest: the extension description is correct and stays as it is.
