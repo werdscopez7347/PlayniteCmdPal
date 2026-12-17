@@ -141,7 +141,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         PlayniteLibraryViewMode mode;
         CancellationToken cancellationToken;
         int count = 0;
-        const bool refreshInterrupted = false;
 
         lock (_requestGate)
         {
@@ -176,7 +175,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             count = PageItemsChangedCount.ForBeginSearch(
                 preserveItems,
                 forceRefresh,
-                refreshInterrupted,
+                false,
                 _items.Length,
                 count);
         }
@@ -184,7 +183,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         // Notify outside the request lock: the host may synchronously re-enter GetItems.
         // Explicit refreshes update the row immediately; timer-driven refreshes keep the
         // current list untouched until the refreshed snapshot is ready.
-        if (!preserveItems || forceRefresh || refreshInterrupted)
+        if (!preserveItems || forceRefresh)
         {
             RaiseItemsChangedOnUIContext(count);
         }
@@ -306,7 +305,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         var navigationAtTop = string.IsNullOrWhiteSpace(query);
         if (navigationAtTop)
         {
-            AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+            AppendBottomItems(items, mode, includeNavigation: true);
         }
         if (catalog.IsStale)
         {
@@ -345,7 +344,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             items.Add(CreateStatusItem(emptyMessage));
             if (!navigationAtTop)
             {
-                AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+                AppendBottomItems(items, mode, includeNavigation: true);
             }
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
         }
@@ -400,7 +399,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             items.Add(CreateStatusItem(message));
             if (!navigationAtTop)
             {
-                AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+                AppendBottomItems(items, mode, includeNavigation: true);
             }
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
         }
@@ -452,7 +451,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         items.AddRange(statusItems);
         if (!navigationAtTop)
         {
-            AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+            AppendBottomItems(items, mode, includeNavigation: true);
         }
         return (items.ToArray(), artworkItems);
     }
@@ -460,14 +459,8 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
     private void AppendBottomItems(
         List<IListItem> items,
         PlayniteLibraryViewMode mode,
-        bool companionPluginInstalled,
         bool includeNavigation)
     {
-        if (!companionPluginInstalled)
-        {
-            items.Add(_companionPluginSetupItem);
-        }
-
         if (includeNavigation)
         {
             items.AddRange(CreateViewItems(mode));
