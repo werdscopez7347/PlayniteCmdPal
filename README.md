@@ -14,6 +14,8 @@ Search your Playnite library and launch games without leaving Microsoft PowerToy
 
 ## Try it
 
+[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_readme)
+
 You need Windows, PowerToys with Command Palette enabled, and Playnite Desktop. See the [support matrix](docs/SUPPORT-MATRIX.md) for tested environments and limitations.
 
 1. Install [Playnite for Command Palette from Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK).
