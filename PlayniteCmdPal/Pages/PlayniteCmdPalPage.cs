@@ -171,9 +171,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
 
             if (!preserveItems)
             {
-                var loadingItems = new List<IListItem> { CreateStatusItem("Searching your Playnite library…") };
-                loadingItems.AddRange(CreateViewItems(mode));
-                _items = [.. loadingItems, _refreshCatalogItem];
+                _items = [CreateStatusItem("Searching your Playnite library…"), _refreshCatalogItem, .. CreateViewItems(mode)];
                 count = _items.Length;
             }
 
@@ -327,19 +325,20 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         // Game matches and status messages precede the navigation/action rows.
         // The setup row is shown only while the companion plugin is not detected.
         var items = new List<IListItem>();
+        var statusItems = new List<IListItem>();
         if (catalog.IsStale)
         {
-            items.Add(CreateStatusItem("The Playnite catalog is over 24 hours old. Open Playnite to refresh it."));
+            statusItems.Add(CreateStatusItem("The Playnite catalog is over 24 hours old. Open Playnite to refresh it."));
         }
 
         if (catalog.Issue is not null)
         {
-            items.Add(CreateStatusItem("The latest catalog refresh failed. Showing the last valid snapshot; check the companion plugin and refresh."));
+            statusItems.Add(CreateStatusItem("The latest catalog refresh failed. Showing the last valid snapshot; check the companion plugin and refresh."));
         }
 
         if (catalog.SkippedRecordCount > 0)
         {
-            items.Add(CreateStatusItem($"{catalog.SkippedRecordCount} invalid catalog entr{(catalog.SkippedRecordCount == 1 ? "y was" : "ies were")} skipped."));
+            statusItems.Add(CreateStatusItem($"{catalog.SkippedRecordCount} invalid catalog entr{(catalog.SkippedRecordCount == 1 ? "y was" : "ies were")} skipped."));
         }
 
         // The catalog snapshot is authoritative when available. Prune rows for games
@@ -360,6 +359,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     : "Your Playnite library is empty. Add games in Playnite.",
                 _ => "Your Playnite library is empty. Add games in Playnite, then use Refresh Playnite catalog.",
             };
+            items.AddRange(statusItems);
             items.Add(CreateStatusItem(emptyMessage));
             AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
@@ -411,6 +411,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                         : $"No games match “{query.Trim()}”.";
             }
 
+            items.AddRange(statusItems);
             items.Add(CreateStatusItem(message));
             AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
@@ -459,6 +460,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             artworkItems.Add((item, game));
         }
 
+        items.AddRange(statusItems);
         AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
         return (items.ToArray(), artworkItems);
     }
