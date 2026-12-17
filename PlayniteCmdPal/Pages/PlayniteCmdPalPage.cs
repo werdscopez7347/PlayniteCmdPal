@@ -308,9 +308,9 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     "The required Playnite companion plugin was not detected. Select Companion plugin setup to download and install it.");
                 warningItem.Icon = new IconInfo("\uE7BA");
 
-                var unavailableItems = new List<IListItem> { warningItem };
-                AppendBottomItems(unavailableItems, mode, companionPluginInstalled, includeNavigation: false);
-                return (unavailableItems.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
+                var missingPluginItems = new List<IListItem> { warningItem };
+                AppendBottomItems(missingPluginItems, mode, companionPluginInstalled, includeNavigation: false);
+                return (missingPluginItems.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
             }
 
             var message = catalog.Issue?.Message ?? "The Playnite catalog snapshot is unavailable.";
