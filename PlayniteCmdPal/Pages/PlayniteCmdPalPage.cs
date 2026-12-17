@@ -171,7 +171,10 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
 
             if (!preserveItems)
             {
-                _items = [CreateStatusItem("Searching your Playnite library…"), _refreshCatalogItem, .. CreateViewItems(mode)];
+                var loadingItem = CreateStatusItem("Searching your Playnite library…");
+                _items = string.IsNullOrWhiteSpace(query)
+                    ? [_refreshCatalogItem, .. CreateViewItems(mode), loadingItem]
+                    : [loadingItem, _refreshCatalogItem, .. CreateViewItems(mode)];
                 count = _items.Length;
             }
 
@@ -282,7 +285,9 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     : "Couldn't read the Playnite catalog. Check the companion plugin and snapshot permissions.";
                 var failureItem = CreateStatusItem(failureMessage + " Select Refresh Playnite catalog to retry.");
                 failureItem.Icon = new IconInfo("\uE7BA");
-                _items = [failureItem, _refreshCatalogItem];
+                _items = string.IsNullOrWhiteSpace(query)
+                    ? [_refreshCatalogItem, .. CreateViewItems(mode), failureItem]
+                    : [failureItem, _refreshCatalogItem, .. CreateViewItems(mode)];
             }
 
             count = _items.Length;
@@ -326,6 +331,11 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         // The setup row is shown only while the companion plugin is not detected.
         var items = new List<IListItem>();
         var statusItems = new List<IListItem>();
+        var navigationAtTop = string.IsNullOrWhiteSpace(query);
+        if (navigationAtTop)
+        {
+            AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+        }
         if (catalog.IsStale)
         {
             statusItems.Add(CreateStatusItem("The Playnite catalog is over 24 hours old. Open Playnite to refresh it."));
@@ -361,7 +371,10 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             };
             items.AddRange(statusItems);
             items.Add(CreateStatusItem(emptyMessage));
-            AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+            if (!navigationAtTop)
+            {
+                AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+            }
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
         }
         var matches = PlayniteLibraryViews.Search(
@@ -413,7 +426,10 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
 
             items.AddRange(statusItems);
             items.Add(CreateStatusItem(message));
-            AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+            if (!navigationAtTop)
+            {
+                AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+            }
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
         }
 
@@ -461,7 +477,10 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         }
 
         items.AddRange(statusItems);
-        AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+        if (!navigationAtTop)
+        {
+            AppendBottomItems(items, mode, companionPluginInstalled, includeNavigation: true);
+        }
         return (items.ToArray(), artworkItems);
     }
 
