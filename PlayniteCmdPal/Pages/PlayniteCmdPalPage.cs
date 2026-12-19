@@ -30,7 +30,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         Subtitle = "Download and installation instructions",
         Icon = new IconInfo("\uE8A5"),
     };
-    private readonly ListItem _refreshCatalogItem;
     private IListItem[] _items = [];
     // Keep command/item identities stable across catalog refreshes. Command Palette can
     // then retain the selected row when RaiseItemsChanged rebinds the list.
@@ -47,12 +46,13 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
 
     public PlayniteCmdPalPage()
     {
-        _refreshCatalogItem = new ListItem(new RefreshCatalogCommand(RefreshCatalog))
-        {
-            Title = "Refresh Playnite catalog",
-            Subtitle = "Reload your Playnite game library",
-            Icon = new IconInfo("\uE72C"),
-        };
+        _companionPluginSetupItem.MoreCommands =
+        [
+            new CommandContextItem(new RefreshCatalogCommand(RefreshCatalog))
+            {
+                Title = "Refresh Playnite catalog",
+            },
+        ];
         _uiContext = SynchronizationContext.Current;
         _filterState.RestoreSelections(CatalogFilterPreferences.Load());
         _filterState.FilterSelectionsChanged += OnFilterSelectionsChanged;
@@ -74,7 +74,9 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         };
         _recentRefreshTimer.Elapsed += (_, _) => RefreshRecentlyPlayedView();
         _recentRefreshTimer.Start();
-        _items = [_refreshCatalogItem, CreateStatusItem("Loading your Playnite library…")];
+        var loadingItem = CreateStatusItem("Loading your Playnite library…");
+        AddRefreshCommand(loadingItem);
+        _items = [loadingItem];
         BeginSearch();
     }
 
@@ -139,18 +141,12 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         PlayniteLibraryViewMode mode;
         CancellationToken cancellationToken;
         int count = 0;
-        var refreshInterrupted = false;
 
         lock (_requestGate)
         {
             if (_disposed)
                 return;
 
-            if (!forceRefresh && _refreshCatalogItem.Subtitle == "Refreshing Playnite catalog…")
-            {
-                _refreshCatalogItem.Subtitle = "Refresh interrupted — select to retry";
-                refreshInterrupted = true;
-            }
 
             if (searchText is not null)
             {
@@ -164,16 +160,12 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             mode = navigation.ViewMode;
             cancellationToken = request.CancellationToken;
 
-            if (forceRefresh)
-            {
-                _refreshCatalogItem.Subtitle = "Refreshing Playnite catalog…";
-            }
 
             if (!preserveItems)
             {
-                var loadingItems = CreateViewItems(mode);
-                loadingItems.Add(CreateStatusItem("Searching your Playnite library…"));
-                _items = [_refreshCatalogItem, .. loadingItems];
+                var loadingItem = CreateStatusItem("Searching your Playnite library…");
+                AddRefreshCommand(loadingItem);
+                _items = [loadingItem];
                 count = _items.Length;
             }
 
@@ -183,7 +175,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             count = PageItemsChangedCount.ForBeginSearch(
                 preserveItems,
                 forceRefresh,
-                refreshInterrupted,
+                false,
                 _items.Length,
                 count);
         }
@@ -191,7 +183,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         // Notify outside the request lock: the host may synchronously re-enter GetItems.
         // Explicit refreshes update the row immediately; timer-driven refreshes keep the
         // current list untouched until the refreshed snapshot is ready.
-        if (!preserveItems || forceRefresh || refreshInterrupted)
+        if (!preserveItems || forceRefresh)
         {
             RaiseItemsChangedOnUIContext(count);
         }
@@ -245,16 +237,8 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 }
 
                 built = BuildItems(catalog, query, mode, favoriteIds, companionPluginInstalled);
-                if (forceRefresh)
-                {
-                    _refreshCatalogItem.Subtitle = catalog.IsAvailable
-                        ? catalog.Issue is null
-                            ? "Library refreshed successfully"
-                            : "Refresh failed — showing the last valid snapshot"
-                        : "Refresh failed — catalog unavailable";
-                }
 
-                _items = [_refreshCatalogItem, .. built.Items];
+                _items = built.Items;
                 count = _items.Length;
             }
 
@@ -274,17 +258,14 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     return;
                 }
 
-                if (forceRefresh)
-                {
-                    _refreshCatalogItem.Subtitle = "Refresh failed — select to retry";
-                }
 
                 var failureMessage = mode == PlayniteLibraryViewMode.Favorites
                     ? "Couldn't load Favorites. Check the local preferences file and Playnite catalog."
                     : "Couldn't read the Playnite catalog. Check the companion plugin and snapshot permissions.";
-                var failureItem = CreateStatusItem(failureMessage + " Select Refresh Playnite catalog to retry.");
+                var failureItem = CreateStatusItem(failureMessage + " Press Ctrl+K and choose Refresh Playnite catalog to retry.");
                 failureItem.Icon = new IconInfo("\uE7BA");
-                _items = [_refreshCatalogItem, failureItem];
+                AddRefreshCommand(failureItem);
+                _items = [failureItem];
             }
 
             count = _items.Length;
@@ -300,53 +281,45 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         bool companionPluginInstalled)
     {
         _companionPluginSetupItem.Subtitle = "Download and installation instructions";
-        if (!catalog.IsAvailable)
+        if (!companionPluginInstalled)
         {
-            if (!companionPluginInstalled)
-            {
-                // Do not expose library navigation or filters until the companion plugin
-                // is installed and a catalog is available.
-                var warningItem = CreateStatusItem(
-                    "The required Playnite companion plugin was not detected. Select Companion plugin setup to download and install it.");
-                warningItem.Icon = new IconInfo("\uE7BA");
-
-                return (
-                    [
-                        warningItem,
-                        _companionPluginSetupItem,
-                    ],
-                    Array.Empty<(ListItem Item, GameEntry Game)>());
-            }
-
-            var message = catalog.Issue?.Message ?? "The Playnite catalog snapshot is unavailable.";
-            var snapshotWarningItem = CreateStatusItem(
-                message + " Keep Playnite running, then select Refresh Playnite catalog to retry.");
-            snapshotWarningItem.Icon = new IconInfo("\uE7BA");
-            return (
-                [
-                    snapshotWarningItem,
-                    _companionPluginSetupItem,
-                ],
-                Array.Empty<(ListItem Item, GameEntry Game)>());
+            // Without the bridge, every library view is unusable. Keep the page focused
+            // on setup; refresh remains available from the row's Ctrl+K context menu.
+            return ([_companionPluginSetupItem], Array.Empty<(ListItem Item, GameEntry Game)>());
         }
 
-        // Keep setup and troubleshooting instructions reachable even after detection
-        // succeeds or a valid catalog is available.
-        var items = new List<IListItem> { _companionPluginSetupItem };
-        items.AddRange(CreateViewItems(mode));
+        if (!catalog.IsAvailable)
+        {
+            var message = catalog.Issue?.Message ?? "The Playnite catalog snapshot is unavailable.";
+            var snapshotWarningItem = CreateStatusItem(
+                message + " Keep Playnite running, then use Ctrl+K to refresh the catalog.");
+            snapshotWarningItem.Icon = new IconInfo("\uE7BA");
+            AddRefreshCommand(snapshotWarningItem);
+            return ([snapshotWarningItem], Array.Empty<(ListItem Item, GameEntry Game)>());
+        }
+
+        // Game matches and status messages precede the navigation/action rows.
+        // The setup row is shown only while the companion plugin is not detected.
+        var items = new List<IListItem>();
+        var statusItems = new List<IListItem>();
+        var navigationAtTop = string.IsNullOrWhiteSpace(query);
+        if (navigationAtTop)
+        {
+            AppendBottomItems(items, mode, includeNavigation: true);
+        }
         if (catalog.IsStale)
         {
-            items.Add(CreateStatusItem("The Playnite catalog is over 24 hours old. Open Playnite to refresh it."));
+            statusItems.Add(CreateStatusItem("The Playnite catalog is over 24 hours old. Open Playnite to refresh it."));
         }
 
         if (catalog.Issue is not null)
         {
-            items.Add(CreateStatusItem("The latest catalog refresh failed. Showing the last valid snapshot; check the companion plugin and refresh."));
+            statusItems.Add(CreateStatusItem("The latest catalog refresh failed. Showing the last valid snapshot; check the companion plugin and refresh."));
         }
 
         if (catalog.SkippedRecordCount > 0)
         {
-            items.Add(CreateStatusItem($"{catalog.SkippedRecordCount} invalid catalog entr{(catalog.SkippedRecordCount == 1 ? "y was" : "ies were")} skipped."));
+            statusItems.Add(CreateStatusItem($"{catalog.SkippedRecordCount} invalid catalog entr{(catalog.SkippedRecordCount == 1 ? "y was" : "ies were")} skipped."));
         }
 
         // The catalog snapshot is authoritative when available. Prune rows for games
@@ -367,7 +340,12 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     : "Your Playnite library is empty. Add games in Playnite.",
                 _ => "Your Playnite library is empty. Add games in Playnite, then use Refresh Playnite catalog.",
             };
+            items.AddRange(statusItems);
             items.Add(CreateStatusItem(emptyMessage));
+            if (!navigationAtTop)
+            {
+                AppendBottomItems(items, mode, includeNavigation: true);
+            }
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
         }
         var matches = PlayniteLibraryViews.Search(
@@ -417,7 +395,12 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                         : $"No games match “{query.Trim()}”.";
             }
 
+            items.AddRange(statusItems);
             items.Add(CreateStatusItem(message));
+            if (!navigationAtTop)
+            {
+                AppendBottomItems(items, mode, includeNavigation: true);
+            }
             return (items.ToArray(), Array.Empty<(ListItem Item, GameEntry Game)>());
         }
 
@@ -458,14 +441,42 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             [
                 new CommandContextItem(new ShowGameDetailsCommand(game.GameId)),
                 new CommandContextItem(new ToggleFavoriteCommand(_favorites, game.GameId)),
+                CreateRefreshCommandContextItem(),
             ];
 
             items.Add(item);
             artworkItems.Add((item, game));
         }
 
+        items.AddRange(statusItems);
+        if (!navigationAtTop)
+        {
+            AppendBottomItems(items, mode, includeNavigation: true);
+        }
         return (items.ToArray(), artworkItems);
     }
+
+    private void AppendBottomItems(
+        List<IListItem> items,
+        PlayniteLibraryViewMode mode,
+        bool includeNavigation)
+    {
+        if (includeNavigation)
+        {
+            items.AddRange(CreateViewItems(mode));
+        }
+    }
+
+    private void AddRefreshCommand(ListItem item)
+    {
+        item.MoreCommands = [CreateRefreshCommandContextItem()];
+    }
+
+    private CommandContextItem CreateRefreshCommandContextItem() =>
+        new(new RefreshCatalogCommand(RefreshCatalog))
+        {
+            Title = "Refresh Playnite catalog",
+        };
 
     private async Task LoadArtworkAsync(
         int version,
@@ -560,6 +571,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 Title = title,
                 Icon = icon,
             };
+            item.MoreCommands = [CreateRefreshCommandContextItem()];
             _viewModeItems.Add(mode, item);
         }
 
@@ -593,6 +605,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
         };
         _filtersItem.Title = count == 0 ? "Filters" : $"Filters ({count})";
         _filtersItem.Subtitle = count == 0 ? "Installed status · source · platform" : "Active · Select to edit";
+        _filtersItem.MoreCommands = [CreateRefreshCommandContextItem()];
         return _filtersItem;
     }
 
