@@ -147,7 +147,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             if (_disposed)
                 return;
 
-
             if (searchText is not null)
             {
                 _navigation.SetSearchText(searchText);
@@ -159,7 +158,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             query = navigation.SearchText;
             mode = navigation.ViewMode;
             cancellationToken = request.CancellationToken;
-
 
             if (!preserveItems)
             {
@@ -257,7 +255,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 {
                     return;
                 }
-
 
                 var failureMessage = mode == PlayniteLibraryViewMode.Favorites
                     ? "Couldn't load Favorites. Check the local preferences file and Playnite catalog."
