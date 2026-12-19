@@ -15,12 +15,12 @@ After the Store-package promotion workflow succeeds, every GitHub Release contai
 
 The filenames are derived from `scripts/release/release_expectations.json`; the examples above reflect version 0.0.9. The test-signed packages are signed with an ephemeral CI certificate and are not trusted by a normal Windows installation by default. They are retained for diagnostics and fallback testing, not presented as the recommended install.
 
-Before Store promotion completes, a newly prepared draft contains the PEXT, both `_test-signed.msix` files, and a `SHA256SUMS` covering those three binaries. The standard MSIX filenames are reserved for the Store-signed packages. The Partner Center `.msixupload`, CI evidence, test certificate and private keys are never GitHub Release assets.
+Before Store promotion completes, a newly prepared draft contains the PEXT, both `_test-signed.msix` files, and a `SHA256SUMS` covering those three binaries. The standard MSIX filenames are reserved for the Store-signed packages. No combined Store upload container is generated. CI evidence, test certificates and private keys are never GitHub Release assets.
 
 ## Normal release process
 
 1. Merge the intended release into `main`. Do not create a tag manually.
-2. The Release Candidate workflow starts automatically on the main push. It builds and inspects both MSIX architectures, creates the Store upload container, packages the companion PEXT, uploads the exact-commit artifact, and runs the ARM64 install/uninstall smoke test.
+2. The Release Candidate workflow starts automatically on the main push. It builds and inspects separate x64 and ARM64 MSIX packages for individual upload to the same Partner Center submission, packages the companion PEXT, uploads the exact-commit artifact, and runs the ARM64 install/uninstall smoke test.
 3. Wait for the complete Release Candidate workflow to succeed. Its artifact is named `playnitecmdpal-release-candidate-<main-commit-sha>`.
 4. Open Actions ΓåÆ Create GitHub Release ΓåÆ Run workflow. Select branch `main` and action `prepare`. There is no tag input.
 5. The workflow reads `package.semverVersion` and both architecture filenames from `scripts/release/release_expectations.json`, then finds a successful Release Candidate run and artifact for the exact tagged source commit.

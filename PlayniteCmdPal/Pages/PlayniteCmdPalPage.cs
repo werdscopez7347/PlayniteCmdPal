@@ -147,7 +147,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             if (_disposed)
                 return;
 
-            
             if (searchText is not null)
             {
                 _navigation.SetSearchText(searchText);
@@ -160,7 +159,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
             mode = navigation.ViewMode;
             cancellationToken = request.CancellationToken;
 
-            
             if (!preserveItems)
             {
                 var loadingItem = CreateStatusItem("Searching your Playnite library…");
@@ -237,7 +235,7 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                 }
 
                 built = BuildItems(catalog, query, mode, favoriteIds, companionPluginInstalled);
-                
+
                 _items = built.Items;
                 count = _items.Length;
             }
@@ -258,7 +256,6 @@ internal sealed partial class PlayniteCmdPalPage : DynamicListPage, IDisposable
                     return;
                 }
 
-                
                 var failureMessage = mode == PlayniteLibraryViewMode.Favorites
                     ? "Couldn't load Favorites. Check the local preferences file and Playnite catalog."
                     : "Couldn't read the Playnite catalog. Check the companion plugin and snapshot permissions.";
