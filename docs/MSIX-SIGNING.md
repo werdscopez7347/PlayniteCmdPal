@@ -4,7 +4,7 @@ The [Microsoft Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is
 
 ## 1. Distribution decision and authoritative identity
 
-The selected primary distribution channel is **Microsoft Store using an MSIX bundle** with x64 and ARM64 packages. GitHub Releases also publish the architecture-specific x64 and ARM64 MSIX files alongside the separate Playnite companion `.pext` plugin, release notes and checksums. Published Store-signed MSIX packages and separate test-signed diagnostic packages are not interchangeable. Verify the signature and checksums for the exact artifact. Windows does not trust the CI test signer by default. WinGet is deferred until its installer, registration and trust model are validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing should offer the Store source only.
+The selected primary distribution channel is **Microsoft Store using two separate MSIX files**, one for x64 and one for ARM64. GitHub Releases also publish the architecture-specific x64 and ARM64 MSIX files alongside the separate Playnite companion `.pext` plugin, release notes and checksums. Published Store-signed MSIX packages and separate test-signed diagnostic packages are not interchangeable. Verify the signature and checksums for the exact artifact. Windows does not trust the CI test signer by default. WinGet is deferred until its installer, registration and trust model are validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing should offer the Store source only.
 
 The maintainer supplied the following Partner Center product identity values:
 
@@ -22,7 +22,7 @@ The Partner Center Store ID / Product ID supplied by the maintainer is `9NJHQ2QW
 
 ## 2. Store-managed signing
 
-For packages distributed through Microsoft Store, the publisher does not need to purchase, provision, or manage a production code-signing certificate. Submit the unsigned MSIX package/bundle through Partner Center; Microsoft performs certification and signs the Store-distributed package.
+For packages distributed through Microsoft Store, the publisher does not need to purchase, provision, or manage a production code-signing certificate. Upload the x64 `.msix` and ARM64 `.msix` files individually to the same Partner Center submission, following the established process for this project. Do not combine them into a `.msixupload` or `.msixbundle`. Microsoft performs certification and signs the Store-distributed packages.
 
 Consequences:
 
@@ -41,7 +41,7 @@ Microsoft references:
 Follow Microsoft's current Command Palette Store publishing guide for the exact Partner Center workflow and packaging commands. The release candidate must:
 
 1. Use the Partner Center identity values above. `python scripts/release/release_tool.py preflight` fails when the manifest, project, or reviewed expectations disagree.
-2. Include both supported architectures, x64 and ARM64, in the Store submission bundle.
+2. Upload the x64 `.msix` and ARM64 `.msix` files individually to the same Partner Center submission. The workflows retain both packages separately and do not create a `.msixupload` or `.msixbundle`.
 3. Use the same package identity and release version across both architecture builds.
 4. Pass the Store packaging and validation checks before upload.
 5. Be uploaded to the reserved Partner Center product and pass certification before being described as available in the Store.
@@ -53,7 +53,6 @@ Record the following evidence when the actual build/submission is performed:
 - Git commit and SemVer tag.
 - .NET SDK, Windows SDK / MSIX tooling, and build environment versions.
 - x64 and ARM64 package filenames, evaluated package versions, and SHA-256 hashes.
-- Store bundle filename and SHA-256 hash.
 - Package validation command, exit code, and output.
 - Partner Center submission identifier, certification result, and Store product URL when available.
 
@@ -67,8 +66,7 @@ Do not commit generated packages or private signing material.
 
 ## 4. Local candidate signing vs Store-managed signing
 
-The Store submission itself must be unsigned; Microsoft signs the certified package. A local release candidate
-still needs a signature so the identity can be validated with `signtool` before submission. Use a test
+Submit the two architecture-specific `.msix` files individually; this process does not require a separate unsigned build or a combined upload container. Microsoft signs the certified Store-distributed packages. The existing local release-candidate signing remains unchanged so the packages can be validated with `signtool`. Use a test
 certificate whose subject equals the manifest Publisher (`CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`), keep the
 PFX and password outside the repository (for example `C:\secure\`), and let `scripts/release/release_tool.py build` sign
 (`signtool sign /fd SHA256`), timestamp and verify (`signtool verify /pa /all /v`) the package. The tool records

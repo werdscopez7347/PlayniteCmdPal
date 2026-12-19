@@ -185,7 +185,7 @@ jobs:
             throw "Release build/inspection failed with exit code $LASTEXITCODE."
           }
 
-      - name: Create the Microsoft Store upload package
+      - name: Record individual Microsoft Store submission packages
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -201,47 +201,17 @@ jobs:
             throw "Expected exactly one x64 package ($x64Name) and one ARM64 package ($arm64Name); found x64=$($x64Packages.Count), ARM64=$($arm64Packages.Count)."
           }
 
-          $storeUploadDirectory = Join-Path $PWD "artifacts/release/$version/store-upload"
-          $stagingDirectory = Join-Path $storeUploadDirectory 'staging'
-          New-Item -ItemType Directory -Path $stagingDirectory -Force | Out-Null
-          Copy-Item -LiteralPath $x64Packages[0].FullName -Destination (Join-Path $stagingDirectory $x64Name)
-          Copy-Item -LiteralPath $arm64Packages[0].FullName -Destination (Join-Path $stagingDirectory $arm64Name)
-
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $zipPath = Join-Path $storeUploadDirectory "PlayniteCmdPal_$($version)_x64_arm64.zip"
-          $uploadPath = [System.IO.Path]::ChangeExtension($zipPath, '.msixupload')
-          [System.IO.Compression.ZipFile]::CreateFromDirectory(
-            $stagingDirectory,
-            $zipPath,
-            [System.IO.Compression.CompressionLevel]::Optimal,
-            $false
-          )
-          Move-Item -LiteralPath $zipPath -Destination $uploadPath -Force
-
-          $archive = [System.IO.Compression.ZipFile]::OpenRead($uploadPath)
-          try {
-            $entries = @($archive.Entries | ForEach-Object { $_.FullName } | Sort-Object)
-            $expectedEntries = @($x64Name, $arm64Name) | Sort-Object
-            if ($entries.Count -ne 2 -or (Compare-Object $expectedEntries $entries)) {
-              throw "The Store upload package must contain exactly the x64 and ARM64 MSIX files. Found: $($entries -join ', ')."
-            }
-          }
-          finally {
-            $archive.Dispose()
-          }
-
-          Remove-Item -LiteralPath $stagingDirectory -Recurse -Force
-          $uploadHash = Get-FileHash -LiteralPath $uploadPath -Algorithm SHA256
-          "$($uploadHash.Hash.ToLowerInvariant())  $(Split-Path $uploadPath -Leaf)" |
-            Set-Content -Path (Join-Path $storeUploadDirectory 'SHA256SUMS') -Encoding utf8
-
+          $x64Hash = Get-FileHash -LiteralPath $x64Packages[0].FullName -Algorithm SHA256
+          $arm64Hash = Get-FileHash -LiteralPath $arm64Packages[0].FullName -Algorithm SHA256
           @(
-            '## Microsoft Store upload package',
-            "- File: $(Split-Path $uploadPath -Leaf)",
-            "- SHA-256: $($uploadHash.Hash)",
-            "- Included packages: $x64Name; $arm64Name",
-            '- Public symbols (.appxsym) are omitted; Microsoft documents them as optional.',
-            '- This .msixupload is for Partner Center submission only, not direct installation or a GitHub Release asset.'
+            '## Microsoft Store submission packages',
+            "- x64: $x64Name",
+            "- x64 SHA-256: $($x64Hash.Hash)",
+            "- ARM64: $arm64Name",
+            "- ARM64 SHA-256: $($arm64Hash.Hash)",
+            '- Both MSIX files are included separately in the release-candidate artifact.',
+            '- Upload the x64 .msix and ARM64 .msix files individually to the same Partner Center submission.',
+            '- No combined upload container is generated, and this workflow does not upload to Partner Center.'
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Build and package the Playnite companion plugin

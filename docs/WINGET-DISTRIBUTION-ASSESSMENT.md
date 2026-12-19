@@ -8,7 +8,7 @@ This assessment covers the WinGet Community Repository route, which downloads an
 
 - The extension is a self-contained MSIX with a packaged, out-of-process COM server (`com:ExeServer`). Use the actual MSIX packages. Do not wrap them in Inno Setup or switch to an unpackaged or `InprocServer32` design for WinGet.
 - Package identity: `werdscopez7347.PlayniteforCommandPalette`. Publisher: `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`. Published package version: `0.0.9.0`, with x64 and ARM64 assets.
-- Use the standard Microsoft Store-signed MSIX filenames from [GitHub Release v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9). Never use the `_test-signed.msix` files, which Windows does not trust by default, or the `.msixupload`, which is a Partner Center submission container.
+- Use the standard Microsoft Store-signed MSIX filenames from [GitHub Release v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9). Never use the `_test-signed.msix` files, which Windows does not trust by default. Store submissions use the two architecture-specific `.msix` files individually; no combined upload container is generated.
 - The release also contains `PlayniteCmdPalBridge.pext` and `SHA256SUMS`. WinGet installs only the MSIX. Users must install the PEXT separately in Playnite and restart it before the extension can use their library.
 - The Store promotion workflow checks identity, version, architecture, and the presence of an embedded signature before promoting the standard filenames. It verifies the uploaded installer digests against the local files. See the [GitHub Release workflow](GITHUB-RELEASE-WORKFLOW.md).
 

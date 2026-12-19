@@ -21,7 +21,7 @@ The CmdPal project is an MSIX/packaged extension. Its project targets `net10.0-w
 
 Microsoft's current guidance says the Extension Gallery is a curated catalogue, not a hosting service. Each listing must point to an extension already published through one of the supported install sources: Microsoft Store or WinGet. Microsoft currently recommends the Store; WinGet is also supported when its manifest uses the `windows-commandpalette-extension` tag.
 
-The workflow packages the x64 and ARM64 MSIX files into one `.msixupload` for Partner Center. The container is not a direct installer or GitHub Release asset. Microsoft selects the Store package for each device. The standard GitHub Release MSIX files are the Store-signed packages fetched by the promotion workflow. Separate `_test-signed.msix` files are diagnostic alternatives and are not trusted by Windows by default. `SHA256SUMS` covers all published installers and the PEXT. Do not replace packaged out-of-process COM registration with an unpackaged Inno Setup installer or InprocServer32 registration.
+The workflows produce two separate `.msix` files, one for x64 and one for ARM64. Upload both files individually to the same Partner Center submission. No `.msixupload` or `.msixbundle` is generated, and the workflows do not upload packages to Partner Center. Microsoft selects the Store package for each device. The standard GitHub Release MSIX files are the Store-signed packages fetched by the promotion workflow. Separate `_test-signed.msix` files are diagnostic alternatives and are not trusted by Windows by default. `SHA256SUMS` covers all published installers and the PEXT. Do not replace packaged out-of-process COM registration with an unpackaged Inno Setup installer or InprocServer32 registration.
 
 Microsoft signs certified Store packages. Verify the signature chain, timestamp, and hash for each exact direct-download package before publishing. Use only Store-signed MSIX files for any proposed WinGet manifest, and do not claim WinGet availability until its own validation and upstream acceptance are complete.
 
@@ -80,11 +80,11 @@ The repository's documented automated baseline is:
 That command runs Python release-tooling self-tests, restores and builds the solution, runs Core, Playnite adapter, and Command tests, and executes the .NET Framework snapshot smoke test. It is not an MSIX packaging test.
 
 A release candidate needs a Windows packaging run for both architectures. That run is automated by the release
-tool described in section 10: it builds, signs, inspects and records the evidence bundle. The CI workflow then creates
-`artifacts/release/<version>/store-upload/PlayniteCmdPal_<version>_x64_arm64.msixupload` from exactly the x64 and
-ARM64 MSIX files. The `.msixupload` is for Partner Center submission only; it is not a direct-install package or a
-GitHub Release asset. The optional `.appxsym` symbol archive is omitted, so Partner Center crash-symbol analysis is
-not available from this upload. The companion-plugin step also writes `artifacts/playnite-plugin/SHA256SUMS`
+tool described in section 10: it builds, signs, inspects and records the evidence bundle. Both architecture-specific
+MSIX files remain under `artifacts/release/<version>/appx/` and are included in the exact-commit candidate artifact.
+The workflow summary records each filename and SHA-256 hash. Download and extract the candidate artifact, then
+upload the x64 `.msix` and ARM64 `.msix` files individually to the same Partner Center submission. No combined
+upload container is created. The companion-plugin step also writes `artifacts/playnite-plugin/SHA256SUMS`
 containing the PEXT hash for the candidate artifact. The GitHub Release workflow regenerates a release-level `SHA256SUMS` manifest covering all published binary assets. Do not copy a generic `dotnet publish`, MakeAppx or Inno Setup command into release
 instructions; use the checked-in pipeline so the commands, tool versions, package hashes, manifest contents and
 inspection results are recorded together. The local Visual Studio **Build > Deploy** path in [Developer Setup](DEVELOPER-SETUP.md)
@@ -288,7 +288,7 @@ and a pass/fail table for each release acceptance criterion.
 
 ## Official references
 
-- [Microsoft: Package a desktop or UWP app in Visual Studio](https://learn.microsoft.com/en-us/windows/msix/package/packaging-uwp-apps) (including manual `.msixupload` creation and optional symbols)
+- [Microsoft: Package a desktop or UWP app in Visual Studio](https://learn.microsoft.com/en-us/windows/msix/package/packaging-uwp-apps)
 - [Microsoft: Upload MSIX app packages to Partner Center](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/upload-app-packages)
 - [Microsoft: Publish Command Palette extensions](https://learn.microsoft.com/en-us/windows/powertoys/command-palette/publish-extension)
 - [Microsoft: Making your extension discoverable](https://learn.microsoft.com/en-us/windows/powertoys/command-palette/extension-gallery)
