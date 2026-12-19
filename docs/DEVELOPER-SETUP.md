@@ -10,7 +10,7 @@ Install these before cloning the repository:
 |---|---|
 | Windows 11, x64 or ARM64 | Running PowerToys Command Palette and the extension |
 | Git | Cloning the repository |
-| .NET 10 SDK (10.0.x) | Restoring, building, and testing the solution |
+| .NET SDK selected by `global.json` (currently 10.0.403, latest-patch roll-forward) | Restoring, building, and testing the solution |
 | Python 3.9 or later | Running the repository's CI script |
 | Visual Studio with the **WinUI application development** workload | Deploying the MSIX package from the IDE |
 | PowerToys with **Command Palette** enabled | Loading and using the extension |
@@ -28,7 +28,7 @@ dotnet --list-sdks
 dotnet --version
 ```
 
-At least one `10.0.x` SDK must be installed and selected.
+The SDK selected by `global.json` must be installed. The current pin is `10.0.403` with latest-patch roll-forward; an older .NET 10 feature band is not sufficient.
 
 ### Install Python
 

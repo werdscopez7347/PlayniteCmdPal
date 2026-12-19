@@ -95,9 +95,9 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(len(checks), len(release_tool.format_checks(checks)))
 
     def test_semver_version_maps_to_msix_version(self):
-        self.assertEqual('0.0.9.0', release_tool.semver_to_msix_version('0.0.9'))
-        self.assertEqual('0.0.9.0', release_tool.semver_to_msix_version('0.0.9-preview.1'))
-        self.assertEqual('0.0.9.0', release_tool.semver_to_msix_version('0.0.9+build.7'))
+        self.assertEqual('0.0.10.0', release_tool.semver_to_msix_version('0.0.10'))
+        self.assertEqual('0.0.10.0', release_tool.semver_to_msix_version('0.0.10-preview.1'))
+        self.assertEqual('0.0.10.0', release_tool.semver_to_msix_version('0.0.10+build.7'))
 
     def test_invalid_semver_version_is_rejected(self):
         for version in ('00.0.8', '0.0.8.0', '0.0.8-01', '65536.0.0'):

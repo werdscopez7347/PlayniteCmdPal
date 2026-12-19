@@ -22,10 +22,10 @@ If it is not already installed, build and package the companion plugin:
 .\scripts\package-playnite-plugin.ps1
 ```
 
-Install `artifacts/playnite-plugin/PlayniteCmdPalBridge.pext` by dragging it onto the Playnite window and accepting the prompts, or use the Playnite `--installext` command documented in `docs/CATALOG-BRIDGE.md`. Restart Playnite and confirm the bridge creates:
+Install `artifacts/playnite-plugin/PlayniteCmdPalBridge.pext` by dragging it onto the Playnite window and accepting the prompts, or use the Playnite `--installext` command documented in [Catalog Bridge](CATALOG-BRIDGE.md). Restart Playnite and confirm the bridge creates:
 
 ```text
-%LOCALAPPDATA%\PlayniteCmdPal\catalog-v1.json
+%LOCALAPPDATA%\PlayniteCmdPal\catalog-v2.json
 ```
 
 Do not upload or commit this file; it contains private library metadata.
@@ -33,10 +33,10 @@ Do not upload or commit this file; it contains private library metadata.
 ## 3. Deploy the Command Palette extension
 
 1. Open `PlayniteCmdPal.sln` in Visual Studio on Windows with the required Windows App SDK/MSIX tooling.
-2. Select the `x64` platform and `Debug` configuration.
+2. Select `Debug` and the platform that matches the machine (`x64` or `ARM64`). See the [support matrix](SUPPORT-MATRIX.md) for ARM64 coverage limits.
 3. Use **Build → Deploy** (Build alone does not register/update the packaged extension).
 4. Open Command Palette and run **Reload → Reload Command Palette extensions**.
-5. Open the PlayniteCmdPal command. Its page title should be **Playnite** and its search prompt should appear.
+5. Open the **Playnite** command. Its page title should be **Playnite** and its search prompt should appear.
 
 ## 4. Search and launch
 
@@ -52,77 +52,43 @@ Do not upload or commit this file; it contains private library metadata.
 ## 5. Failure and refresh states
 
 - Search for a nonexistent title and confirm a clear no-results row appears.
-- With a valid empty test library, confirm the empty-library message and Enter-to-refresh action.
-- With the bridge missing or the snapshot unavailable, confirm an actionable message; install/start the bridge and activate the refresh row.
+- With a valid empty test library, confirm the empty-library message. Select a navigation row, press `Ctrl+K`, and choose **Refresh Playnite catalog**.
+- With the bridge missing, confirm **Companion plugin setup** is the only row. Install or start the bridge, then use `Ctrl+K` → **Refresh Playnite catalog** on the setup row to retry detection. If the bridge is detected but the snapshot is unavailable, use the same command on the catalog-unavailable warning row.
 - With a previously valid snapshot followed by a malformed or missing snapshot, confirm the adapter retains the last-known-good catalog and surfaces a warning rather than crashing.
-- Confirm a snapshot older than 24 hours remains searchable with a stale-data warning.
+- Confirm a snapshot at least 24 hours old remains searchable on the Playnite page with a stale-data warning. It must not be used for the global direct-launch fallback.
 - Confirm invalid/non-canonical game IDs are rejected by the automated launch and show-game URI tests.
 - For the secondary details action, verify a missing/unregistered URI handler produces a dispatch-failure toast. A successful `Process.Start`/shell dispatch confirms only that Windows accepted the URI request; manually verify that Playnite actually navigated to the selected game's details.
 
-For missing/malformed-file tests, use a disposable test profile or back up and restore the snapshot. Never modify or share a real library export. The adapter's explicit refresh bypasses its normal 30-second read interval.
+Use disposable test data for malformed and missing-file checks. To test a genuinely missing catalog, back up both snapshot files from the disposable profile: `catalog-v1.json` can act as a legacy fallback when v2 is absent. Restore the fixtures afterward. Never edit or share a real library export. The adapter's explicit refresh bypasses its normal 30-second read interval.
 
+## 6. Diagnose duplicate extension entries
 
-## 6. Duplicate extension-entry investigation (blocking until manually verified)
+A transient duplicate discovery entry has been observed after fresh installs even with only one package registration. Fully exiting and reopening PowerToys and Command Palette cleared it in that case. The root cause is unconfirmed. Count **extension entries**, not duplicate game titles. One manifest app extension, one packaged COM class, and one top-level command do not guarantee one entry in the installed host. The manifest uses `AppListEntry="none"` to hide the background host from the normal Windows app list; this is not proof that discovery duplicates are fixed.
 
-The maintainer-reported symptom is two **extension entries** when searching for `Playnite` in Command Palette: one has no description and opens the working extension; the other has a description but does nothing. This is not a duplicate-game/catalog-record issue.
+1. Record the PowerToys/Command Palette version and the number of entries returned for `Playnite`. Note which entries have a description and which open the usable search page. Capture a redacted screenshot and record the package identity before changing anything.
 
-### Checked-in registration facts
-
-The current source has one `uap3:Extension` with one `uap3:AppExtension` named `com.microsoft.commandpalette` (ID `ID`), one COM class registration, and one `CommandItem` returned by `PlayniteCmdPalCommandsProvider.TopLevelCommands()`. The manifest identity is `Name=PlayniteCmdPal`, `Publisher=CN=PlayniteCmdPal`, `Version=0.0.2.0` (bumped from `0.0.1.0` for this retest). The manifest app-extension `DisplayName`, `CommandProvider.DisplayName`, and `CommandItem.Title` are all `Playnite`. The description is present; there is no source evidence that it creates a second registration.
-
-The `dev` baseline uses the same package identity and version and also declares one Command Palette app extension and one command item; its visible names are `PlayniteCmdPal`. This branch changes the visible names to `Playnite`, not the package identity, version, AppExtension count, or command count. This source inspection does **not** prove what Windows has registered or what Command Palette has cached. The duplicate has not yet been reproduced or cleared on a clean Windows install.
-
-### Reproduce, record, and cleanly reinstall
-
-Before changing the installation, record the PowerToys/Command Palette version (PowerToys Settings → General → About), the screenshot of both results, and the installed package records:
-
-```powershell
-Get-AppxPackage -Name PlayniteCmdPal |
-    Select-Object Name, PackageFullName, PackageFamilyName, Publisher, Version, InstallLocation |
-    Format-List
-```
-
-If elevated access is available, also check whether the package is registered for other users:
-
-```powershell
-Get-AppxPackage -AllUsers -Name PlayniteCmdPal |
-    Select-Object Name, PackageFullName, PackageFamilyName, Publisher, Version, InstallLocation |
-    Format-List
-```
-
-Then perform a current-user clean reinstall (this removes the installed Command Palette extension package; it does not remove the separate Playnite companion plugin or the Playnite library):
-
-1. Exit PowerToys from its notification-area menu so Command Palette is no longer running.
-2. In PowerShell, inspect the matching package records again. If more than one record is returned, record each full package name before removal.
-3. Remove the current-user registration:
    ```powershell
-   Get-AppxPackage -Name PlayniteCmdPal | Remove-AppxPackage
+   $packageName = 'werdscopez7347.PlayniteforCommandPalette'
+   Get-AppxPackage -Name $packageName |
+       Select-Object Name, PackageFullName, PackageFamilyName, Publisher, Version, InstallLocation |
+       Format-List
    ```
-4. Confirm that `Get-AppxPackage -Name PlayniteCmdPal` returns no current-user package.
-5. In Visual Studio, select the `x64` / `Debug` configuration and use **Build → Deploy** for the packaged project. Do not use the unpackaged launch profile.
-6. Confirm that exactly one current-user package is registered and record its full identity, publisher, version, and install location with the first command above.
-7. Start PowerToys and Command Palette. Run **Reload → Reload Command Palette extensions**.
-8. Search for `Playnite`. Record the number of extension entries, whether each has a description, and whether the single remaining entry opens the search page and returns results.
 
-Microsoft's extension-development guidance explicitly requires **Build → Deploy** (not Build alone) and a Command Palette extension reload after package changes. The PowerShell package cmdlets are documented by Microsoft. See the links in the repository PR discussion.
+   To inspect registrations for other Windows users, an elevated session can run `Get-AppxPackage -AllUsers -Name $packageName` with the same field selection. This is an inspection step only.
 
-### Duplicate-result mitigation
+2. Fully exit PowerToys from its notification-area menu, reopen it, and reload Command Palette extensions. Recheck entry count and usability. If the duplicate persists, proceed with a clean development reinstall on a test profile or VM. Uninstalling the extension removes its registration and may remove its package-local preferences; it does not uninstall the separate bridge or remove the Playnite library. Back up any package-local state you need before removal.
+3. Exit PowerToys again. Inspect the current-user records with the command above. Verify which registration belongs to this extension, then remove only that registration by its exact full name. If more than one identity or publisher appears relevant, record and compare the full names, publishers, versions, and paths before removing anything. Do not delete unrelated packages.
 
-The package contains one executable entry point because the out-of-process COM server needs an application declaration, but that executable is a background host and is not intended to be launched directly by users. The manifest now sets `uap:VisualElements AppListEntry="none"` on that application entry. Microsoft documents this value as excluding the app from the All Apps list; the app's registered extension points remain available. This is materially different from merely renaming the host app.
+   ```powershell
+   Remove-AppxPackage -Package '<confirmed PackageFullName>'
+   Get-AppxPackage -Name $packageName
+   ```
 
-The package version is now `0.0.3.0` to make the updated manifest easy to identify. The package's ordinary display name is restored to `PlayniteCmdPal`; the actual `uap3:AppExtension`, Command Palette provider, and command item remain named `Playnite`, with the description retained.
+4. Once the intended current-user package is absent, use **Build → Deploy** with the packaged Debug profile. Verify that exactly one current-user registration is present and record its identity, publisher, version, and path.
+5. Restart PowerToys, reload Command Palette extensions, and search for `Playnite`. Verify the usable entry opens the game search page and returns results. Check that the background host does not appear as a normal Windows Start app. Record the entry count and compare the before/after results.
 
-After deploying this package, reload Command Palette extensions and search for `Playnite`. Verify that exactly one result remains and opens the dynamic game-search page. Also check the Windows Start menu/search for the host app: it should no longer have a normal app-list entry. This is a targeted manifest-level fix based on Windows' documented `AppListEntry="none"` behavior, but the duplicate-result symptom still requires the manual Windows verification below.
-
-### Interpretation
-
-- If the clean reinstall leaves one registered package and one usable entry, the previous duplicate was consistent with stale package registration or discovery state. Record the before/after package records and exact PowerToys version; do not claim the root cause is proven beyond that evidence.
-- If one registered package still produces two entries after the explicit extension reload, preserve the screenshot and package records. Investigate Command Palette's package-catalog discovery/cache behavior and extension activation logs before changing manifest descriptions or filtering catalog results.
-- If multiple package identities or publishers are present, compare their full names, publishers, versions, and install locations before removing any remaining package. Do not delete unrelated packages.
-
-The clean reinstall sequence above is a reproducible diagnostic procedure, **not a completed verification**. Do not mark the duplicate-entry blocker fixed until the observed two-entry state is reproduced and the post-cleanup state is verified on Windows.
+If restarting or reinstalling leaves one usable entry, report that observation without claiming a proven root cause. If one registered package still produces two entries after reloading extensions, preserve the evidence and investigate Command Palette discovery and activation logs before changing the manifest or game filtering. Do not mark the issue fixed without reproducing the duplicate and verifying the post-cleanup behavior on Windows.
 
 ## 7. Report results
 
-
-Record Windows, .NET SDK, Visual Studio, PowerToys Command Palette, and Playnite versions, plus the exact commands and outcomes. Separate automated results from manual integration checks. Do not claim the real launch path works until a game has been launched through the installed Playnite URI handler.
+Record architecture and the Windows, .NET SDK, Visual Studio, PowerToys, and Playnite versions. Include the commands, package identity/version, and outcomes. Keep automated, deployment, and manual search, launch, and details results separate. A shell-accepted URI or dismissed palette is not proof of game launch or details navigation. Redact personal game data and paths. For a release candidate, follow the [release packaging gates](RELEASE-PACKAGING.md) and repeat the required lifecycle checks on the exact package.
