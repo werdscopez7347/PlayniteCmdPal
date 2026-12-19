@@ -244,13 +244,13 @@ jobs:
           # This deliberately stops at draft preparation: maintainers can edit the
           # draft after preparation, and the publish action never overwrites review edits.
           if [[ "$RELEASE_ACTION" == "prepare" ]]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \\
-              -f "tag_name=$RELEASE_TAG" \\
-              -f "target_commitish=$SOURCE_SHA" \\
+            gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+              -f "tag_name=$RELEASE_TAG" \
+              -f "target_commitish=$SOURCE_SHA" \
               --jq '.body' > generated-release-notes.md
             {
               cat generated-release-notes.md
-              printf '\\n\\n## Build provenance\\n\\n- Source commit: %s\\n- CI workflow run: https://github.com/%s/actions/runs/%s\\n' "$SOURCE_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"
+              printf '\n\n## Build provenance\n\n- Source commit: %s\n- CI workflow run: https://github.com/%s/actions/runs/%s\n' "$SOURCE_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"
             } > release-notes-with-provenance.md
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-provenance.md
             echo "Regenerated categorized release notes and refreshed build provenance."
