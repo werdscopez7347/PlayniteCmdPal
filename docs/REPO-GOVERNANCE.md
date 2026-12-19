@@ -1,6 +1,6 @@
 # Repository Governance and Release Policy
 
-This policy covers work on `dev`, promotion to `main`, and public releases. Workflows, Dependabot configuration, CODEOWNERS, and SECURITY.md do not enforce GitHub repository settings by themselves. Use the re-audit commands below to confirm hosted settings before relying on them.
+This policy covers development on `main` and public releases. Workflows, Dependabot configuration, CODEOWNERS, and SECURITY.md do not enforce GitHub repository settings by themselves. Use the re-audit commands below to confirm hosted settings before relying on them.
 
 ## Branch model
 
@@ -57,7 +57,7 @@ Do not prepare a GitHub Release or version tag until the exact `main` candidate 
 2. Require successful CI and strict package inspection for the candidate. Document manual smoke checks for deployment, Command Palette discovery, bridge installation and refresh, and real Playnite search and launch. Keep package inspection, automated smoke tests, and desktop integration evidence separate.
 3. Review the artifact contents, version, release notes, checksums, and signing decision. The maintainer must explicitly approve the exact artifacts and each external publication action. Do not publish on engineering test evidence alone.
 
-Publish via the approval-gated workflow from `main` only. Never tag or release from `dev`. Microsoft Store remains the primary public install route; WinGet is pending and is not a substitute. Follow the [GitHub Release workflow](GITHUB-RELEASE-WORKFLOW.md) for draft preparation, publication approval, and Store promotion.
+Publish via the approval-gated workflow from `main` only. Never tag or release from an unmerged feature branch. Microsoft Store remains the primary public install route; WinGet is pending and is not a substitute. Follow the [GitHub Release workflow](GITHUB-RELEASE-WORKFLOW.md) for draft preparation, publication approval, and Store promotion.
 
 ## Re-audit commands
 
@@ -71,5 +71,4 @@ gh api repos/werdscopez7347/PlayniteCmdPal/vulnerability-alerts -i
 gh api repos/werdscopez7347/PlayniteCmdPal/actions/permissions/workflow
 gh workflow list --repo werdscopez7347/PlayniteCmdPal
 gh run list --repo werdscopez7347/PlayniteCmdPal --branch main --limit 20
-gh run list --repo werdscopez7347/PlayniteCmdPal --branch dev --limit 20
 ```
