@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Published GitHub Release tag to enrich (for example, v0.0.9)
+        description: Published GitHub Release tag to enrich (for example, v0.0.10)
         required: true
         type: string
 
