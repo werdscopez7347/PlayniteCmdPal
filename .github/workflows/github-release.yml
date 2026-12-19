@@ -240,6 +240,22 @@ jobs:
             exit 1
           fi
 
+          # Regenerate categorized notes from merged PRs on every prepare run.
+          # This deliberately stops at draft preparation: maintainers can edit the
+          # draft after preparation, and the publish action never overwrites review edits.
+          if [[ "$RELEASE_ACTION" == "prepare" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \\
+              -f "tag_name=$RELEASE_TAG" \\
+              -f "target_commitish=$SOURCE_SHA" \\
+              --jq '.body' > generated-release-notes.md
+            {
+              cat generated-release-notes.md
+              printf '\\n\\n## Build provenance\\n\\n- Source commit: %s\\n- CI workflow run: https://github.com/%s/actions/runs/%s\\n' "$SOURCE_SHA" "$GITHUB_REPOSITORY" "$CI_RUN_ID"
+            } > release-notes-with-provenance.md
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-provenance.md
+            echo "Regenerated categorized release notes and refreshed build provenance."
+          fi
+
           # Verify the exact remote asset set and GitHub's SHA-256 digest for every
           # uploaded file. This also works for drafts, which the by-tag release API hides.
           x64_name="$(python -c 'import json; print(json.load(open("scripts/release/release_expectations.json", encoding="utf-8"))["architectures"]["win-x64"]["fileName"])')"
