@@ -54,7 +54,7 @@ The companion plugin exports a JSON snapshot and artwork cache. A read-only adap
 
 ## Contribute
 
-Start with [Contributing](CONTRIBUTING.md) for prerequisites, a fresh-checkout workflow, repository structure, and the PR checklist. Feature branches start from and target `dev`. Run `.\scripts\ci.ps1` on Windows for the shared automated checks.
+Start with [Contributing](CONTRIBUTING.md) for prerequisites, a fresh-checkout workflow, repository structure, and the PR checklist. Feature branches start from and target `main`. Run `.\scripts\ci.ps1` on Windows for the shared automated checks.
 
 ## Documentation and license
 
