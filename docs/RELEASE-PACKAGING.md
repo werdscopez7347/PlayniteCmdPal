@@ -61,7 +61,7 @@ The current official Gallery contribution guide and schema require:
 - Optional tags (up to five, max 30 characters each), categories (up to three from the official enum), and up to five screenshots (PNG/JPEG, max 1 MB each).
 - A pull request to `microsoft/CmdPal-Extensions` targeting that repository's `main` branch. Its CI validates the schema, required fields, path/ID match, and icon presence/size. Gallery contributors may need to complete Microsoft's Contributor License Agreement (CLA). The companion `.pext` must be downloaded and installed separately from the GitHub Release; it is not the Gallery install source.
 
-The Gallery PR is a separate contribution to Microsoft's repository. It is not this repository's own gallery-metadata change, which targets this project's `dev` branch.
+The Gallery PR is a separate contribution to Microsoft's repository. It is not this repository's own gallery-metadata change, which targets this project's `main` branch.
 
 ### Privacy statement
 
