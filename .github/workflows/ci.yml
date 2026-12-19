@@ -56,7 +56,7 @@ jobs:
 
   release-candidate:
     name: Build and inspect release candidate (Windows)
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     needs: [build, release-tools]
     runs-on: windows-latest
     timeout-minutes: 60
@@ -260,7 +260,7 @@ jobs:
 
   arm64-install-smoke:
     name: Install and verify ARM64 MSIX on ARM64 Windows
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     needs: [release-candidate]
     runs-on: windows-11-vs2026-arm
     timeout-minutes: 20
