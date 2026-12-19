@@ -1,6 +1,6 @@
 # WinGet distribution assessment
 
-[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. The WinGet community manifest [PR #493772](https://github.com/microsoft/winget-pkgs/pull/493772) is pending upstream review; clean-environment testing is deferred under WERD-92. Do not describe the package as available from WinGet or fully tested. The [Store-only Gallery submission](gallery/README.md) does not depend on WinGet acceptance.
+[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. The WinGet community manifest [PR #493772](https://github.com/microsoft/winget-pkgs/pull/493772) is pending upstream review; clean-environment installation and lifecycle testing remains incomplete. Do not describe the package as available from WinGet or fully tested. The [Store-only Gallery submission](gallery/README.md) does not depend on WinGet acceptance.
 
 This assessment covers the WinGet Community Repository route, which downloads and installs the MSIX directly. It does not cover the separate WinGet `msstore` source.
 

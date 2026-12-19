@@ -18,7 +18,7 @@ The [Microsoft Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is
 | Windows Store deep link | `ms-windows-store://pdp/?productid=9NJHQ2QW93NK` |
 | Companion PEXT | https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext |
 
-The package identity values above were supplied and cross-checked by the maintainer in WERD-79. The Store ID `9NJHQ2QW93NK` was subsequently confirmed directly from Partner Center. Do not substitute the package identity name for the Store Product ID; they are different identifiers.
+Use the package identity and Store Product ID registered in Partner Center. Do not substitute the package identity name for Store Product ID `9NJHQ2QW93NK`; they are different identifiers.
 
 The package manifest's `Package/Properties/DisplayName` must be `Playnite for Command Palette`, matching the reserved Store product name. The separate `uap:VisualElements` display name is an internal app label and is not the field rejected by Partner Center.
 
@@ -67,7 +67,7 @@ Before upload, ensure no personal usernames, local paths, private game metadata,
 
 ## Submission checklist
 
-- [ ] Confirm package identity name, Publisher, and PublisherDisplayName against WERD-79.
+- [ ] Confirm package identity name, Publisher, and PublisherDisplayName against the package manifest and Partner Center.
 - [ ] Confirm the Partner Center Store Product ID: `9NJHQ2QW93NK`.
 - [ ] Build and submit the x64 and ARM64 Store packages.
 - [ ] Complete the Store listing, screenshots, icons, pricing, availability, age rating, support details, and privacy URL.

@@ -56,8 +56,6 @@ The companion plugin exports a JSON snapshot and artwork cache. A read-only adap
 
 Start with [Contributing](CONTRIBUTING.md) for prerequisites, a fresh-checkout workflow, repository structure, and the PR checklist. Feature branches start from and target `dev`. Run `.\scripts\ci.ps1` on Windows for the shared automated checks.
 
-An animated workflow and a short video are still needed. A new filter-controls screenshot is deferred to the next Store screenshot refresh. See the [media capture guide](docs/assets/README.md).
-
 ## Documentation and license
 
 The [documentation index](docs/README.md) organizes current user help, contributor guides, and release operations. Published release notes are available in [GitHub Releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases).
