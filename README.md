@@ -36,6 +36,18 @@ The [v0.0.9 release](https://github.com/werdscopez7347/PlayniteCmdPal/releases/t
 
 See [search behavior](docs/CMDPAL-GLOBAL-SEARCH.md) and [filters](docs/FILTERS.md) for details.
 
+## Screenshots
+
+PlayniteCmdPal screenshots reused from the project's public Command Palette Gallery contribution.
+
+![PlayniteCmdPal main view in Command Palette](https://raw.githubusercontent.com/microsoft/CmdPal-Extensions/e06f6e802f954426a478bbf111216a964203e412/extensions/werdscopez7347/playnitecmdpal/screenshots/01-main-view.png)
+
+![PlayniteCmdPal search results](https://raw.githubusercontent.com/microsoft/CmdPal-Extensions/e06f6e802f954426a478bbf111216a964203e412/extensions/werdscopez7347/playnitecmdpal/screenshots/02-search-results.png)
+
+![PlayniteCmdPal extension results](https://raw.githubusercontent.com/microsoft/CmdPal-Extensions/e06f6e802f954426a478bbf111216a964203e412/extensions/werdscopez7347/playnitecmdpal/screenshots/03-extension-results.png)
+
+![Playnite search in Command Palette](https://raw.githubusercontent.com/microsoft/CmdPal-Extensions/e06f6e802f954426a478bbf111216a964203e412/extensions/werdscopez7347/playnitecmdpal/screenshots/04-playnite-search.png)
+
 ## How it works
 
 The companion plugin exports a JSON snapshot and artwork cache. A read-only adapter feeds the Command Palette extension; Playnite remains the source of truth. See the [architecture overview and diagram](docs/ARCHITECTURE.md).
@@ -44,7 +56,7 @@ The companion plugin exports a JSON snapshot and artwork cache. A read-only adap
 
 Start with [Contributing](CONTRIBUTING.md) for prerequisites, a fresh-checkout workflow, repository structure, and the PR checklist. Feature branches start from and target `dev`. Run `.\scripts\ci.ps1` on Windows for the shared automated checks.
 
-Verified product screenshots, an animated workflow, and a short video are still needed. Brand previews are not application screenshots. The [media capture guide](docs/assets/README.md) records the remaining work without substituting mockups.
+An animated workflow and a short video are still needed. A new filter-controls screenshot is deferred to the next Store screenshot refresh. See the [media capture guide](docs/assets/README.md).
 
 ## Documentation and license
 
