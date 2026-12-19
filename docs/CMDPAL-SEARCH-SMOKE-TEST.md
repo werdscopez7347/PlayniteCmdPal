@@ -52,8 +52,8 @@ Do not upload or commit this file; it contains private library metadata.
 ## 5. Failure and refresh states
 
 - Search for a nonexistent title and confirm a clear no-results row appears.
-- With a valid empty test library, confirm the empty-library message and Enter-to-refresh action.
-- With the bridge missing or the snapshot unavailable, confirm an actionable message; install/start the bridge and activate the refresh row.
+- With a valid empty test library, confirm the empty-library message. Select a navigation row, press `Ctrl+K`, and choose **Refresh Playnite catalog**.
+- With the bridge missing, confirm **Companion plugin setup** is the only row. Install or start the bridge, then use `Ctrl+K` → **Refresh Playnite catalog** on the setup row to retry detection. If the bridge is detected but the snapshot is unavailable, use the same command on the catalog-unavailable warning row.
 - With a previously valid snapshot followed by a malformed or missing snapshot, confirm the adapter retains the last-known-good catalog and surfaces a warning rather than crashing.
 - Confirm a snapshot at least 24 hours old remains searchable on the Playnite page with a stale-data warning. It must not be used for the global direct-launch fallback.
 - Confirm invalid/non-canonical game IDs are rejected by the automated launch and show-game URI tests.

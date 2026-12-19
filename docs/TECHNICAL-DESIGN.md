@@ -40,7 +40,7 @@ The provider exposes one **Playnite** top-level command. It opens a shared `Dyna
 - Treat the stable Playnite GUID as identity and the title as display/search data. Keep source and platform distinct.
 - Rank case-insensitive title matches by exact, prefix, word-prefix, then substring. Ties use match position, stable title ordering, and game ID. Support duplicate titles, empty queries, and empty catalogs explicitly. Keep ranking independently testable.
 - Recently played sorts Playnite `LastActivity` newest first and shows a relative-time badge only. It polls the adapter cache every 10 seconds while visible. Favorites stores pins locally by stable game ID.
-- Show **Refresh Playnite catalog** first in every page state. It forces a reread and invalidates artwork. It is not duplicated on game or status rows. Its subtitle reports refresh progress, success, unavailability/failure, or interruption.
+- Select a row and press `Ctrl+K` to choose **Refresh Playnite catalog**. The command appears on the companion setup row, navigation and game rows, and loading and retryable error rows. It forces a catalog reread and invalidates artwork. There is no standalone refresh row.
 - Versioned, cancellable requests ensure that only the latest view, query, favorites refresh, or artwork request can publish results. Filter state uses detached snapshots and synchronized toggles; coalesced preference writes do not hold the page request lock. Raise host notifications outside state locks so synchronous callbacks can re-enter safely. Only the active view row shows **Current view**.
 
 ### Installed-game fallback result

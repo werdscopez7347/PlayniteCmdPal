@@ -46,7 +46,7 @@ Cache only approved game-owned Playnite database files resolved by the SDK. Expo
 
 Use Playnite `LastActivity`, not `Modified`. Sort by UTC instant, treating `DateTimeKind.Unspecified` as local machine time. Display only relative age, not an absolute timestamp, timezone, offset, or tooltip. Truncate to whole minutes (<1 hour), hours (<1 day), days (<7 days), weeks (<30 days), months (<365 days), then years. Values under a minute read **just now**; future values use **in …**.
 
-The shared Playnite page exposes one **Refresh Playnite catalog** action as its first row. No result or status row duplicates it. While Recently played is visible, poll the adapter cache every 10 seconds. Normal disk revalidation is capped at once per 30 seconds; explicit refresh bypasses that interval. The companion requests an export every 30 seconds to account for `LastActivity` changes without a reliable game-update notification.
+The shared Playnite page exposes **Refresh Playnite catalog** in the selected row’s context menu (`Ctrl+K`), not as a standalone row. See [Catalog Bridge](CATALOG-BRIDGE.md#user-facing-setup-and-installation-detection) for where the action is available. While Recently played is visible, poll the adapter cache every 10 seconds. Normal disk revalidation is capped at once per 30 seconds; explicit refresh bypasses that interval. The companion requests an export every 30 seconds to account for `LastActivity` changes without a reliable game-update notification.
 
 ## ADR-013: Installed-game fallback result
 
