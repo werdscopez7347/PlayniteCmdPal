@@ -2,11 +2,7 @@
 
 This page explains what is tested, where each check runs, and how to run it. For installing the toolchain and deploying the extension, see [Developer Setup](DEVELOPER-SETUP.md).
 
-**Unified navigation (2026-11-14):** the provider exposes exactly one Playnite top-level command. Search games, Recently played, and Favorites are keyboard-selectable views inside that page. The installed-game fallback remains a separate host-managed fallback result. Windows CI and CodeQL on [PR #39](https://github.com/werdscopez7347/PlayniteCmdPal/pull/39) are the authoritative automated verification; installed-host keyboard/UI checks remain pending. The earlier screenshots and smoke tests for the previous per-command layout do not validate the unified navigation layout. This environment cannot perform the local Windows build or installed Command Palette smoke test.
-
-**Prior verification context (2026-11-11):** Automated coverage is synthetic and runs without Playnite, PowerToys, a personal game library, or secrets. The earlier Windows CI ([run 42948025706](https://github.com/shxo07/PlayniteCmdPal/actions/runs/42948025706)) and CodeQL ([run 42948025712](https://github.com/shxo07/PlayniteCmdPal/actions/runs/42948025712)) results predate the unified navigation and do not validate this revision. The test commands below are executed by `scripts/ci.ps1`. The previously verified Recently Played list and relative badges are historical context, not a manual pass for the unified page. See [Developer Setup](DEVELOPER-SETUP.md) for the evidence trail and its limits.
-
-**Independent Windows 11 CI run (WERD-69, 2026-11-21):** On Windows 11 26H2 build 26300.9974, the local `scripts/ci.ps1` run completed successfully with Python 3.13.17 and .NET SDKs 10.0.404/11.0.100 installed (11.0.100 was selected by `dotnet --info`). Results: 59 Python release-tooling tests (21 skipped), 203 Core tests passed, 265 Playnite adapter tests passed, 52 Command Palette command tests passed, Release build succeeded with 150 warnings, and the synthetic .NET Framework snapshot smoke test passed. This verifies the automated build/test path on that Windows 11 machine; it does not verify MSIX deployment, Command Palette registration/UI, or live Playnite catalog/launch behaviour. See [Developer Setup](DEVELOPER-SETUP.md#independent-windows-11-validation-record-werd-69-2026-11-21) for the environment record and remaining manual checks.
+The provider exposes one top-level **Playnite** command. Search games, Recently played, and Favorites are keyboard-selectable views within that page. The installed-game fallback is a separate host-managed result. Automated checks use synthetic data and do not run the installed Command Palette UI, read a personal Playnite library, or start a real game. Use the [installed-host smoke test](CMDPAL-SEARCH-SMOKE-TEST.md) for those checks.
 
 ## Test projects
 
@@ -76,13 +72,7 @@ Manual verification requires a real Playnite library and the packaged Command Pa
 6. Repeat at 100% and 150% (or higher) Windows display scaling. Confirm icons remain correctly sized and do not clip or displace title/subtitle text.
 
 Record the PowerToys version, Windows build, display scaling, and outcome. Do not include real game names, IDs, or library paths in committed evidence.
-#### Manual artwork verification log (2026-11-11)
-
-- **Verified:** One installed Steam library entry with a saved ICO-backed Playnite icon. The updated plugin logged the resolved Playnite icon path; the v2 snapshot contained the icon digest; the matching converted PNG existed in artwork-v2; and the maintainer confirmed the icon displayed in Command Palette after loading the updated extension/catalog.
-- **Diagnostic cross-check:** The digest in the snapshot/cache matched the SHA-256 digest of the PNG produced by an independent local conversion of the same Playnite ICO.
-- **Still pending:** Uninstalled-game display; missing/invalid/unreadable/unsupported icon fallback against a real library; changing an icon in Playnite and observing refresh without stale reuse; other supported raster formats; rapid query changes while images load; Favorites lifecycle checks; and 100% / 150% (or higher) display scaling.
-- **Evidence hygiene:** Real game IDs, original file paths, and personal library contents are intentionally not committed. The test above proves one real ICO-backed Steam case only; do not generalize it to every library entry or format.
-
+One installed game with an ICO-backed Playnite icon has been verified in the installed host. That does not verify other formats, uninstalled games, error fallbacks, refresh and cancellation, Favorites lifecycle, or display scaling. Run the relevant checks above before claiming broader coverage.
 ### Unified Playnite page and Favorites UI smoke test (manual)
 
 Run with a local Playnite library and the PowerToys Command Palette extension:
@@ -100,29 +90,29 @@ Run with a local Playnite library and the PowerToys Command Palette extension:
 11. Rapidly change the Favorites query and pin/unpin several games while artwork is loading. Confirm obsolete requests are cancelled, the page never remains stuck on its loading status, and current favorite artwork appears.
 12. Open and close the unified page repeatedly, then pin/unpin a game. Confirm retired page instances do not refresh or retain active work.
 
-Capture screenshots of Search actions, populated Favorites, and empty/no-match states. A short before/after capture of pinning and unpinning without editing the query is useful evidence.
+Capture screenshots of Search actions, populated Favorites, and empty/no-match states using a test library. A short before/after capture of pinning and unpinning without editing the query is useful evidence. Redact personal game data before sharing.
 
 ### Snapshot contract (`PlayniteCmdPal.Playnite.Tests`)
 
 | File | Covers |
 |---|---|
 | `CatalogSnapshotContractTests` | Non-UTC timestamps rejected, UTC converted from another offset accepted, defensive copy of the game list, read-only collections, duplicate/null records, `MaxGames` boundary, canonical-GUID identity rules (trimming must not change identity), name and optional-field normalization, install-state preservation, and the pinned schema constants. |
-| `CatalogSnapshotParserTests` (pre-existing) | Envelope validation, timestamp formats, allowlisted fields, unsupported schema, over-limit records, JSON depth, serializer round trip. |
+| `CatalogSnapshotParserTests` | Envelope validation, timestamp formats, allowlisted fields, unsupported schema, over-limit records, JSON depth, serializer round trip. |
 | `CatalogSnapshotParserProtocolTests` | Property order independence, empty input, trailing content, near-miss property names not being allowlisted, Unicode escapes, `null` versus absent optional fields, wrong optional-field types, missing required fields skipping only that record, non-object array items, first-valid-record-wins for duplicate IDs, model-validation failures counted as skipped, unsupported schema reported as `UnsupportedSchema`, non-numeric schema reported as `Malformed`, calendar/timezone-invalid timestamps, the exact 32 MiB and 100,000-record limits, and parsed results surviving mutation of the input buffer. |
 | `LastActivitySnapshotTests` | V2 `lastActivity` round-trips for UTC, local, and unspecified `DateTime` kinds; artwork identifiers and `lastActivity` coexist in one v2 record; missing values remain null; malformed dates skip only their record; v1 rejects v2-only fields. |
-| `CatalogSnapshotSerializerTests` (pre-existing) | Escaping and round trip, isolated surrogate replacement, empty library, cancellation, write-failure visibility, and the `System.Text.Json`-free reference check for the shared assembly. |
+| `CatalogSnapshotSerializerTests` | Escaping and round trip, isolated surrogate replacement, empty library, cancellation, write-failure visibility, and the `System.Text.Json`-free reference check for the shared assembly. |
 | `CatalogSnapshotSerializerContractTests` | Argument validation before writing, envelope field set and order, UTC wire format, no BOM, per-record field set, deterministic output, destination left open, non-writable destination failure. |
 
 ### Publication and refresh
 
 | File | Covers |
 |---|---|
-| `SnapshotFilePublisherTests` (pre-existing) | Atomic create/replace, canceled publication preserving the previous file, concurrent publications, oversized publication cleanup. |
+| `SnapshotFilePublisherTests` | Atomic create/replace, canceled publication preserving the previous file, concurrent publications, oversized publication cleanup. |
 | `SnapshotFilePublisherContractTests` | Validation before filesystem contact, pre-canceled publication creating nothing, repeated replacement, overwriting a corrupt file, concurrent first-creation races, omitted optional fields, and temporary files never remaining after a failed replacement. |
-| `CatalogExportCoordinatorTests` (pre-existing) | Burst coalescing, follow-up scheduling, failure isolation, dispose semantics. |
+| `CatalogExportCoordinatorTests` | Burst coalescing, follow-up scheduling, failure isolation, dispose semantics. |
 | `CatalogExportCoordinatorLifecycleTests` | Constructor validation, zero debounce, requests made before the loop starts, a burst inside the debounce window collapsing to one export, requests during an export scheduling exactly one follow-up, exports never overlapping, error reporting without escaping the loop, faulted-task handling, disposal canceling the delegate's token, single-run enforcement, idempotent disposal, and disposing before or while running. |
 | `PlayniteCatalogAdapterTests` | Missing file, mapping of artwork and `LastActivity` to `GameEntry`, empty library, staleness boundary, last-known-good retention, v1 fallback/rollback, v2 preference, old-v2/new-v1/new-v2 publication interleaving with bounded three-attempt v2 revalidation at 25 ms intervals, initially missing v2 revalidation, cache interval, coalescing, skipped records. |
-| `PlayniteCatalogAdapterPolicyTests` | Default path and policy constants, the adapter never creating or deleting the snapshot, reading while a writer holds the file open, a directory at the snapshot path being reported as unavailable rather than missing, invalid records keeping the library usable, empty/unsupported files, adapter output ranking through `GameSearch`, interval boundary behavior, repeated failures retaining the same last-known-good data, concurrent callers sharing a read, pre-canceled callers, immutability of returned results, and a 2,000-game round trip through the real publisher and adapter. All of it passed on Windows in run [41184115994](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/41184115994). |
+| `PlayniteCatalogAdapterPolicyTests` | Default path and policy constants, the adapter never creating or deleting the snapshot, reading while a writer holds the file open, a directory at the snapshot path being reported as unavailable rather than missing, invalid records keeping the library usable, empty/unsupported files, adapter output ranking through `GameSearch`, interval boundary behavior, repeated failures retaining the same last-known-good data, concurrent callers sharing a read, pre-canceled callers, immutability of returned results, and a 2,000-game round trip through the real publisher and adapter. |
 
 ## What runs where
 
@@ -135,30 +125,13 @@ Capture screenshots of Search actions, populated Favorites, and empty/no-match s
 | .NET Framework v1/v2 artwork and `LastActivity` smoke test (`scripts/test-playnite-snapshot-netfx.ps1`) | Yes | Yes | Yes | Yes (Windows PowerShell 5.1 / .NET Framework CLR) | No |
 | CodeQL C# analysis | No | n/a | Yes | Yes (workflow runs on `windows-latest`) | No |
 | MSIX deploy + Command Palette extension reload | Manual | No | No | Yes | PowerToys |
-| Companion plugin packaging (`scripts/package-playnite-plugin.ps1`) | Manual | No | No | Yes | No (publishes and smoke-tests the `.pext`) |
+| Companion plugin packaging (`scripts/package-playnite-plugin.ps1`) | Yes | Release-candidate jobs only | No | Yes | No (packages and smoke-tests the `.pext`) |
+| MSIX inspection and ARM64 install/uninstall | Release packaging procedures | Release-candidate jobs only | No | Yes (ARM64 runner for install/uninstall) | No; does not activate the extension in Command Palette |
 | Release tooling self-tests (`scripts/release/tests`) | Yes, via `scripts/ci.ps1` (inspection/preflight) and directly on any OS (full suite) | Yes (cross-platform job) | No | No (the build-orchestration cases use stub tools and skip on Windows) | No |
 | Real-library verification (`tools/CatalogVerifier` and the [Catalog Bridge checklist](CATALOG-BRIDGE.md#manual-playnite-verification-still-required)) | Manual | No | No | Yes | Playnite (PowerToys only for the launch UI) |
 | Launch-by-ID URI smoke test | Manual | No | No | Yes | Playnite + PowerToys, plus one real game |
 
-Run status: the suites described here were authored in a Linux environment with no .NET SDK,
-so they were never executed there — only parsed and reviewed. They have since run for real on
-GitHub-hosted Windows runners:
-
-- [41184115994](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/41184115994) — Windows CI on `aec765b`: restore, Release build, `66/66` core tests, `183/183` adapter
-  tests, and the .NET Framework snapshot smoke step all passed.
-- [41184115933](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/41184115933) — CodeQL on the same commit, running the same shared script, passed.
-- [41184813275](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/41184813275) — Windows CI on the final head `ad1caa5`, after the documentation updates, passed again.
-
-Three defects in the new tests had to be fixed before the first green run: a ranking theory
-that asserted a query-independent result count, a parser test whose hand-built envelope was
-missing its closing brace, and a contract test that expected the game ID to be trimmed. Each
-was a defect in the test, not in the code under test — the suites are the first execution these
-code paths have had, so expect that to keep happening until they have run a few more times.
-
-The authoritative result is still the Windows CI run (and the .NET Framework smoke step)
-attached to the pull request that adds or changes a test. A green run elsewhere proves the
-code compiled and the assertions held on that runner; it does not prove your local machine is
-set up. Do not mark a test as passing locally unless you actually ran it.
+Use Windows CI and the .NET Framework smoke step for the exact revision under review. A green run elsewhere does not establish that your machine is configured correctly or that the installed desktop integration works. Record a local pass only if you ran the check yourself.
 
 The real-library and launch smoke tests are intentionally outside the automated suites: they depend on a particular installed Playnite, a particular PowerToys version, and one user's library. Normal CI must never require them.
 
@@ -186,11 +159,7 @@ the build orchestration with stub `dotnet`/`signtool` executables:
 python -m unittest discover -s scripts/release/tests -v
 ```
 
-They run in `scripts/ci.ps1` on Windows (preflight and inspection cases; the stub-tool orchestration cases skip) and
-in the separate `release-tools` GitHub Actions job on Ubuntu (full suite). They are not a Windows package build:
-they prove the gates reject the failure modes the release criteria care about. See the
-[release candidate record](RELEASE-PACKAGING.md#release-candidate-record) for the Windows run that produced the
-release candidates.
+They run in `scripts/ci.ps1` on Windows (preflight and inspection cases; stub-tool orchestration cases skip) and in the `release-tools` GitHub Actions job on Ubuntu (full suite). These tests exercise the tooling's failure paths; they do not build or validate an actual Windows package. See the [release packaging gates](RELEASE-PACKAGING.md) for strict package inspection and evidence requirements.
 
 ### One test project while iterating
 
@@ -215,21 +184,9 @@ dotnet test .\PlayniteCmdPal.Core.Tests\PlayniteCmdPal.Core.Tests.csproj --filte
 dotnet test .\PlayniteCmdPal.Core.Tests\PlayniteCmdPal.Core.Tests.csproj --logger "console;verbosity=detailed" --filter "FullyQualifiedName~QueryIsTrimmedBeforeMatching"
 ```
 
-### Coverage at a glance
+### Checking test counts
 
-The historical count baseline below predates later test additions; it is **not the current suite total**. At that baseline there were **293 authored cases** (facts plus `[InlineData]` rows): **107** domain/search, **3** Command Palette favorite command results, and **183** snapshot/adapter cases. Most of those were added while expanding automated coverage and finalizing the developer setup guide.
-
-How that number is established, so it can be re-derived rather than trusted:
-
-| Source | Core | Command | Adapter | Total |
-|---|---:|---:|---:|---:|
-| Authored `[Fact]` plus `[InlineData]` cases after the schema-version regression cases | 107 | 3 | 183 | 293 |
-| Existing Windows CI baseline before command-result tests ([run 41184115994](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/41184115994)) | 66 | — | 183 | 249 |
-| Latest verified Windows CI before the schema-version regression cases ([run 42331229094](https://github.com/shxo07/PlayniteCmdPal/actions/runs/42331229094)) | 101 | 3 | 183 | 287 |
-
-The earlier Windows CI baseline reported 249 passing cases (66 Core and 183 adapter). The branch then added 35 Core cases and 3 Command Palette command cases; Windows CI executed all 287 successfully in run [42331229094](https://github.com/shxo07/PlayniteCmdPal/actions/runs/42331229094). Later changes add further cases; re-count authored cases and record executed totals from the merged-head CI logs rather than extrapolating from earlier runs.
-
-Counts drift as tests change. Treat the per-file table above as the authoritative map and re-read each `Passed!` line rather than trusting a number written here. If the written count and `dotnet test` disagree, the `dotnet test` output wins: it is the only measurement that actually executed the tests.
+Counts change as tests are added. Use the coverage map above for scope and the test output for the number actually executed on the revision under review.
 
 ### Expected outcome
 
@@ -241,7 +198,7 @@ A passing run ends with `Passed! - Failed: 0, Passed: <n>, Skipped: 0, Total: <n
 - **No environment dependence.** Do not read `%LOCALAPPDATA%`, `%APPDATA%`, the registry, the clock, or the network. Pass an explicit path and use a fake `TimeProvider` when time matters.
 - **Own your temporary files.** Create `%TEMP%\PlayniteCmdPal.Tests\<guid>` in the constructor and delete it in `Dispose`, ignoring `IOException` during cleanup.
 - **Deterministic concurrency tests.** Prefer synchronization primitives (`TaskCompletionSource`, `SemaphoreSlim`) over fixed sleeps. When a test must prove *coalescing*, hold the in-flight export open until every extra request has been issued; a short sleep can let the export finish and split the burst into two exports. `TaskCompletionSource` is not `IDisposable`, so do not declare it with `using`.
-- **Repeat concurrency tests before trusting them.** `CatalogExportCoordinatorLifecycleTests` is the suite most likely to be flaky, so it was run 10 consecutive times on Windows in a single job (commit `82d5afa`): all iterations passed. Re-run it in a loop after changing it rather than concluding "it passed once" means deterministic.
+- **Repeat concurrency tests after changes.** Re-run `CatalogExportCoordinatorLifecycleTests` in a loop. A single passing run does not establish deterministic behavior.
 - **Assert after the loop exits, not after a sleep.** `RunAsync` only completes once the coordinator has stopped, and a stopped coordinator cannot start another export. For "and then nothing else happened" assertions, signal completion from the delegate or the error callback, then `Dispose()` and `await run` before reading the count. In `CatalogExportCoordinatorLifecycleTests` every such assertion now works this way; the only remaining `Task.Delay` is the infinite delay that *is* the cancellation behavior under test, plus the debounce window itself, which is time-based behavior and therefore needs a real interval.
 - **Assert one contract per test, with the reason.** When a test pins a rule that a future refactor might be tempted to "fix" (for example, only non-alphanumeric characters start a word match), say so in a comment.
 - **Do not assert behavior the code does not promise.** If a case depends on an unverified framework policy (for example, how a particular JSON reader treats a lone surrogate escape), do not encode it as a test. Move it to the "Known gaps" list instead.
@@ -249,11 +206,7 @@ A passing run ends with `Passed! - Failed: 0, Passed: <n>, Skipped: 0, Total: <n
 
 ## Platform-sensitive assertions
 
-Two assertions depend on operating-system behavior rather than on project code. Both passed on
-Windows in run
-[41184115994](https://github.com/werdscopez7347/PlayniteCmdPal/actions/runs/41184115994), so
-they are recorded here only so a future failure reads as "check Windows semantics first" rather
-than "the adapter regressed":
+These assertions depend on file-system behavior. If one fails, check platform semantics before treating it as a regression:
 
 - `PlayniteCatalogAdapterPolicyTests.DirectoryPathInsteadOfFileIsReportedAsUnavailableRatherThanMissing` opens a **directory** as if it were the snapshot file. Windows reports that as `UnauthorizedAccessException`; the adapter maps both that and an I/O error to `Unavailable`, so the test holds on either platform.
 - `SnapshotFilePublisherContractTests.TemporaryFilesNeverRemainAfterAFailedPublication` occupies the destination with a directory so `File.Replace`/`File.Move` fail deterministically, then asserts no temporary files remain.
@@ -270,44 +223,22 @@ assertion becomes true.
 
 ## Operating-system scope
 
-The suites assert project-defined behavior, not operating-system support. Keeping these claims
-separate matters when reporting results:
-
-- **Tested environment.** The project is developed and tested on Windows 10 build 19041. That is
-  the maintainer's development and test environment, and it is where the local runs behind this
-  page come from.
-- **Upstream requirement.** Microsoft's Command Palette documentation lists Windows 11 as a
-  prerequisite. That is recorded here as an upstream documentation requirement. It is not
-  evidence that these tests fail on Windows 10, and it is not evidence that they pass on
-  Windows 11.
-- **What automation proves.** Windows CI runs on `windows-latest`, a GitHub-hosted server image.
-  It proves the code compiles and the assertions hold there. It says nothing about Windows 10,
-  Windows 11, or any specific PowerToys version on a desktop.
-
-Do not describe Windows 10 as officially supported by Microsoft for Command Palette extensions,
-and do not describe this project as unable to run on Windows 10 — neither claim has evidence
-here. Windows 11 compatibility has not been independently validated.
+The manifest declares Windows 10 build 19041 as the package minimum. Microsoft documents Windows 11 for Command Palette, and Windows 10 desktop runtime behavior has not been independently validated. Use Windows 11 for installed-host checks. Windows CI uses a hosted Windows runner; it does not validate an installed PowerToys or Playnite desktop. See the [support matrix](SUPPORT-MATRIX.md) for the distinction between package requirements and tested environments.
 
 ## Known gaps
 
-These are deliberately not automated yet; each needs a Windows host and, in most cases, installed applications.
+These gaps require a Windows desktop and, in most cases, the installed applications.
 
-- **Clean-machine setup (deferred, not passed):** the [Developer Setup](DEVELOPER-SETUP.md) steps have not been replayed on a freshly imaged Windows machine by an independent contributor. Deferred on 2026-10-31: the maintainer develops and tests on Windows 10 build 19041 and no separate clean Windows machine was available. This is an environmental limitation, not a failure, and the step must not be reported as complete until it actually happens.
-- The companion plugin's Playnite event wiring (`OnDatabaseOpened`, game/source/platform collection changes, relevance filtering of game updates) is compiled but not unit tested, because `PlayniteApi` is supplied by the Playnite host. Its observable behavior is covered manually through the [Catalog Bridge checklist](CATALOG-BRIDGE.md#manual-playnite-verification-still-required).
-- Search-page rendering/ranking and installed CmdPal behavior require manual deploy/reload and the launch-by-ID smoke test. Focused command tests exercise the actual provider/fallback and asynchronous saved-icon loading, but do not render the host UI. The earlier root rows had a maintainer-reported duplicate; per-game root registration is now removed. Desktop verification of fallback-section visibility/coexistence, `playnite` query behavior, installed/uninstalled/ambiguous matching, saved/neutral icon lifecycle, and real-game launch remain pending. Historical fallback visibility and public source evidence are not a desktop pass for this revision.
-- No test verifies the real Playnite library contents against the snapshot (by design: that would require personal data).
-- Minimum supported versions of Windows, Visual Studio, PowerToys, and Playnite are recorded as "validated once", not as tested minimums. See the contributor environment table in [Developer Setup](DEVELOPER-SETUP.md).
-
-
-- [42331229094](https://github.com/shxo07/PlayniteCmdPal/actions/runs/42331229094) — Windows CI on an earlier pre-schema-fix head: Release build, `101/101` Core tests, `183/183` adapter tests, `3/3` Command Palette command tests, and the .NET Framework snapshot smoke step all passed.
-- [42331229144](https://github.com/shxo07/PlayniteCmdPal/actions/runs/42331229144) — CodeQL on the same pre-schema-fix head passed.
-- **Current-head regression coverage:** recently-played ordering and relative-time presentation, schema v2 `lastActivity` parsing/serialization, adapter race/revalidation, and the combined .NET Framework smoke path. Execution remains pending on the final-review head; earlier CI totals are not evidence for this revision.
-
+- **Clean contributor setup:** the automated path has been exercised independently on Windows 11. A fresh contributor still needs to verify the full flow, including packaged deployment and discovery, companion installation and catalog refresh, and real-library search and launch. Clean testing of the release MSIX does not substitute for this contributor workflow.
+- The companion plugin's Playnite event wiring (`OnDatabaseOpened`, game/source/platform collection changes, and relevance filtering of game updates) is compiled but not unit tested. Verify its observable behavior with the [Catalog Bridge checklist](CATALOG-BRIDGE.md#manual-playnite-verification-still-required).
+- Installed-host keyboard navigation, filter and Favorites interactions, rendered search, and the fallback-section coexistence, icons, and actual launches remain manual checks. The focused provider tests do not render the host UI. Duplicate extension discovery is a separate diagnostic; see the [installed-host smoke test](CMDPAL-SEARCH-SMOKE-TEST.md).
+- No automated test compares the snapshot against a private Playnite library. Use a local test profile for integration checks and do not share its contents.
+- An ARM64 install/uninstall smoke does not verify Command Palette activation on ARM64. Repeat package lifecycle and host checks on the exact candidate as required by the [release packaging gates](RELEASE-PACKAGING.md).
 ### Recently Played activity refresh
 
 1. Open the single top-level **Playnite** command and switch to **Recently played** using the in-page selector. Note the current newest entry.
 2. Launch a game from Playnite, close it, and confirm Playnite records a new **Last activity** value.
 3. Leave Recently played selected. Allow up to 30 seconds for the companion plugin's periodic export and adapter revalidation; the unified page polls its cache every 10 seconds while this view is active and should update without a full Command Palette reload.
-4. Select the **Refresh Playnite catalog** row at the top of the unified Playnite page. Confirm its subtitle changes to **Refreshing Playnite catalog…**, then **Library refreshed successfully** when the new catalog loads. Verify a failed/unavailable refresh reports failure and that the row remains available in loading, unavailable, empty, and populated states; there should be no duplicate refresh command attached to individual game or status rows.
+4. Select a navigation or game row, press `Ctrl+K`, and choose **Refresh Playnite catalog**. Confirm Recently played shows the latest exported activity without reopening the page. Verify that refresh is also available from a navigation row in a valid empty library, from a loading row while visible, and from the catalog-unavailable warning row for retries. Confirm there is no standalone refresh row.
 5. Confirm game rows show only relative-time badges (`just now`, `N minutes ago`, `N hours ago`, `N days ago`, `N weeks ago`, `N months ago`, or `N years ago`). No absolute date/time, timezone, or hover tooltip should be exposed.
 6. Confirm each Recently Played game row displays the fallback icon immediately, then replaces it with the saved Playnite icon when the artwork is available. Games without a valid saved icon must retain the fallback; cover artwork must not be substituted.

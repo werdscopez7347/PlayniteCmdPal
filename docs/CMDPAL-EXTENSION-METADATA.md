@@ -1,6 +1,6 @@
 # Command Palette extension metadata: what is displayed, and why
 
-**Investigated:** 2026-10-31.
+Use the source references below to distinguish package metadata from host-visible UI. Recheck behavior against the installed host before changing metadata.
 **Scope:** why Command Palette shows the PlayniteCmdPal extension's logo but not the extension's manifest `Description`, and which metadata each Command Palette surface actually renders.
 
 This document records evidence, not preference. Where a conclusion depends on PowerToys source, the file is named. Nothing here changes the manifest: the extension description is correct and stays as it is.
@@ -63,9 +63,9 @@ The logo appearing is evidence that the package is registered and discovered: th
 | Command Palette result row, secondary line | `CommandItem.Subtitle` | not set → no secondary line |
 | Settings → Extensions row, header | provider `DisplayName` | `Playnite` |
 | Settings → Extensions row, description | generated `"{extension name}, {n} commands"` | `Playnite, 1 command` |
-| Settings → Extension about card | `PackageDisplayName`, `Publisher` | `PlayniteCmdPal`, `PlayniteCmdPal` |
+| Settings → Extension about card | `PackageDisplayName`, `Publisher` | Package display name `Playnite for Command Palette`; publisher display name `werdscopez7347`. Verify the installed package against the current manifest. |
 | Windows Start / app list entry | `uap:VisualElements` + `AppListEntry="none"` | hidden by design |
-| Gallery listing (if listed) | `extensions.json` `shortDescription` / `description` | repository draft in `docs/gallery/extension.json.template` |
+| Gallery listing | `extensions.json` `shortDescription` / `description` | Store-only entry merged upstream; project-side metadata in `docs/gallery/extension.json.template`. Generated catalog and installed-host availability require separate verification. |
 | `uap3:AppExtension` `Description` | nothing reads it | correct value, unused |
 
 ## If a description must be visible
@@ -74,15 +74,17 @@ Only the extension can supply it, through the command model. The supported, non-
 
 1. **Leave it as is.** One result named `Playnite` with no secondary line. This is what the current stable host renders for the declared metadata, and it matches the `Reload Command Palette extensions` reload behaviour Microsoft documents (rebuild → deploy → reload).
 2. **Set `CommandItem.Subtitle`** on the top-level item in `PlayniteCmdPalCommandsProvider` — for example the same sentence as the manifest description. This is a one-line change to the command model and purely presentational.
-3. **Fill in the Gallery entry** (`docs/gallery/extension.json.template`) if the extension is ever listed; the Gallery surfaces `shortDescription` and `description` from that feed, not from the package manifest.
+3. **Update the Gallery entry** and keep `docs/gallery/extension.json.template` aligned with it; the Gallery surfaces `shortDescription` and `description` from that feed, not from the package manifest. See [Gallery guidance](gallery/README.md) for the merged entry and remaining availability checks.
 
 Adding new `uap3:Properties`, inventing manifest attributes, or duplicating the description into `uap:VisualElements/Description` (which belongs to the hidden host app and is not shown by Command Palette) would not make the description appear. Those are rejected.
 
 ## Reproduction and confirmation steps (Windows)
 
 ```powershell
-Get-AppxPackage -Name PlayniteCmdPal | Format-List Name, PackageFullName, Version, InstallLocation
-(Get-AppxPackageManifest -Package (Get-AppxPackage -Name PlayniteCmdPal).PackageFullName).Package.Applications.Application.Extensions.Extension.AppExtension
+$package = Get-AppxPackage -Name 'werdscopez7347.PlayniteforCommandPalette'
+if (-not $package) { throw 'The Playnite for Command Palette package is not installed for the current user.' }
+$package | Format-List Name, PackageFullName, Version, InstallLocation
+(Get-AppxPackageManifest -Package $package.PackageFullName).Package.Applications.Application.Extensions.Extension.AppExtension
 ```
 
 The second command should print `DisplayName=Playnite` and the description string, proving registration. Then, in Command Palette, run `Reload Command Palette extensions` and compare the row against the table above. If a row still shows a stale subtitle after a reload, that is a discovery/caching question (Command Palette queries `AppExtensionCatalog.Open("com.microsoft.commandpalette").FindAllAsync()` and keeps an in-memory list until a refresh), not a description problem; see the clean-reinstall procedure in [Command Palette search and launch smoke test](CMDPAL-SEARCH-SMOKE-TEST.md).

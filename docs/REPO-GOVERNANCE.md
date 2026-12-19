@@ -1,8 +1,6 @@
 # Repository Governance and Release Policy
 
-Last audited **2026-11-29** for the branch model, ruleset, and CI workflow state. The security-settings and Actions-permissions details below retain their previous **2026-10-30** verification date. This document records the repository settings confirmed after the maintainer completed the GitHub UI configuration.
-
-Committed files (workflows, Dependabot config, CODEOWNERS, SECURITY.md) do not enforce repository-level settings by themselves; the GitHub-hosted controls below are configured separately.
+This policy covers work on `dev`, promotion to `main`, and public releases. Workflows, Dependabot configuration, CODEOWNERS, and SECURITY.md do not enforce GitHub repository settings by themselves. Use the re-audit commands below to confirm hosted settings before relying on them.
 
 ## Branch model
 
@@ -45,49 +43,20 @@ Keep the `dev` history linear so the next `dev` → `main` release pull request 
 
 This synchronization is expected after every Rebase-and-merge release promotion. It is a deliberate branch-history reset, not a code rollback: it makes the next development cycle start from the exact promoted commit. Never force-push `main`.
 
-## Default-branch ruleset: Protect main
+## Hosted branch protection
 
-Rechecked through the GitHub rulesets API on 2026-11-29:
-
-- Target: **Include default branch** (`~DEFAULT_BRANCH`).
-- **Restrict deletions:** enabled.
-- **Block force pushes:** enabled.
-- **Require a pull request before merging:** enabled.
-- Required approving reviews: **0**. This is intentional for a solo-maintained repository; GitHub does not count self-approval.
-- **Require status checks to pass:** disabled; the ruleset's `required_status_checks` array is empty. CI runs are therefore not a merge gate on `main` at this audit date.
-- **Require branches to be up to date:** disabled.
-- Bypass actors: none.
-- Allowed merge methods in the ruleset: merge, squash and rebase.
-
-The ruleset requires a pull request but does not currently require CI checks or an approving review. Do not describe successful CI as a branch-protection requirement unless the ruleset is updated and rechecked.
+Verify hosted rulesets before relying on them. Repository files do not establish whether reviews, CI checks, deletion protection, or force-push protection are enforced. Use the re-audit commands below. Regardless of hosted enforcement, follow the PR, validation, and release-approval policy in this guide.
 
 ## CI coverage
 
-- .github/workflows/ci.yml runs the shared Windows build/test script and cross-platform release-tooling tests on pushes and pull requests. The Windows job delegates to scripts/ci.ps1, which restores and builds the solution, runs the Core and Playnite test projects, and runs the synthetic .NET Framework snapshot smoke test.
-- .github/workflows/release-candidate.yml is a separate, visible workflow in the Actions tab. It runs automatically on pushes to main, on the dev → main promotion PR, and by manual dispatch from main. It builds and inspects both MSIX architectures, creates the Partner Center upload container, packages the companion PEXT, uploads an exact-commit artifact, and runs the ARM64 install/uninstall smoke test.
-- The release artifact is named playnitecmdpal-release-candidate-<commit-sha>. A GitHub Release can only be prepared from a successful candidate workflow run and artifact for the exact source commit.
-- The Protect main ruleset currently has no required status checks, so these runs are operational release evidence rather than an enforced merge gate.
+- [Windows CI](../.github/workflows/ci.yml) runs Windows build/test and cross-platform release-tooling checks. The Windows job calls `scripts/ci.ps1`, which restores and builds the solution, runs the Core, Command Palette, and Playnite test projects, and runs the synthetic .NET Framework snapshot smoke test. Its packaging jobs run on eligible refs.
+- The separate [Release Candidate workflow](../.github/workflows/release-candidate.yml) packages automatically on pushes to `main` and the `dev` → `main` promotion pull request, or by manual dispatch from `main`. It builds and inspects both architecture-specific MSIX packages for individual upload to the same Partner Center submission, packages the PEXT, uploads an exact-commit artifact, and runs the ARM64 install/uninstall smoke test. This smoke test does not validate ARM64 Command Palette activation.
+- A GitHub Release can only be prepared from a successful eligible Release Candidate run and its `playnitecmdpal-release-candidate-<commit-sha>` artifact for the exact source commit.
+- These runs provide commit-specific release evidence. Check hosted rulesets separately to determine which checks are enforced merge gates.
 
-## Security settings
+## Security and Actions permissions
 
-| Setting | Confirmed state on 2026-10-30 | Notes |
-| --- | --- | --- |
-| Private vulnerability reporting | **Enabled** | Confirmed by GitHub API: `enabled: true`. |
-| Dependabot alerts | **Enabled** | GitHub API returned HTTP 204 for the vulnerability-alerts endpoint. |
-| Dependabot security updates | **Enabled** | Confirmed by the maintainer in repository settings. |
-| CodeQL code scanning | **Working** | Successful scheduled, push-triggered, and pull-request runs have been observed. |
-| Secret scanning / push protection | **Not verified** | Re-check under Settings → Advanced Security if needed. |
-
-Dependabot version updates are configured in `.github/dependabot.yml`.
-
-## Actions permissions
-
-Confirmed through the GitHub Actions workflow-permissions API on 2026-10-30:
-
-- Default workflow permissions: **Read repository contents and packages** (`read`).
-- **Allow GitHub Actions to create and approve pull requests:** disabled.
-
-The workflows also declare minimal top-level permissions, use `persist-credentials: false` for checkout, and configure timeouts/concurrency cancellation where applicable.
+Check repository settings for private vulnerability reporting, Dependabot alerts and updates, CodeQL, secret scanning, push protection, and default Actions token permissions. Do not treat earlier audit results as current configuration. Follow [SECURITY.md](../SECURITY.md) for vulnerability reporting. Workflows declare their own permissions; inspect the checked-in workflow and hosted settings before changing credentials or publication permissions.
 
 ## Repository features and licensing
 
@@ -95,22 +64,22 @@ The workflows also declare minimal top-level permissions, use `persist-credentia
 - Discussions: **disabled**.
 - Wiki: disabled. Issues and Projects: enabled.
 - The root `LICENSE` is committed and applies the MIT License to PlayniteCmdPal-authored material. Third-party code, assets, SDKs, trademarks, and dependencies retain their own terms; see [Licensing and release readiness](LICENSING-AND-RELEASE.md) and `third-party/THIRD-PARTY-NOTICES.md`. Public visibility alone does not grant permission to reuse third-party material.
-- Version tags and GitHub Releases are created by the manual, approval-gated workflow after a successful exact-commit Release Candidate run; maintainers do not create version tags manually. Each public GitHub Release contains the PEXT, x64 MSIX, ARM64 MSIX, and SHA256SUMS covering all three binaries; the Partner Center .msixupload and CI evidence remain outside the release.
+- Use the [GitHub Release workflow](GITHUB-RELEASE-WORKFLOW.md) only after a successful exact-commit Release Candidate run. Do not create version tags manually. The draft contains the PEXT, both explicitly labelled `_test-signed.msix` files, and `SHA256SUMS`. Once the matching Store version is publicly available, Store promotion adds the standard Store-signed x64 and ARM64 downloads and regenerates the checksums for all five binaries. The CI alternatives are untrusted by default. No combined Store upload container is generated. Keep CI evidence, test certificates, and private keys out of GitHub Release assets.
 - Automatic deletion of merged head branches is not recorded here as verified.
 
 ## CI status badges
 
-The README contains Windows CI and CodeQL badges. Successful runs on `main` were verified before adding them. The badge workflows are `.github/workflows/ci.yml` and `.github/workflows/codeql.yml`.
+The README badges link to Windows CI and CodeQL results for `main`. The badge workflows are `.github/workflows/ci.yml` and `.github/workflows/codeql.yml`; a badge is not evidence for a different commit.
 
 ## Release policy
 
-Do not create a GitHub Release or version tag until all of the following are complete:
+Do not prepare a GitHub Release or version tag until the exact `main` candidate meets the [release packaging gates](RELEASE-PACKAGING.md):
 
-1. A license file is committed and licensing of direct and transitive dependencies is reviewed.
-2. A tagged build artifact passes CI and a documented manual smoke test covering local deployment and Playnite integration.
-3. A release checklist exists, covering artifact contents, versioning, changelog, and signing decision.
+1. Commit the license, review direct and transitive dependencies and the shipped notices, and resolve release-blocking flags.
+2. Require successful CI and strict package inspection for the candidate. Document manual smoke checks for deployment, Command Palette discovery, bridge installation and refresh, and real Playnite search and launch. Keep package inspection, automated smoke tests, and desktop integration evidence separate.
+3. Review the artifact contents, version, release notes, checksums, and signing decision. The maintainer must explicitly approve the exact artifacts and each external publication action. Do not publish on engineering test evidence alone.
 
-Until then, the project remains pre-release: `dev` is the integration branch, while `main` remains the default and release branch. Do not create a version tag or GitHub Release from `dev`.
+Publish via the approval-gated workflow from `main` only. Never tag or release from `dev`. Microsoft Store remains the primary public install route; WinGet is pending and is not a substitute. Follow the [GitHub Release workflow](GITHUB-RELEASE-WORKFLOW.md) for draft preparation, publication approval, and Store promotion.
 
 ## Re-audit commands
 
