@@ -1,6 +1,6 @@
 # Contributing
 
-Start here for a first contribution. The [detailed contribution policy](.github/CONTRIBUTING.md) retains licensing terms, engineering constraints, and maintainer release-promotion instructions.
+Start here for a first contribution. The [detailed contribution policy](.github/CONTRIBUTING.md) retains licensing terms, engineering constraints, and the single-branch release policy.
 
 ## Fresh-checkout build and tests
 
@@ -11,7 +11,7 @@ Run these commands in PowerShell.
 ```powershell
 git clone https://github.com/werdscopez7347/PlayniteCmdPal.git
 cd PlayniteCmdPal
-git switch dev
+git switch main
 git pull --ff-only
 git switch -c docs/short-description
 dotnet --version
@@ -47,7 +47,7 @@ Read the [architecture overview](docs/ARCHITECTURE.md) before changing boundarie
 ## Branch and pull-request workflow
 
 1. Check existing issues and PRs to avoid duplication and agree on scope.
-2. Branch from the latest `dev` and target the PR at `dev`, not `main`.
+2. Branch from the latest `main` and target the PR at `main`.
 3. Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md), link the issue, and describe the outcome.
 4. Add synthetic, deterministic tests for behavior changes. Never commit real library exports, personal paths, secrets, or build output.
 5. Record exactly which checks ran and which could not run. Address Windows CI and security failures before merging.
@@ -60,8 +60,8 @@ Read the [architecture overview](docs/ARCHITECTURE.md) before changing boundarie
 - [ ] Host smoke tests are recorded when integration behavior changes.
 - [ ] No private library data, secrets, or generated output is committed.
 - [ ] Third-party licenses and attributions are preserved.
-- [ ] PR targets `dev` and follows the repository template.
+- [ ] PR targets `main` and follows the repository template.
 
-Feature PRs use Squash and merge (preferred) or Rebase and merge, never a merge commit. Release promotion and branch synchronization are maintainer operations; use the existing [detailed policy](.github/CONTRIBUTING.md) and [governance guide](docs/REPO-GOVERNANCE.md), not a new parallel release process.
+Feature PRs target `main` and use Squash and merge (preferred) or Rebase and merge. Releases are prepared from `main` through the approval-gated release workflow; there is no separate branch-promotion step.
 
 Contributions follow the [MIT terms and engineering rules](.github/CONTRIBUTING.md). Report vulnerabilities through the [security policy](SECURITY.md), not in a public issue.

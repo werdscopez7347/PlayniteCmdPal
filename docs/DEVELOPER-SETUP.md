@@ -61,10 +61,10 @@ git clone https://github.com/werdscopez7347/PlayniteCmdPal.git
 cd PlayniteCmdPal
 ```
 
-Use the `dev` branch for development:
+Use the `main` branch for development:
 
 ```powershell
-git switch dev
+git switch main
 git pull
 ```
 
