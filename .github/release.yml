@@ -1,0 +1,35 @@
+# GitHub automatically generated release notes configuration.
+# PRs should carry one of the category labels below; unmatched PRs fall into Other changes.
+changelog:
+  categories:
+    - title: Features
+      labels:
+        - enhancement
+    - title: Bug fixes
+      labels:
+        - bug
+    - title: Improvements
+      labels:
+        - accessibility
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Dependencies and maintenance
+      labels:
+        - dependencies
+        - .NET
+        - github_actions
+    - title: Other changes
+      labels:
+        - "*"
+  exclude:
+    labels:
+      - skip-changelog
+      - internal
+      - release-management
+      - duplicate
+      - invalid
+      - question
+      - wontfix
+  change-template: "- $TITLE (#$NUMBER) @$AUTHOR"
+  change-title-escapes: "\\<*_&"
