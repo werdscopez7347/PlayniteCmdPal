@@ -12,10 +12,10 @@ A missing, unresolvable, malformed, unsupported, or inaccessible reference produ
 
 ## Supported SDK evidence
 
-The bridge targets .NET Framework 4.6.2 and pins `PlayniteSDK` **6.19.0** in `Directory.Packages.props`. The package is the SDK version used for the plugin compile contract; do not infer a different SDK version from the installed Playnite application version.
+The bridge targets .NET Framework 4.6.2 and pins `PlayniteSDK` **6.20.0** in `Directory.Packages.props`. The package is the SDK version used for the plugin compile contract; do not infer a different SDK version from the installed Playnite application version.
 
 Evidence for the API surface used by the producer:
-- [PlayniteSDK 6.19.0 package](https://www.nuget.org/packages/PlayniteSDK/6.19.0) — exact package version and net462 target.
+- [PlayniteSDK 6.20.0 package](https://www.nuget.org/packages/PlayniteSDK/6.20.0) — exact package version and net462 target.
 - [IGameDatabaseAPI reference](https://api.playnite.link/docs/api/Playnite.SDK.IGameDatabaseAPI.html) — documents `DatabasePath` and `GetFullFilePath(string)`.
 - [Playnite library extension tutorial: Handling Files](https://api.playnite.link/docs/tutorials/extensions/library.html) — documents that game-related images are database-managed and demonstrates resolving `Game.CoverImage` with `GetFullFilePath`.
 

@@ -53,7 +53,7 @@ The project license does not relicense Microsoft PowerToys template material or 
 
 ## Dependency and redistribution audit
 
-Regenerate the dependency inventory for each release. Review the actual payload against the obligations below. This audit is not legal advice or certification.
+Regenerate the dependency inventory for each release. Review the actual payload against the obligations below. Direct package versions follow `Directory.Packages.props`; resolve transitive versions and review version-specific license metadata from a fresh inventory. Updating a version in this guide does not establish a new inventory or payload-inspection pass. This audit is not legal advice or certification.
 
 ### What a release consists of
 
@@ -99,7 +99,7 @@ Project-authored MIT assemblies (`PlayniteCmdPal.dll`/`.exe`, `PlayniteCmdPal.Co
 | Component | Version | License (source) | Role | Assessment |
 | --- | --- | --- | --- | --- |
 | PlayniteCmdPal.PlaynitePlugin, PlayniteCmdPal.Snapshot | repository version | MIT (root `LICENSE`) | Plugin module and snapshot serializer | Ship the project license text. |
-| PlayniteSDK | 6.18.0 | MIT (`license` URL; © Josef Nemec) | Compile-only (`ExcludeAssets="runtime"`); Playnite supplies the SDK at run time | Not redistributed. No notice obligation; recorded for completeness. |
+| PlayniteSDK | 6.20.0 | MIT (`license` URL; © Josef Nemec) | Compile-only (`ExcludeAssets="runtime"`); Playnite supplies the SDK at run time | Not redistributed. No notice obligation; recorded for completeness. |
 | .NET Framework 4.6.2 | OS component | Microsoft .NET Framework terms | Host runtime (Playnite and Windows provide it) | Not redistributed by this project. |
 
 No other third-party runtime assemblies are expected in the `.pext`; `scripts/package-playnite-plugin.ps1` already fails when an unexpected `System.Text.Json.dll` appears, and now also fails when `THIRD-PARTY-NOTICES.md` is missing.
@@ -110,20 +110,20 @@ None of these are present in either artifact; they are recorded so build and tes
 
 | Package | Version | License | Notes |
 | --- | --- | --- | --- |
-| Microsoft.Windows.SDK.BuildTools.MSIX | 1.7.261102100 | Microsoft SDK license terms (`sdk_license.txt`) | `PrivateAssets=all`; generates the MSIX. The MSIX tooling itself is not part of the package payload. |
+| Microsoft.Windows.SDK.BuildTools.MSIX | 1.7.261119100 | Microsoft SDK license terms (`sdk_license.txt`) | `PrivateAssets=all`; generates the MSIX. The MSIX tooling itself is not part of the package payload. |
 | Microsoft.NETFramework.ReferenceAssemblies (and `.net462` and other TFM variants) | 1.0.3 | Nuspec supplies a Microsoft .NET repository license URL, not a local license expression/file | `PrivateAssets=all`; build-only reference assemblies; no matching files found in either inspected publish directory. |
-| Microsoft.NET.Test.Sdk, Microsoft.TestPlatform.TestHost, Microsoft.TestPlatform.ObjectModel, Microsoft.CodeCoverage | 18.12.0 | MIT | Test host and coverage tooling. |
+| Microsoft.NET.Test.Sdk, Microsoft.TestPlatform.TestHost, Microsoft.TestPlatform.ObjectModel, Microsoft.CodeCoverage | SDK pin 18.13.0; resolve transitive versions from the fresh inventory | MIT | Test host and coverage tooling. |
 | xunit, xunit.core, xunit.assert, xunit.extensibility.core, xunit.extensibility.execution | 2.9.3 | Apache-2.0 | Test framework. |
 | xunit.analyzers | 1.18.0 | Apache-2.0 | Transitive of `xunit`; Roslyn analyzer only, with no runtime asset. |
 | xunit.abstractions | 2.0.3 | Nuspec supplies the xUnit license URL, not a local license expression/file | Transitive of `xunit.extensibility.*`; test-only and no matching file found in either inspected publish directory. |
-| xunit.runner.visualstudio | 4.0.1 | Apache-2.0 | Runner; `PrivateAssets=all`, not published. |
+| xunit.runner.visualstudio | 4.0.2 | Apache-2.0 | Runner; `PrivateAssets=all`, not published. |
 | Newtonsoft.Json | `>= 13.0.1` (resolved at restore) | MIT | Transitive of the test host on `netcoreapp3.1`+; test-only. |
 | System.Reflection.Metadata | `>= 1.6.0` (resolved at restore) | MIT | Transitive of `Microsoft.TestPlatform.ObjectModel`; test-only. |
 | NETStandard.Library | 1.6.1 | MIT | Appears only in legacy `netstandard1.1`/`net1.0` dependency groups; not selected for `net10.0` tests, and redistributed with the .NET runtime anyway. |
 
 Verify the CsWinRT 2.3.1 MIT license file SHA-256 `9906940F61B1F0B533FA7D99BAF55178B2808FBE113EA51DFBFAD8572CCD5F2B`. A changed package ID, version, filename or hash requires manual review. Include the MIT grant and copyright in the third-party notices.
 
-The four remaining flags are scoped as follows: the two `Microsoft.NETFramework.ReferenceAssemblies` 1.0.3 entries are build-only reference assemblies; `Microsoft.Windows.SDK.BuildTools.MSIX` 1.7.261102100 is the build tool used to generate MSIX packages; and `xunit.abstractions` 2.0.3 is test-only. The MSIX and `.pext` artifact inspections found no matching BuildTools, ReferenceAssemblies, xUnit, or test-platform files. The build-only SDK package's `sdk_license.txt` remains in the review queue as a build-tool licence assessment, not as a redistributed runtime component. These flags remain visible rather than being silently waived; the release gate now distinguishes redistributed runtime review from build-only and test-only metadata review.
+Review flags by package and role, not by a fixed count from an earlier inventory. `Microsoft.NETFramework.ReferenceAssemblies` 1.0.3 provides build-only reference assemblies; `Microsoft.Windows.SDK.BuildTools.MSIX` 1.7.261119100 generates MSIX packages; and `xunit.abstractions` is test-only. Verify their resolved metadata and confirm no BuildTools, ReferenceAssemblies, xUnit, or test-platform files appear in the current MSIX and `.pext` payloads. Review the build-only SDK package's `sdk_license.txt` as a build-tool licence assessment, not as a redistributed runtime component. Keep review flags visible with a verified disposition or explicit hold; distinguish redistributed runtime review from build-only and test-only metadata review.
 
 No Apache-2.0 assembly is redistributed, so no Apache-2.0 notice is required in the artifacts. If a test project is ever published, add the Apache-2.0 license text and any upstream `NOTICE`.
 
