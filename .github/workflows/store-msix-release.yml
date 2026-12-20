@@ -196,7 +196,7 @@ jobs:
           notes_changed=false
           if ! grep -Fq "The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed" <<< "$release_body"; then
             {
-              printf '%s\\n\\n' "$release_body"
+              printf '%s\n\n' "$release_body"
               cat <<'NOTES'
           ## Package signatures and downloads
 
@@ -210,12 +210,12 @@ jobs:
           # Add the official Microsoft Store badge once, at the top of the release description.
           store_badge='[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_release)'
           if ! grep -Fq 'https://get.microsoft.com/images/en-us%20dark.svg' <<< "$release_body"; then
-            release_body="$(printf '%s\\n\\n%s' "$store_badge" "$release_body")"
+            release_body="$(printf '%s\n\n%s' "$store_badge" "$release_body")"
             notes_changed=true
           fi
 
           if [[ "$notes_changed" == true ]]; then
-            printf '%s\\n' "$release_body" > release-notes-with-store-assets.md
+            printf '%s\n' "$release_body" > release-notes-with-store-assets.md
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-store-assets.md
           fi
 
