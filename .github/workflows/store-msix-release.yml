@@ -173,10 +173,10 @@ jobs:
             case "${asset_name,,}" in
               *_store-signed.msix) gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" ;;
             esac
-          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
+          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[ ] | "\(.id) \(.name)"' | sed 's/^ //')
 
           remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
-          expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
+          expected_names="$(printf '%s\\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
           actual_names="$(jq -r '.[].name' <<< "$remote_assets" | sort)"
           if [[ "$actual_names" != "$expected_names" ]]; then
             echo "::error::Final release asset set is incorrect. Found: $actual_names"
@@ -192,17 +192,32 @@ jobs:
               exit 1
             fi
           done
+
+          # Update the release description once, without duplicating either block on reruns.
           release_body="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""')"
-          if ! grep -Fq "The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed" <<< "$release_body"; then
+          store_badge='[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_readme)'
+          signature_marker='The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed'
+          if ! grep -Fq "$store_badge" <<< "$release_body" || ! grep -Fq "$signature_marker" <<< "$release_body"; then
             {
-              printf '%s\n\n' "$release_body"
-              cat <<'NOTES'
+              printf '%s\\n' "$release_body"
+              if ! grep -Fq "$store_badge" <<< "$release_body"; then
+                cat <<'BADGE'
+
+          ## Install from Microsoft Store
+
+          [![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_readme)
+          BADGE
+              fi
+              if ! grep -Fq "$signature_marker" <<< "$release_body"; then
+                cat <<'NOTES'
+
           ## Package signatures and downloads
 
           The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed packages and are the recommended direct downloads. The separate `_test-signed.msix` files are CI test-signed alternatives retained for diagnostics and fallback testing; Windows does not trust their ephemeral CI signer by default. `SHA256SUMS` covers the companion PEXT and all four MSIX packages.
           NOTES
+              fi
             } > release-notes-with-store-assets.md
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-store-assets.md
           fi
 
-          echo "Promoted Store-signed MSIX packages to the default filenames; retained both CI test-signed alternatives."
+          echo "Promoted Store-signed MSIX packages, added the Microsoft Store badge to the release description, and retained both CI test-signed alternatives."
