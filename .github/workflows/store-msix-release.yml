@@ -193,15 +193,29 @@ jobs:
             fi
           done
           release_body="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""')"
+          notes_changed=false
           if ! grep -Fq "The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed" <<< "$release_body"; then
             {
-              printf '%s\n\n' "$release_body"
+              printf '%s\\n\\n' "$release_body"
               cat <<'NOTES'
           ## Package signatures and downloads
 
           The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed packages and are the recommended direct downloads. The separate `_test-signed.msix` files are CI test-signed alternatives retained for diagnostics and fallback testing; Windows does not trust their ephemeral CI signer by default. `SHA256SUMS` covers the companion PEXT and all four MSIX packages.
           NOTES
             } > release-notes-with-store-assets.md
+            release_body="$(cat release-notes-with-store-assets.md)"
+            notes_changed=true
+          fi
+
+          # Add the official Microsoft Store badge once, at the top of the release description.
+          store_badge='[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://get.microsoft.com/installer/download/9njhq2qw93nk?referrer=appbadge&cid=github_release)'
+          if ! grep -Fq 'https://get.microsoft.com/images/en-us%20dark.svg' <<< "$release_body"; then
+            release_body="$(printf '%s\\n\\n%s' "$store_badge" "$release_body")"
+            notes_changed=true
+          fi
+
+          if [[ "$notes_changed" == true ]]; then
+            printf '%s\\n' "$release_body" > release-notes-with-store-assets.md
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes-with-store-assets.md
           fi
 
