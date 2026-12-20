@@ -173,7 +173,7 @@ jobs:
             case "${asset_name,,}" in
               *_store-signed.msix) gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" ;;
             esac
-          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[ ] | "\(.id) \(.name)"' | sed 's/^ //')
+          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"' | sed 's/^ //')
 
           remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
           expected_names="$(printf '%s\\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
