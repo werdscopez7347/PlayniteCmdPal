@@ -173,10 +173,10 @@ jobs:
             case "${asset_name,,}" in
               *_store-signed.msix) gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" ;;
             esac
-          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"' | sed 's/^ //')
+          done < <(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | "\(.id) \(.name)"')
 
           remote_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets")"
-          expected_names="$(printf '%s\\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
+          expected_names="$(printf '%s\n' PlayniteCmdPalBridge.pext "$x64_name" "$arm64_name" "$x64_test_name" "$arm64_test_name" SHA256SUMS | sort)"
           actual_names="$(jq -r '.[].name' <<< "$remote_assets" | sort)"
           if [[ "$actual_names" != "$expected_names" ]]; then
             echo "::error::Final release asset set is incorrect. Found: $actual_names"
@@ -199,7 +199,7 @@ jobs:
           signature_marker='The standard x64 and ARM64 MSIX filenames are Microsoft Store-signed'
           if ! grep -Fq "$store_badge" <<< "$release_body" || ! grep -Fq "$signature_marker" <<< "$release_body"; then
             {
-              printf '%s\\n' "$release_body"
+              printf '%s\n' "$release_body"
               if ! grep -Fq "$store_badge" <<< "$release_body"; then
                 cat <<'BADGE'
 
