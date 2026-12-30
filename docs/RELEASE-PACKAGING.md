@@ -1,6 +1,6 @@
 # Release packaging and Command Palette Gallery readiness
 
-Microsoft Store is the primary installation channel. Use the [live Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) and [published GitHub releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases). The Gallery submission is [Store-only](https://github.com/microsoft/CmdPal-Extensions/pull/247); WinGet is deferred independently.
+Microsoft Store is the primary installation channel. Use the [live Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) and [published GitHub releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases). The WinGet community manifest was merged in [PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191). The existing Gallery entry uses the Store source; [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283) adds WinGet as a second source.
 
 Use this guide to build, validate, and approve the exact package artifacts for each release.
 
@@ -23,9 +23,9 @@ Microsoft's current guidance says the Extension Gallery is a curated catalogue, 
 
 The workflows produce two separate `.msix` files, one for x64 and one for ARM64. Upload both files individually to the same Partner Center submission. No `.msixupload` or `.msixbundle` is generated, and the workflows do not upload packages to Partner Center. Microsoft selects the Store package for each device. The standard GitHub Release MSIX files are the Store-signed packages fetched by the promotion workflow. Separate `_test-signed.msix` files are diagnostic alternatives and are not trusted by Windows by default. `SHA256SUMS` covers all published installers and the PEXT. Do not replace packaged out-of-process COM registration with an unpackaged Inno Setup installer or InprocServer32 registration.
 
-Microsoft signs certified Store packages. Verify the signature chain, timestamp, and hash for each exact direct-download package before publishing. Use only Store-signed MSIX files for any proposed WinGet manifest, and do not claim WinGet availability until its own validation and upstream acceptance are complete.
+Microsoft signs certified Store packages. Verify the signature chain, timestamp, and hash for each exact direct-download package before publishing. The accepted WinGet manifest points to the standard Store-signed x64 and ARM64 MSIX files in the versioned GitHub Release. The community source provides WinGet discovery and package updates; it does not use Store-managed delivery or Store-managed updates. Clean-machine WinGet lifecycle checks remain outstanding.
 
-See the [WinGet assessment](WINGET-DISTRIBUTION-ASSESSMENT.md) for the deferred community manifest and remaining checks.
+See the [WinGet assessment](WINGET-DISTRIBUTION-ASSESSMENT.md) for the accepted manifest and remaining lifecycle checks.
 
 ## 3. Release version and package identity
 
@@ -50,7 +50,7 @@ The product name, short/long description, requirements, privacy URL, support URL
 
 ### Gallery listing submission
 
-The public Gallery metadata is submitted in [microsoft/CmdPal-Extensions PR #247](https://github.com/microsoft/CmdPal-Extensions/pull/247). The project-side [`docs/gallery/extension.json.template`](gallery/extension.json.template) mirrors the submitted entry: ID `werdscopez7347.playnitecmdpal`, display title `Playnite`, confirmed author metadata, package-family detection hint, and Microsoft Store product ID `9NJHQ2QW93NK`. The listing uses the live Store source only; the optional `listed` property is omitted so it defaults to public. WinGet is deferred and is not a prerequisite for this contribution.
+The public Gallery metadata is submitted in [microsoft/CmdPal-Extensions PR #247](https://github.com/microsoft/CmdPal-Extensions/pull/247). The project-side [`docs/gallery/extension.json.template`](gallery/extension.json.template) mirrors the submitted entry: ID `werdscopez7347.playnitecmdpal`, display title `Playnite`, confirmed author metadata, package-family detection hint, and Microsoft Store product ID `9NJHQ2QW93NK`. The listing currently uses the live Store source; the optional `listed` property is omitted so it defaults to public. The WinGet source is proposed separately in [Gallery PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283); that follow-up does not change the original Store contribution.
 
 The current official Gallery contribution guide and schema require:
 
@@ -109,7 +109,7 @@ The current audit in [Licensing and release readiness](LICENSING-AND-RELEASE.md)
 
 6. **Clean-machine acceptance.** Repeat installation, discovery and host activation, companion installation and refresh, real-library search and launch, upgrade/state retention, uninstall/data preservation, and forward recovery. Record the environment and exact artifact tested. An ARM64 archive check or installation smoke test does not verify ARM64 Command Palette activation.
 
-A successful CI build does not clear the separate release obligations above. Do not claim the Gallery listing is published until PR #247 is merged, the Gallery catalog has been regenerated, and the extension is verified in Command Palette.
+A successful CI build does not clear the separate release obligations above. The Store Gallery entry was merged in PR #247. Do not claim the WinGet Gallery source is available until its metadata PR is merged, the Gallery catalog is regenerated, and the extension is verified in Command Palette.
 
 ## 7. Installation, update, uninstall, and rollback
 
@@ -122,17 +122,17 @@ For contributor testing, follow [Developer Setup](DEVELOPER-SETUP.md): enable De
 The public instructions depend on the selected live install source:
 
 - **Microsoft Store:** install from the live [Store product page](https://apps.microsoft.com/detail/9NJHQ2QW93NK) or its Store action in the Gallery. Product ID: `9NJHQ2QW93NK`.
-- **WinGet:** deferred. Validate clean-environment install, upgrade, uninstall, and registration and confirm upstream acceptance and community-source availability before documenting it as a public installation path.
+- **WinGet:** install with `winget install --id Werdscopez7347.PlayniteCmdPal --exact`. The community manifest is accepted; clean-environment install, upgrade, uninstall, registration, and installed-host behavior still require testing.
 
 ### Update
 
 - **Store:** publish a higher package version through Partner Center; Store handles updates for installed users. Validate an upgrade from the previous released version before submission.
-- **WinGet:** publish a new manifest version with verified installer URLs and hashes; validate `winget upgrade` on a clean test machine before listing it as supported.
+- **WinGet:** publish a new manifest version with verified installer URLs and hashes. The current package is accepted, but validate `winget upgrade` on a clean test machine before claiming lifecycle support.
 
 ### Uninstall
 
 - **Store/MSIX:** use Windows **Settings → Apps → Installed apps → PlayniteCmdPal → Uninstall**. Verify the package is removed and that no stale extension entry remains after reloading Command Palette.
-- **WinGet:** the candidate package ID is `Werdscopez7347.PlayniteCmdPal`. After upstream acceptance, verify `winget uninstall --id Werdscopez7347.PlayniteCmdPal --exact` removes only the package files and registration it owns.
+- **WinGet:** the candidate package ID is `Werdscopez7347.PlayniteCmdPal`. Verify `winget uninstall --id Werdscopez7347.PlayniteCmdPal --exact` removes only the package files and registration it owns; this lifecycle check has not yet been recorded.
 
 ### Rollback
 
@@ -162,7 +162,7 @@ Before approving each release, the maintainer must confirm:
 - [ ] Build both architectures from the exact clean release revision, pass strict inspection, and record package and companion hashes in the evidence bundle.
 - [ ] Rerun clean-machine lifecycle and integration checks against the final rebuilt artifacts. Capture genuine screenshots where needed. Record unverified environments; do not use packaging or ARM64 install smoke checks as proof of ARM64 host activation.
 - [ ] Release notes, the [support matrix](SUPPORT-MATRIX.md), support/troubleshooting instructions, version, hashes, and notices are complete.
-- [ ] Verify the Store-only Gallery metadata, reviewed icon, and current Store product ID if changing the Gallery listing.
+- [ ] Verify the Gallery metadata includes the intended Store and WinGet sources, plus the reviewed icon and current Store product ID.
 - [ ] Obtain explicit maintainer approval of the exact packages and each publication action. Stop on missing evidence, an unresolved blocker, or any change to an approved artifact; rebuild and repeat the applicable checks.
 - [ ] Complete any required Microsoft CLA prompt, address Gallery CI/review feedback, and verify merge, catalog regeneration, and actual in-app availability.
 

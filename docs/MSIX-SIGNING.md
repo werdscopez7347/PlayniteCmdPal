@@ -4,7 +4,7 @@ The [Microsoft Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is
 
 ## 1. Distribution decision and authoritative identity
 
-The selected primary distribution channel is **Microsoft Store using two separate MSIX files**, one for x64 and one for ARM64. GitHub Releases also publish the architecture-specific x64 and ARM64 MSIX files alongside the separate Playnite companion `.pext` plugin, release notes and checksums. Published Store-signed MSIX packages and separate test-signed diagnostic packages are not interchangeable. Verify the signature and checksums for the exact artifact. Windows does not trust the CI test signer by default. WinGet is deferred until its installer, registration and trust model are validated for this packaged out-of-process COM extension. The first Command Palette Gallery listing should offer the Store source only.
+The primary distribution channel is **Microsoft Store using two separate MSIX files**, one for x64 and one for ARM64. The WinGet community manifest for the same Store-signed GitHub Release packages was merged in [PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191). GitHub Releases also publish the architecture-specific MSIX files alongside the separate Playnite companion `.pext` plugin, release notes and checksums. Published Store-signed MSIX packages and separate test-signed diagnostic packages are not interchangeable. Verify the signature and checksums for the exact artifact. Windows does not trust the CI test signer by default. WinGet installs the GitHub-hosted MSIX directly; it does not use Store-managed delivery or Store-managed updates. Clean-machine WinGet lifecycle checks remain outstanding. The existing Command Palette Gallery entry uses the Store source; [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283) adds WinGet as a second source.
 
 The maintainer supplied the following Partner Center product identity values:
 
@@ -29,8 +29,8 @@ Consequences:
 - Do not create a publisher-controlled certificate requirement for the Store submission path.
 - Do not add a PFX, private key, certificate password, or signing token to this repository, an issue tracker, or release artifacts.
 - Do not run a local self-signed certificate workflow as a substitute for Store signing.
-- Store signing applies to the Store-distributed package. A copy downloaded directly from GitHub or installed through a WinGet manifest that points to GitHub is a separate distribution path and does not automatically receive Store signing or Store installation reputation.
-- If direct-download MSIX distribution is retained, its signing/trust model must be evaluated and documented separately. Do not claim that Store certification covers those files.
+- The GitHub-hosted MSIX files used by the WinGet manifest are already Store-signed. Downloading them directly or through WinGet is still a separate distribution path: it does not use Store-managed delivery, updates, or Store installation reputation.
+- For direct downloads, verify the Microsoft signature chain, timestamp, and hash of the exact file. Do not imply that the Store manages installation or updates for a GitHub-hosted copy.
 
 Microsoft references:
 - [Code-signing options for MSIX](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)

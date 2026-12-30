@@ -1,36 +1,43 @@
 # WinGet manifest staging
 
-This directory contains the project-side staging copy of the multi-file WinGet community manifest for PlayniteCmdPal v0.0.9.0.
+This directory contains the project-side staging copy of the WinGet community manifest for PlayniteCmdPal.
 
 - Package identifier: `Werdscopez7347.PlayniteCmdPal`
-- Package version: `0.0.9.0` (MSIX identity version)
+- Accepted package version: `0.0.10.0` (MSIX identity version)
+- Upstream submission: [microsoft/winget-pkgs PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191)
 - Installer type: `msix`
 - Architectures: x64 and ARM64
-- Source assets: the standard Microsoft Store-signed MSIX files in GitHub Release [v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9)
+- Source assets: the standard Microsoft Store-signed MSIX files in GitHub Release [v0.0.10](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10)
 - Companion dependency: `PlayniteCmdPalBridge.pext` is not included in the MSIX and must be installed separately in Playnite.
+
+## Install
+
+```powershell
+winget install --id Werdscopez7347.PlayniteCmdPal --exact
+```
 
 ## Validate locally
 
 Run from the repository root with Windows Package Manager installed:
 
 ```powershell
-winget validate --manifest .\packaging\winget\manifests\w\Werdscopez7347\PlayniteCmdPal\0.0.9.0
+winget validate --manifest .\packaging\winget\manifests\w\Werdscopez7347\PlayniteCmdPal\0.0.10.0 --disable-interactivity
 ```
 
-The current draft was validated with WinGet v1.29.380 and manifest schema 1.28.0. This schema check is not a substitute for clean-environment installation testing or the upstream repository's validation pipeline.
+The upstream PR passed Microsoft's validation pipeline. Local schema validation is not a substitute for clean-environment installation, upgrade, uninstall, or installed-host lifecycle testing.
 
-## Upstream submission layout
+## Upstream manifest layout
 
-Copy the three YAML files in the version directory to the matching path in `microsoft/winget-pkgs`:
+The accepted manifest is stored in `microsoft/winget-pkgs` under:
 
 ```text
-manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.9.0/
+manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.10.0/
 ```
 
-The upstream PR must contain only this one package version's three manifest files. Do not include project documentation or application source changes in the upstream PR.
+The project-side directory mirrors the three upstream YAML files. Do not include project documentation or application source changes in the upstream WinGet manifest PR.
 
 ## Updating for a release
 
-For every new release, update the package version and all three manifest files together. Use immutable version-specific MSIX URLs. Recompute `InstallerSha256` from the downloaded MSIX and `SignatureSha256` from its embedded `AppxSignature.p7x`; verify the Windows signature chain before updating the manifest. Never point WinGet at `.msixupload` or `_test-signed.msix` assets.
+For every new release, add a new version directory and update all three manifest files together. Use immutable version-specific MSIX URLs. Recompute `InstallerSha256` from each downloaded MSIX and `SignatureSha256` from its embedded `AppxSignature.p7x`; verify the Windows signature chain before submitting. Never point WinGet at `.msixupload` or `_test-signed.msix` assets.
 
-WinGet installs the Command Palette MSIX only. The companion PEXT remains a separate Playnite installation step and must be explained to users in package metadata and release documentation.
+WinGet installs the Command Palette MSIX only. The companion PEXT remains a separate Playnite installation step and must be explained in package metadata and release documentation.

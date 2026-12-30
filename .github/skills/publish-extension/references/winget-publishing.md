@@ -1,32 +1,31 @@
-# WinGet distribution — not selected for the current project
+# WinGet distribution
 
-**Status: not approved; do not use the former generic Inno Setup recipe.**
+**Status: community manifest accepted.** The WinGet community manifest for `Werdscopez7347.PlayniteCmdPal` version `0.0.10.0` was merged in [microsoft/winget-pkgs PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191).
 
-Microsoft documents WinGet as a supported Command Palette distribution source. A WinGet package is discoverable in Command Palette when its locale manifest includes the `windows-commandpalette-extension` tag. The Gallery also accepts a WinGet package identifier as an install source.
+The package uses the project's existing MSIX and packaged out-of-process COM server (`com:ExeServer`). Do not use the former generic Inno Setup recipe: it changed the project to unpackaged mode and registered an `InprocServer32` DLL, which does not match this extension.
 
-That does not mean the current generic EXE/installer example is valid for PlayniteCmdPal. The project is a packaged MSIX extension whose manifest registers an out-of-process executable COM server (`com:ExeServer`). The former Inno Setup sample changed the project to unpackaged mode and registered an `InprocServer32` DLL. That registration model does not match the project's activation model and must not be used.
+## Current install
 
-## Reconsider WinGet only if
+```powershell
+winget install --id Werdscopez7347.PlayniteCmdPal --exact
+```
 
-1. A specific installer format supported by WinGet is selected for this exact packaged extension.
-2. The installer preserves the correct packaged COM activation, package identity, signing/trust, architecture support, and clean uninstall behaviour.
-3. x64 and ARM64 installation, upgrade, uninstall, and rollback have been tested on clean supported Windows machines.
-4. The installer and all redistributed components pass the licensing review in [Licensing and release readiness](../../../../docs/LICENSING-AND-RELEASE.md).
-5. The maintainer approves WinGet as the distribution route.
+The manifest installs the standard Microsoft Store-signed x64 or ARM64 MSIX from the versioned GitHub Release. It does not install the separate `PlayniteCmdPalBridge.pext` companion plugin. Users must install that plugin in Playnite and restart Playnite.
 
-Do not add an invented EXE, package identifier, download URL, runtime dependency, or Store product ID to a manifest. Do not switch `WindowsPackageType`, remove the MSIX publish profile, or add registry entries solely to satisfy an old sample.
+## Updating the manifest
 
-## Requirements after a route is validated
+For each release:
 
-- Publish the installer through an approved, stable release URL.
-- Generate and validate the WinGet manifest using current WinGet tooling and the current manifest schema.
-- Include `windows-commandpalette-extension` in the locale manifest's `Tags`.
-- Declare only dependencies that the actual installer requires; do not copy a sample Windows App Runtime dependency without checking the project's resolved runtime requirements.
-- Verify package identifier, version, architecture, installer type, URL, and SHA-256 hashes.
-- Validate `winget install`, `winget upgrade`, and `winget uninstall` on a clean test machine before linking it from the Gallery.
+1. Use the exact standard Store-signed MSIX files from the published GitHub Release. Never use `_test-signed.msix` or `.msixupload` files.
+2. Create a new version directory under `packaging/winget/manifests/w/Werdscopez7347/PlayniteCmdPal/`.
+3. Update the version, URLs, installer hashes, embedded signature hashes, and release notes in all three manifests.
+4. Verify package identity, publisher, package family name, architecture, minimum OS, and signature against both MSIX files.
+5. Run `winget validate --manifest <manifest-directory> --disable-interactivity`.
+6. Submit only the three manifest files to `microsoft/winget-pkgs`. Wait for upstream validation and merge before describing the new version as accepted.
+7. Keep clean x64 and ARM64 install, upgrade, uninstall, recovery, and Command Palette activation checks separate from manifest validation. Do not claim an environment was tested unless it was.
 
-## Official references
+## References
 
-- [Microsoft: Publish Command Palette extensions](https://learn.microsoft.com/en-us/windows/powertoys/command-palette/publish-extension)
+- [Merged WinGet manifest PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191)
 - [WinGet documentation](https://learn.microsoft.com/en-us/windows/package-manager/winget/)
 - [Project release checklist](../../../../docs/RELEASE-PACKAGING.md)

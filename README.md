@@ -10,7 +10,7 @@ Search your Playnite library and launch games without leaving Microsoft PowerToy
 [![Windows CI](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/werdscopez7347/PlayniteCmdPal/actions/workflows/codeql.yml)
 
-[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) · [Downloads](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest) · [Contribute](CONTRIBUTING.md) · [Documentation](docs/README.md)
+[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) · [WinGet](https://github.com/microsoft/winget-pkgs/tree/master/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.10.0) · [Downloads](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest) · [Contribute](CONTRIBUTING.md) · [Documentation](docs/README.md)
 
 ## Try it
 
@@ -18,14 +18,16 @@ Search your Playnite library and launch games without leaving Microsoft PowerToy
 
 You need Windows, PowerToys with Command Palette enabled, and Playnite Desktop. See the [support matrix](docs/SUPPORT-MATRIX.md) for tested environments and limitations.
 
-1. Install [Playnite for Command Palette from Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK).
+1. Install the Command Palette extension using either source:
+   - [Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK)
+   - WinGet: `winget install --id Werdscopez7347.PlayniteCmdPal --exact`
 2. Download the separate [PlayniteCmdPalBridge.pext companion plugin](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext).
 3. Drag the PEXT onto Playnite Desktop, confirm installation, and restart Playnite.
 4. Open Command Palette, search for **Playnite**, and open it. Search for a game and press Enter to let Playnite launch it.
 
-**Both installations are required.** The Store app does not include the Playnite plugin. The plugin exports your local library for the extension to read.
+**Both installations are required.** The Store and WinGet packages install the Command Palette extension only; neither installs the Playnite plugin. The plugin exports your local library for the extension to read.
 
-The [v0.0.9 release](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) also provides Store-signed x64 and ARM64 MSIX downloads, the PEXT, and checksums. Separate test-signed packages are diagnostic alternatives and are not trusted by Windows by default. Do not assume WinGet availability. Start from the published release for current downloads and provenance; see the [release workflow](docs/GITHUB-RELEASE-WORKFLOW.md) for signing and packaging details.
+The [v0.0.10 release](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10) provides Store-signed x64 and ARM64 MSIX downloads, the PEXT, and checksums. The WinGet community package installs those MSIX packages. Separate test-signed packages are diagnostic alternatives and are not trusted by Windows by default. Start from the published release for current downloads and provenance; see the [release workflow](docs/GITHUB-RELEASE-WORKFLOW.md) for signing and packaging details.
 
 ## What you can do
 

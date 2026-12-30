@@ -57,7 +57,7 @@ Do not prepare a GitHub Release or version tag until the exact `main` candidate 
 2. Require successful CI and strict package inspection for the candidate. Document manual smoke checks for deployment, Command Palette discovery, bridge installation and refresh, and real Playnite search and launch. Keep package inspection, automated smoke tests, and desktop integration evidence separate.
 3. Review the artifact contents, version, release notes, checksums, and signing decision. The maintainer must explicitly approve the exact artifacts and each external publication action. Do not publish on engineering test evidence alone.
 
-Publish via the approval-gated workflow from `main` only. Never tag or release from an unmerged feature branch. Microsoft Store remains the primary public install route; WinGet is pending and is not a substitute. Follow the [GitHub Release workflow](GITHUB-RELEASE-WORKFLOW.md) for draft preparation, publication approval, and Store promotion.
+Publish via the approval-gated workflow from `main` only. Never tag or release from an unmerged feature branch. Microsoft Store remains the primary public install route. The WinGet community manifest is accepted for the Store-signed MSIX package; keep its separate lifecycle checks and the Gallery metadata update aligned with the release process. Follow the [GitHub Release workflow](GITHUB-RELEASE-WORKFLOW.md) for draft preparation, publication approval, and Store promotion.
 
 ## Re-audit commands
 
