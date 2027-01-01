@@ -1,6 +1,6 @@
 # Support and validation matrix
 
-[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. The published [v0.0.10 GitHub release](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10) provides the Store-signed x64 and ARM64 MSIX downloads and the separate Playnite companion PEXT. The WinGet community manifest was accepted in [PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191), and the Gallery WinGet source merged in [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283). A maintainer-reported local WinGet installation smoke test succeeded; clean-machine, upgrade, uninstall, and installed-host lifecycle coverage remain unverified. See [WinGet distribution](WINGET-DISTRIBUTION-ASSESSMENT.md).
+[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. The published [v0.0.10 GitHub release](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10) provides the Store-signed x64 and ARM64 MSIX downloads and the separate Playnite companion PEXT. WinGet and the Command Palette Gallery also provide installation sources. A local WinGet installation smoke test succeeded; clean-machine, upgrade, uninstall, and installed-host lifecycle coverage remain unverified. See [WinGet distribution](WINGET-DISTRIBUTION-ASSESSMENT.md).
 
 Declared requirements, package checks, and desktop runtime validation are separate. The test environment below is not a list of minimum versions.
 
