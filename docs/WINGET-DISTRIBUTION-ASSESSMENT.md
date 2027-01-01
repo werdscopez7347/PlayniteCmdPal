@@ -1,6 +1,6 @@
 # WinGet distribution
 
-The WinGet community manifest for **Werdscopez7347.PlayniteCmdPal** was merged in [microsoft/winget-pkgs PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191). The accepted manifest is version **0.0.10.0** and installs the Microsoft Store-signed x64 or ARM64 MSIX from [GitHub Release v0.0.10](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10).
+The WinGet community manifest for **Werdscopez7347.PlayniteCmdPal** is available at version **0.0.10.0** and installs the Microsoft Store-signed x64 or ARM64 MSIX from [GitHub Release v0.0.10](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10).
 
 Microsoft Store remains the primary installation channel. WinGet is an additional community-repository source.
 
@@ -12,7 +12,7 @@ winget install --id Werdscopez7347.PlayniteCmdPal --exact
 
 The MSIX installs the Command Palette extension only. Users must separately install [PlayniteCmdPalBridge.pext](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext) in Playnite and restart Playnite before the extension can access their library.
 
-The upstream PR passed Microsoft’s manifest validation and was merged. The maintainer has also confirmed that a local WinGet installation works. The local test environment's OS build and architecture were not recorded here, and this does **not** establish clean-machine installation, upgrade, uninstall, or installed-host lifecycle coverage on x64 and ARM64. Those checks remain outstanding.
+The published manifest passed Microsoft's validation pipeline. A local WinGet installation test also succeeded. The local test environment's OS build and architecture were not recorded here, and this does **not** establish clean-machine installation, upgrade, uninstall, or installed-host lifecycle coverage on x64 and ARM64. Those checks remain outstanding.
 
 ## Installer and trust model
 
@@ -65,7 +65,7 @@ The local validation command checks the manifest format. It does not replace ups
 
 ## References
 
-- [Merged WinGet manifest PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191)
+- [Published WinGet manifest](https://github.com/microsoft/winget-pkgs/tree/master/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.10.0)
 - [WinGet community repository policies](https://github.com/microsoft/winget-pkgs/blob/master/doc/Policies.md)
 - [WinGet MSIX installer schema](https://github.com/microsoft/winget-pkgs/blob/master/doc/manifest/schema/1.28.0/installer.md)
 - [WinGet community repository validation](https://github.com/microsoft/winget-pkgs/blob/master/doc/Validation.md)
