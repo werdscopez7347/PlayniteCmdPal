@@ -1,6 +1,6 @@
 # Release packaging and Command Palette Gallery readiness
 
-Microsoft Store is the primary installation channel. Use the [live Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) and [published GitHub releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases). The WinGet community manifest was merged in [PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191). The existing Gallery entry uses the Store source; [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283) adds WinGet as a second source.
+Microsoft Store is the primary installation channel. Use the [live Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) and [published GitHub releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases). The WinGet community manifest was merged in [PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191). The Gallery entry now offers the Store and WinGet sources following [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283).
 
 Use this guide to build, validate, and approve the exact package artifacts for each release.
 
