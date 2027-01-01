@@ -1,6 +1,6 @@
 # Command Palette Gallery submission
 
-The Gallery entry was merged in [microsoft/CmdPal-Extensions PR #247](https://github.com/microsoft/CmdPal-Extensions/pull/247) with the Microsoft Store source. The WinGet source addition is proposed in [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283); the listing remains Store-only until that PR is merged. The [Microsoft Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is live. Upstream merge and Store availability do not by themselves establish that the generated Gallery catalog has been updated or that the entry is available in the installed Command Palette host.
+The Gallery entry was merged in [microsoft/CmdPal-Extensions PR #247](https://github.com/microsoft/CmdPal-Extensions/pull/247) with the Microsoft Store source. The WinGet source was merged in [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283). The Gallery entry now declares both Microsoft Store and WinGet install sources. Generated-catalog and installed-host availability should still be verified. The [Microsoft Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is live. Upstream merge and Store availability do not by themselves establish that the generated Gallery catalog has been updated or that the entry is available in the installed Command Palette host.
 
 ## Entry details
 
