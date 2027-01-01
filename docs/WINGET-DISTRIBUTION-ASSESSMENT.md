@@ -1,51 +1,71 @@
-# WinGet distribution assessment
+# WinGet distribution
 
-[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. The WinGet community manifest [PR #493772](https://github.com/microsoft/winget-pkgs/pull/493772) is pending upstream review; clean-environment installation and lifecycle testing remains incomplete. Do not describe the package as available from WinGet or fully tested. The [Store-only Gallery submission](gallery/README.md) does not depend on WinGet acceptance.
+The WinGet community manifest for **Werdscopez7347.PlayniteCmdPal** is available at version **0.0.10.0** and installs the Microsoft Store-signed x64 or ARM64 MSIX from [GitHub Release v0.0.10](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10).
 
-This assessment covers the WinGet Community Repository route, which downloads and installs the MSIX directly. It does not cover the separate WinGet `msstore` source.
+Microsoft Store remains the primary installation channel. WinGet is an additional community-repository source.
+
+Install with:
+
+```powershell
+winget install --id Werdscopez7347.PlayniteCmdPal --exact
+```
+
+The MSIX installs the Command Palette extension only. Users must separately install [PlayniteCmdPalBridge.pext](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext) in Playnite and restart Playnite before the extension can access their library.
+
+The published manifest passed Microsoft's validation pipeline. A local WinGet installation test also succeeded. The local test environment's OS build and architecture were not recorded here, and this does **not** establish clean-machine installation, upgrade, uninstall, or installed-host lifecycle coverage on x64 and ARM64. Those checks remain outstanding.
 
 ## Installer and trust model
 
-- The extension is a self-contained MSIX with a packaged, out-of-process COM server (`com:ExeServer`). Use the actual MSIX packages. Do not wrap them in Inno Setup or switch to an unpackaged or `InprocServer32` design for WinGet.
-- Package identity: `werdscopez7347.PlayniteforCommandPalette`. Publisher: `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`. Published package version: `0.0.9.0`, with x64 and ARM64 assets.
-- Use the standard Microsoft Store-signed MSIX filenames from [GitHub Release v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9). Never use the `_test-signed.msix` files, which Windows does not trust by default. Store submissions use the two architecture-specific `.msix` files individually; no combined upload container is generated.
-- The release also contains `PlayniteCmdPalBridge.pext` and `SHA256SUMS`. WinGet installs only the MSIX. Users must install the PEXT separately in Playnite and restart it before the extension can use their library.
-- The Store promotion workflow checks identity, version, architecture, and the presence of an embedded signature before promoting the standard filenames. It verifies the uploaded installer digests against the local files. See the [GitHub Release workflow](GITHUB-RELEASE-WORKFLOW.md).
+- Package identifier: `Werdscopez7347.PlayniteCmdPal`.
+- Package identity: `werdscopez7347.PlayniteforCommandPalette`.
+- Publisher: `CN=B5EE8A57-B227-4726-A4E9-AF40E9D47E70`.
+- Package family name: `werdscopez7347.PlayniteforCommandPalette_h6xahvfhevryj`.
+- Manifest version: `0.0.10.0`, with x64 and ARM64 installers.
+- Installer type: `msix`; minimum OS version: `10.0.19041.0`.
+- The manifest points to the standard Microsoft Store-signed MSIX files in GitHub Release v0.0.10. It does not use the `_test-signed.msix` files.
+- WinGet installs only the MSIX. The PEXT is a separate Playnite installation.
+- The GitHub-hosted package does not use Store-managed delivery or Store-managed updates. WinGet handles discovery and package updates through the community source.
 
-## Verify each release asset
+## Verify release assets
 
-Download the exact architecture-specific Store-signed assets from the intended [published release](https://github.com/werdscopez7347/PlayniteCmdPal/releases). Compare installer hashes with that release's `SHA256SUMS` and remote asset digests. On Windows, verify signatures without importing the CI test certificate.
+Download the exact architecture-specific assets from the intended [published release](https://github.com/werdscopez7347/PlayniteCmdPal/releases). Compare installer hashes with that release's `SHA256SUMS` and remote asset digests. Verify signatures without importing the CI test certificate.
 
 ```powershell
 signtool verify /pa /all /v <package.msix>
 winget hash --msix <package.msix>
 ```
 
-Check the production certificate chain, timestamp, package identity, publisher, version, and architecture. Use the newly computed installer and embedded signature hashes in the manifest; never copy values from an older release. Record results with the manifest PR. Signature and digest checks do not establish WinGet installation, registration, or lifecycle behavior.
-
+Check the production certificate chain, timestamp, package identity, publisher, version, and architecture. Recompute installer and embedded signature hashes for every new release; never copy values from an older release. Signature and digest checks do not establish WinGet installation, registration, or lifecycle behavior.
 
 ## Manifest requirements
 
-1. Use the multi-file manifest format (version, default locale, and installer) with `InstallerType: msix`, a unique package identifier, and exact, versioned HTTPS installer URLs per architecture.
-2. Use signed MSIX packages. Record `InstallerSha256` for each installer and the recommended `SignatureSha256` for its embedded `AppxSignature.p7x`. Recompute both for new release assets rather than reusing earlier digests.
-3. Include the `windows-commandpalette-extension` tag and state that the companion PEXT is a separate installation.
-4. The installation must not require user interaction. Schema validation is not proof of this. Do not submit an unvalidated manifest.
-5. Run `winget validate` and obtain upstream automated installer and policy validation. A local pass does not establish upstream acceptance.
+The upstream manifest uses the multi-file format (version, default locale, and installer), `InstallerType: msix`, exact versioned HTTPS URLs, `InstallerSha256` for each package, and `SignatureSha256` for each embedded `AppxSignature.p7x`. The locale manifest includes the `windows-commandpalette-extension` tag and explains that the companion PEXT is installed separately.
 
-The [staged project manifest](../packaging/winget/README.md) is under `packaging/winget/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.9.0/`. Its candidate ID is `Werdscopez7347.PlayniteCmdPal`; confirm upstream uniqueness and revalidate after every change.
+The project-side staging copy is under:
 
-```powershell
-winget validate --manifest <manifest-directory> --disable-interactivity
+```text
+packaging/winget/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.10.0/
 ```
 
-## Remaining gates
+Validate the staged manifests from the repository root:
 
-- On clean Windows x64 and ARM64 environments, confirm noninteractive install, upgrade from the previous release, uninstall, reinstall/recovery, and Command Palette discovery and activation. Record exact OS, WinGet, PowerToys, architecture, commands, and outcomes. Do not claim ARM64 coverage unless the test runs on ARM64.
-- Verify that uninstall removes only what the MSIX owns and leaves the separate Playnite plugin and library intact. Do not promise rollback by manually installing a lower version; follow the [release packaging gates](RELEASE-PACKAGING.md) for forward recovery.
-- Address upstream validation/review in [PR #493772](https://github.com/microsoft/winget-pkgs/pull/493772). Do not advertise community-source availability until the manifest is merged and the package is discoverable from that source. Upstream review does not replace clean-environment lifecycle testing.
+```powershell
+winget validate --manifest .\packaging\winget\manifests\w\Werdscopez7347\PlayniteCmdPal\0.0.10.0 --disable-interactivity
+```
+
+The local validation command checks the manifest format. It does not replace upstream validation or clean-machine install tests.
+
+## Installation and lifecycle checks still required
+
+- Confirm the package is indexed by the local WinGet source: `winget search --id Werdscopez7347.PlayniteCmdPal --exact`.
+- On clean Windows x64 and ARM64 environments, test noninteractive install, upgrade from the previous release, uninstall, reinstall/recovery, and Command Palette discovery and activation. Record exact OS, WinGet, PowerToys, architecture, commands, and outcomes. Do not claim ARM64 coverage unless the test runs on ARM64.
+- Verify uninstall removes only what the MSIX owns and leaves the separate Playnite plugin and library intact.
+- Do not promise rollback by manually installing a lower version; use a corrected higher-version package and validate forward recovery.
+- Verify the Command Palette Gallery catalog and installed host after the WinGet install-source update is merged upstream.
 
 ## References
 
+- [Published WinGet manifest](https://github.com/microsoft/winget-pkgs/tree/master/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.10.0)
 - [WinGet community repository policies](https://github.com/microsoft/winget-pkgs/blob/master/doc/Policies.md)
 - [WinGet MSIX installer schema](https://github.com/microsoft/winget-pkgs/blob/master/doc/manifest/schema/1.28.0/installer.md)
 - [WinGet community repository validation](https://github.com/microsoft/winget-pkgs/blob/master/doc/Validation.md)

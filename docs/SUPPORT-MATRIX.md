@@ -1,6 +1,6 @@
 # Support and validation matrix
 
-[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. The published [v0.0.9 GitHub release](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) provides the Store-signed x64 and ARM64 MSIX downloads and the separate Playnite companion PEXT. The [WinGet community manifest](WINGET-DISTRIBUTION-ASSESSMENT.md) is pending and is not a public installation route.
+[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. The published [v0.0.10 GitHub release](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10) provides the Store-signed x64 and ARM64 MSIX downloads and the separate Playnite companion PEXT. WinGet and the Command Palette Gallery also provide installation sources. A local WinGet installation smoke test succeeded; clean-machine, upgrade, uninstall, and installed-host lifecycle coverage remain unverified. See [WinGet distribution](WINGET-DISTRIBUTION-ASSESSMENT.md).
 
 Declared requirements, package checks, and desktop runtime validation are separate. The test environment below is not a list of minimum versions.
 
@@ -22,7 +22,7 @@ Declared requirements, package checks, and desktop runtime validation are separa
 | x64 Playnite integration | Real-library search and retention of the Playnite library and bridge were observed on the same VM. | Not every game was launched. Repeat bridge installation, refresh, search, and actual launch against the exact release candidate. |
 | ARM64 packaging | ARM64 packages have passed archive inspection; the release-candidate workflow includes test-signed ARM64 installation, architecture verification, and uninstall. | A workflow step or archived package is not proof of desktop COM activation, extension discovery, or Command Palette/Playnite integration on ARM64. Those installed-host checks remain unverified. |
 | Windows developer setup | Windows build/test automation has been exercised independently; the suites use synthetic data. | Does not establish completion of clean contributor deployment, installed-host discovery, bridge refresh, or real-library launch. See [Testing](TESTING.md). |
-| Production distribution | The Store listing is live. The standard published v0.0.9 MSIX assets use verified Microsoft Marketplace signatures. | Store update behavior and WinGet lifecycle/registration are not established by package signing or availability. The separate CI test-signed files are not trusted by Windows by default. |
+| Production distribution | The Store listing is live. The standard published v0.0.10 MSIX assets use verified Microsoft Marketplace signatures. | Store update behavior and WinGet lifecycle/registration are not established by package signing or availability. The separate CI test-signed files are not trusted by Windows by default. |
 
 ## Known limitations and release claims
 

@@ -70,7 +70,7 @@ A developer can set up from a clean environment; a real Playnite library returns
 
 ## Distribution
 
-[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. [GitHub Release v0.0.9](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.9) provides signed MSIX downloads and the required companion PEXT. Users install the PEXT separately in Playnite and restart Playnite. The [Store-only Gallery submission](gallery/README.md) is merged upstream; generated-catalog and installed-host availability require separate verification. The [WinGet community manifest](WINGET-DISTRIBUTION-ASSESSMENT.md) remains pending and is independent. Future packages follow the [release packaging gates](RELEASE-PACKAGING.md).
+[Microsoft Store](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is the primary installation channel. [GitHub Release v0.0.10](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10) provides signed MSIX downloads and the required companion PEXT. Users install the PEXT separately in Playnite and restart Playnite. The Command Palette Gallery offers both Store and WinGet install sources. Generated-catalog and installed-host availability require separate verification. The [WinGet community manifest](WINGET-DISTRIBUTION-ASSESSMENT.md) is available for version `0.0.10.0`; clean-machine lifecycle testing remains outstanding. Future packages follow the [release packaging gates](RELEASE-PACKAGING.md).
 
 ## Acceptance tests
 Exact title ranks first; prefix/substring results are deterministic; duplicate titles are distinguishable; launch uses stable ID; missing integration/empty library/stale cache/errors are handled; tests pass in CI; no Playnite data writes.
