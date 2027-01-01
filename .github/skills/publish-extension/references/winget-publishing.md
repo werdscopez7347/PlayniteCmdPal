@@ -1,6 +1,6 @@
 # WinGet distribution
 
-**Status: community manifest accepted.** The WinGet community manifest for `Werdscopez7347.PlayniteCmdPal` version `0.0.10.0` was merged in [microsoft/winget-pkgs PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191).
+**Status: published.** The WinGet community manifest for `Werdscopez7347.PlayniteCmdPal` version `0.0.10.0` is available in the WinGet community repository.
 
 The package uses the project's existing MSIX and packaged out-of-process COM server (`com:ExeServer`). Do not use the former generic Inno Setup recipe: it changed the project to unpackaged mode and registered an `InprocServer32` DLL, which does not match this extension.
 
@@ -26,6 +26,6 @@ For each release:
 
 ## References
 
-- [Merged WinGet manifest PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191)
+- [Published WinGet manifest](https://github.com/microsoft/winget-pkgs/tree/master/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.10.0)
 - [WinGet documentation](https://learn.microsoft.com/en-us/windows/package-manager/winget/)
 - [Project release checklist](../../../../docs/RELEASE-PACKAGING.md)
