@@ -4,7 +4,7 @@ This directory contains the project-side staging copy of the WinGet community ma
 
 - Package identifier: `Werdscopez7347.PlayniteCmdPal`
 - Accepted package version: `0.0.10.0` (MSIX identity version)
-- Upstream submission: [microsoft/winget-pkgs PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191)
+- Published manifest: [Werdscopez7347.PlayniteCmdPal 0.0.10.0](https://github.com/microsoft/winget-pkgs/tree/master/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.10.0)
 - Installer type: `msix`
 - Architectures: x64 and ARM64
 - Source assets: the standard Microsoft Store-signed MSIX files in GitHub Release [v0.0.10](https://github.com/werdscopez7347/PlayniteCmdPal/releases/tag/v0.0.10)
@@ -24,7 +24,7 @@ Run from the repository root with Windows Package Manager installed:
 winget validate --manifest .\packaging\winget\manifests\w\Werdscopez7347\PlayniteCmdPal\0.0.10.0 --disable-interactivity
 ```
 
-The upstream PR passed Microsoft's validation pipeline. Local schema validation is not a substitute for clean-environment installation, upgrade, uninstall, or installed-host lifecycle testing.
+The published manifest passed Microsoft's validation pipeline. Local schema validation is not a substitute for clean-environment installation, upgrade, uninstall, or installed-host lifecycle testing.
 
 ## Upstream manifest layout
 
