@@ -1,6 +1,6 @@
 # Release packaging and Command Palette Gallery readiness
 
-Microsoft Store is the primary installation channel. Use the [live Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) and [published GitHub releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases). The WinGet community manifest was merged in [PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191). The Gallery entry now offers the Store and WinGet sources following [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283).
+Microsoft Store is the primary installation channel. Use the [live Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) and [published GitHub releases](https://github.com/werdscopez7347/PlayniteCmdPal/releases). WinGet is also available, and the Command Palette Gallery offers both Store and WinGet install sources.
 
 Use this guide to build, validate, and approve the exact package artifacts for each release.
 
@@ -50,7 +50,7 @@ The product name, short/long description, requirements, privacy URL, support URL
 
 ### Gallery listing submission
 
-The public Gallery metadata is submitted in [microsoft/CmdPal-Extensions PR #247](https://github.com/microsoft/CmdPal-Extensions/pull/247). The project-side [`docs/gallery/extension.json.template`](gallery/extension.json.template) mirrors the submitted entry: ID `werdscopez7347.playnitecmdpal`, display title `Playnite`, confirmed author metadata, package-family detection hint, and Microsoft Store product ID `9NJHQ2QW93NK`. The listing currently uses the live Store source; the optional `listed` property is omitted so it defaults to public. The WinGet source was added separately in [Gallery PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283); the original Store contribution remains unchanged.
+The public Gallery metadata is represented by the project-side [`docs/gallery/extension.json.template`](gallery/extension.json.template): ID `werdscopez7347.playnitecmdpal`, display title `Playnite`, confirmed author metadata, package-family detection hint, and Microsoft Store product ID `9NJHQ2QW93NK`. The listing includes both Microsoft Store and WinGet install sources. The optional `listed` property is omitted so it defaults to public.
 
 The current official Gallery contribution guide and schema require:
 
@@ -109,7 +109,7 @@ The current audit in [Licensing and release readiness](LICENSING-AND-RELEASE.md)
 
 6. **Clean-machine acceptance.** Repeat installation, discovery and host activation, companion installation and refresh, real-library search and launch, upgrade/state retention, uninstall/data preservation, and forward recovery. Record the environment and exact artifact tested. An ARM64 archive check or installation smoke test does not verify ARM64 Command Palette activation.
 
-A successful CI build does not clear the separate release obligations above. The Store Gallery entry was merged in PR #247. Do not claim the WinGet Gallery source is available until its metadata PR is merged, the Gallery catalog is regenerated, and the extension is verified in Command Palette.
+A successful CI build does not clear the separate release obligations above. Do not claim the Gallery entry is available in the installed Command Palette host until the Gallery catalog is regenerated and the extension is verified in Command Palette.
 
 ## 7. Installation, update, uninstall, and rollback
 
