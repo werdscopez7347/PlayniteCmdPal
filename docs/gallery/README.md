@@ -1,6 +1,6 @@
 # Command Palette Gallery submission
 
-The Gallery entry was merged in [microsoft/CmdPal-Extensions PR #247](https://github.com/microsoft/CmdPal-Extensions/pull/247) with the Microsoft Store source. The WinGet source was merged in [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283). The Gallery entry now declares both Microsoft Store and WinGet install sources. Generated-catalog and installed-host availability should still be verified. The [Microsoft Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is live. Upstream merge and Store availability do not by themselves establish that the generated Gallery catalog has been updated or that the entry is available in the installed Command Palette host.
+The Gallery entry declares both Microsoft Store and WinGet install sources. Generated-catalog and installed-host availability should still be verified. The [Microsoft Store listing](https://apps.microsoft.com/detail/9NJHQ2QW93NK) is live. Store availability does not by itself establish that the generated Gallery catalog has been updated or that the entry is available in the installed Command Palette host.
 
 ## Entry details
 
@@ -13,7 +13,7 @@ The Gallery entry was merged in [microsoft/CmdPal-Extensions PR #247](https://gi
 
 [`extension.json.template`](extension.json.template) mirrors the submitted metadata. The optional `listed` field is omitted, so the entry defaults to public when included in the generated catalog. The merged submission contains `extension.json`, `icon.png` (256 × 256 PNG, below 100 KB), and four screenshots. When changing the entry, keep the ID aligned with its folder and validate required fields, tags, categories, and icon limits against the upstream schema.
 
-The [WinGet community manifest](https://github.com/microsoft/winget-pkgs/pull/522191) is merged as package `Werdscopez7347.PlayniteCmdPal` version `0.0.10.0`. The Gallery schema supports a `winget` install source alongside `msstore`. The metadata change in [PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283) retains both sources. Either source installs only the MSIX; users must still install `PlayniteCmdPalBridge.pext` in Playnite and restart Playnite.
+The [WinGet community manifest](https://github.com/microsoft/winget-pkgs/tree/master/manifests/w/Werdscopez7347/PlayniteCmdPal/0.0.10.0) is available as package `Werdscopez7347.PlayniteCmdPal` version `0.0.10.0`. The Gallery schema supports a `winget` install source alongside `msstore`. Both sources install only the MSIX; users must still install `PlayniteCmdPalBridge.pext` in Playnite and restart Playnite.
 
 ## Remaining checks
 
