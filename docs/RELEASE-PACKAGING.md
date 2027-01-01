@@ -50,7 +50,7 @@ The product name, short/long description, requirements, privacy URL, support URL
 
 ### Gallery listing submission
 
-The public Gallery metadata is submitted in [microsoft/CmdPal-Extensions PR #247](https://github.com/microsoft/CmdPal-Extensions/pull/247). The project-side [`docs/gallery/extension.json.template`](gallery/extension.json.template) mirrors the submitted entry: ID `werdscopez7347.playnitecmdpal`, display title `Playnite`, confirmed author metadata, package-family detection hint, and Microsoft Store product ID `9NJHQ2QW93NK`. The listing currently uses the live Store source; the optional `listed` property is omitted so it defaults to public. The WinGet source is proposed separately in [Gallery PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283); that follow-up does not change the original Store contribution.
+The public Gallery metadata is submitted in [microsoft/CmdPal-Extensions PR #247](https://github.com/microsoft/CmdPal-Extensions/pull/247). The project-side [`docs/gallery/extension.json.template`](gallery/extension.json.template) mirrors the submitted entry: ID `werdscopez7347.playnitecmdpal`, display title `Playnite`, confirmed author metadata, package-family detection hint, and Microsoft Store product ID `9NJHQ2QW93NK`. The listing currently uses the live Store source; the optional `listed` property is omitted so it defaults to public. The WinGet source was added separately in [Gallery PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283); the original Store contribution remains unchanged.
 
 The current official Gallery contribution guide and schema require:
 
