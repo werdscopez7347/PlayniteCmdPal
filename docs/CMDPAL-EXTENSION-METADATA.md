@@ -65,7 +65,7 @@ The logo appearing is evidence that the package is registered and discovered: th
 | Settings → Extensions row, description | generated `"{extension name}, {n} commands"` | `Playnite, 1 command` |
 | Settings → Extension about card | `PackageDisplayName`, `Publisher` | Package display name `Playnite for Command Palette`; publisher display name `werdscopez7347`. Verify the installed package against the current manifest. |
 | Windows Start / app list entry | `uap:VisualElements` + `AppListEntry="none"` | hidden by design |
-| Gallery listing | `extensions.json` `shortDescription` / `description` | Store and WinGet entries merged upstream in [Gallery PR #283](https://github.com/microsoft/CmdPal-Extensions/pull/283). Project-side metadata is in `docs/gallery/extension.json.template`. Generated catalog and installed-host availability require separate verification. |
+| Gallery listing | `extensions.json` `shortDescription` / `description` | The listing provides Microsoft Store and WinGet install sources. Project-side metadata is in `docs/gallery/extension.json.template`. Generated catalog and installed-host availability require separate verification. |
 | `uap3:AppExtension` `Description` | nothing reads it | correct value, unused |
 
 ## If a description must be visible
