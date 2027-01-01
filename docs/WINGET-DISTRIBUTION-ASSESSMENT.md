@@ -12,7 +12,7 @@ winget install --id Werdscopez7347.PlayniteCmdPal --exact
 
 The MSIX installs the Command Palette extension only. Users must separately install [PlayniteCmdPalBridge.pext](https://github.com/werdscopez7347/PlayniteCmdPal/releases/latest/download/PlayniteCmdPalBridge.pext) in Playnite and restart Playnite before the extension can access their library.
 
-The upstream PR passed Microsoft’s manifest validation and was merged. That does **not** establish clean-machine installation, upgrade, uninstall, or installed-host lifecycle coverage on x64 and ARM64. Those checks remain outstanding and must not be described as tested.
+The upstream PR passed Microsoft’s manifest validation and was merged. The maintainer has also confirmed that a local WinGet installation works. The local test environment's OS build and architecture were not recorded here, and this does **not** establish clean-machine installation, upgrade, uninstall, or installed-host lifecycle coverage on x64 and ARM64. Those checks remain outstanding.
 
 ## Installer and trust model
 
