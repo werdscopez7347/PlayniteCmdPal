@@ -15,7 +15,7 @@ Start with [the project-specific release and Gallery guide](../../../docs/RELEAS
 
 - The Command Palette extension is the MSIX-packaged out-of-process COM server in `PlayniteCmdPal/`.
 - The companion Playnite `.pext` produced by `scripts/package-playnite-plugin.ps1` is a separate catalog bridge. It is not the CmdPal installer and must not be submitted as the Gallery install source.
-- Microsoft Store remains the primary channel. The WinGet community manifest for the existing MSIX package was merged in [PR #522191](https://github.com/microsoft/winget-pkgs/pull/522191); clean-machine WinGet lifecycle checks and channel-specific licensing review remain separate gates.
+- Microsoft Store remains the primary channel. WinGet is also available for the existing Store-signed MSIX package. Clean-machine WinGet lifecycle checks and channel-specific licensing review remain separate gates.
 - Do not use the old generic Inno Setup recipe to create an unpackaged EXE. Its COM registration example does not match this project's packaged out-of-process `com:ExeServer`.
 - The Gallery is a catalogue, not a binary host. A listing needs a live Microsoft Store or WinGet install source before submission.
 - The Gallery contribution is a separate PR to `microsoft/CmdPal-Extensions` targeting that repository's `main`. This project's code PRs target this repository's `main`.
